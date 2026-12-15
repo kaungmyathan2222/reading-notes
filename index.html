@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Notes — Kaung Myat Han</title>
+<meta name="description" content="Software engineering book notes with diagrams and interactive charts.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+</style>
+</head>
+<body>
+<style>
+.home{max-width:880px;margin:0 auto;padding:56px 24px 40px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:30px 0 10px}
+.book{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-decoration:none;color:var(--fg);transition:border-color .15s}
+.book:hover{border-color:var(--accent-line)}
+.book .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.book h3{margin:0;font-size:24px}
+.book .by{font-size:14px;color:var(--faint)}
+.book p{margin:0;font-size:15px;color:var(--muted);line-height:1.55}
+.bar{height:6px;background:var(--neutral-bg);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar span{display:block;height:100%;background:var(--accent-line);border-radius:3px}
+.prog{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.go{margin-top:auto;font-size:14px;color:var(--accent);font-weight:600}
+</style>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="./">Reading notes <span>· Kaung Myat Han</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<main class="home">
+  <p class="eyebrow">Bookshelf</p>
+  <h1>Reading notes</h1>
+  <p class="lede">Notes on software engineering books I'm working through, rewritten in my own words, with diagrams and small interactive charts. Mostly backend, distributed systems and engineering practice.</p>
+  <p class="meta">By Kaung Myat Han · <a href="https://kaungmyathan.netlify.app/blog">Engineering blog</a></p>
+
+  <div class="shelf">
+    <a class="book" href="swe-at-google/">
+      <span class="tag">Engineering practice</span>
+      <h3>Software Engineering at Google</h3>
+      <span class="by">Winters, Manshreck &amp; Wright · 2020</span>
+      <p>How Google keeps code healthy over time and at scale: culture, code review, testing, deprecation, builds, CI/CD and dependency management.</p>
+      <div class="bar" aria-hidden="true"><span style="width:100%"></span></div>
+      <span class="prog">26 of 26 chapters · complete</span>
+      <span class="go">Read notes →</span>
+    </a>
+    <a class="book" href="ddia/">
+      <span class="tag">Distributed systems</span>
+      <h3>Designing Data-Intensive Applications</h3>
+      <span class="by">Martin Kleppmann · 2017</span>
+      <p>Reliability, scalability and maintainability; storage engines, replication, partitioning, transactions, consensus, and batch and stream processing.</p>
+      <div class="bar" aria-hidden="true"><span style="width:100%"></span></div>
+      <span class="prog">12 of 12 chapters · complete, with "Explain like I'm 5" boxes</span>
+      <span class="go">Read notes →</span>
+    </a>
+  </div>
+
+  <footer>
+    All ideas belong to the books' authors; these notes are a personal study aid written in my own words, with diagrams I drew. Please read the originals.
+  </footer>
+</main>
+
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ if (btn) btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  if (btn) btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+</script>
+</body>
+</html>

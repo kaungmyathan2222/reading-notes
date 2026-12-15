@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Engineering at Google — Reading Notes</title>
+<meta name="description" content="Chapter-by-chapter reading notes on Software Engineering at Google, with diagrams.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Software Engineering at Google</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Chapters">
+  <h2>Part I · Thesis</h2>
+  <ol>
+    <li><a href="#ch1"><span class="num">1</span>What Is Software Engineering?</a></li>
+  </ol>
+  <h2>Part II · Culture</h2>
+  <ol>
+    <li><a href="#ch2"><span class="num">2</span>How to Work Well on Teams</a></li>
+    <li><a href="#ch3"><span class="num">3</span>Knowledge Sharing</a></li>
+    <li><a href="#ch4"><span class="num">4</span>Engineering for Equity</a></li>
+    <li><a href="#ch5"><span class="num">5</span>How to Lead a Team</a></li>
+    <li><a href="#ch6"><span class="num">6</span>Leading at Scale</a></li>
+    <li><a href="#ch7"><span class="num">7</span>Measuring Productivity</a></li>
+  </ol>
+  <div class="later">
+  <h2>Part III · Processes</h2>
+  <ol>
+    <li><a href="#ch8"><span class="num">8</span>Style Guides and Rules</a></li>
+    <li><a href="#ch9"><span class="num">9</span>Code Review</a></li>
+    <li><a href="#ch10"><span class="num">10</span>Documentation</a></li>
+    <li><a href="#ch11"><span class="num">11</span>Testing Overview</a></li>
+    <li><a href="#ch12"><span class="num">12</span>Unit Testing</a></li>
+    <li><a href="#ch13"><span class="num">13</span>Test Doubles</a></li>
+    <li><a href="#ch14"><span class="num">14</span>Larger Testing</a></li>
+    <li><a href="#ch15"><span class="num">15</span>Deprecation</a></li>
+  </ol>
+  <h2>Part IV · Tools</h2>
+  <ol>
+    <li><a href="#ch16"><span class="num">16</span>Version Control &amp; Branches</a></li>
+    <li><a href="#ch17"><span class="num">17</span>Code Search</a></li>
+    <li><a href="#ch18"><span class="num">18</span>Build Systems</a></li>
+    <li><a href="#ch19"><span class="num">19</span>Critique (Code Review Tool)</a></li>
+    <li><a href="#ch20"><span class="num">20</span>Static Analysis</a></li>
+    <li><a href="#ch21"><span class="num">21</span>Dependency Management</a></li>
+    <li><a href="#ch22"><span class="num">22</span>Large-Scale Changes</a></li>
+    <li><a href="#ch23"><span class="num">23</span>Continuous Integration</a></li>
+    <li><a href="#ch24"><span class="num">24</span>Continuous Delivery</a></li>
+    <li><a href="#ch25"><span class="num">25</span>Compute as a Service</a></li>
+  </ol>
+  <h2>Part V · Conclusion</h2>
+  <ol>
+    <li><a href="#ch26"><span class="num">26</span>Afterword</a></li>
+  </ol>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Software Engineering at Google</h1>
+  <p class="lede">Lessons from two decades of building and maintaining software at Google's scale, rewritten in my own words, with diagrams for the ideas worth seeing.</p>
+  <p class="meta">Notes by Kaung Myat Han · Book by Titus Winters, Tom Manshreck &amp; Hyrum Wright (O'Reilly, 2020) · <a href="https://abseil.io/resources/swe-book">Read the book free online</a></p>
+</header>
+
+<section class="intro">
+<div class="tldr">
+  <h4>The whole book in one minute</h4>
+  <ul>
+    <li>The book's thesis: software engineering is <strong>"programming integrated over time."</strong> Programming gets code working today; engineering keeps it working for as long as it's needed.</li>
+    <li>Three themes run through every chapter: <strong>time and change</strong> (code must adapt over its life), <strong>scale and growth</strong> (practices must survive more people and more code) and <strong>trade-offs and costs</strong> (decisions need reasons you can explain).</li>
+    <li>It's organized as <strong>Culture</strong> (people), <strong>Processes</strong> (practices) and <strong>Tools</strong> (infrastructure), and it focuses on philosophy over Google-specific tooling, so most lessons transfer to smaller organizations.</li>
+  </ul>
+</div>
+<p class="note">The foreword (by Camille Fournier) warns against copying Google wholesale: its talent, budget and demands are unusual. Treat the book as a source of ideas and of evidence for practices like testing, knowledge sharing and collaborative teams.</p>
+</section>
+
+<!-- ================= PART I ================= -->
+<div class="part">Part I · Thesis</div>
+
+<article class="chapter" id="ch1">
+<div class="chap-head"><div class="chap-num">Chapter 1</div><h2 class="chap-title">What Is Software Engineering?</h2></div>
+<p>Code lifespans vary by roughly <strong>100,000×</strong>, from a script that lives for minutes to systems like Google Search that live for decades. Short-lived code is "just" programming. Long-lived code has to survive new operating systems, compilers, libraries and requirements, and that's where engineering begins. A project is <strong>sustainable</strong> if, over its expected life, it is <em>able</em> to respond to valuable change, even if it chooses not to.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="s1t s1d"><title id="s1t">Code life span versus importance of upgrades</title><desc id="s1d">The importance of being able to upgrade rises sharply as expected life span grows from minutes to decades, with a painful transition in the middle.</desc>
+<defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<line class="arr" x1="60" y1="210" x2="632" y2="210" marker-end="url(#a1)"/>
+<line class="arr" x1="60" y1="210" x2="60" y2="30" marker-end="url(#a1)"/>
+<text class="ts" x="72" y="36">Importance of upgrades</text>
+<g class="warm"><rect x="300" y="70" width="140" height="130" rx="4" stroke-dasharray="4 3" style="fill-opacity:.6"/></g>
+<text class="ts" x="370" y="88" text-anchor="middle">Painful transition</text>
+<path d="M70 192 C 300 190, 380 150, 450 110 S 580 52, 615 46" fill="none" stroke="var(--warm-line)" stroke-width="2" stroke-linecap="round"/>
+<text class="th" x="100" y="146">Programming</text><text class="ts" x="100" y="166">Short-lived code</text>
+<text class="th" x="466" y="168">Software engineering</text><text class="ts" x="466" y="188">Long-lived code</text>
+<text class="th" x="90" y="232" text-anchor="middle">Minutes</text><text class="th" x="220" y="232" text-anchor="middle">Days</text><text class="th" x="350" y="232" text-anchor="middle">Months</text><text class="th" x="480" y="232" text-anchor="middle">Years</text><text class="th" x="600" y="232" text-anchor="middle">Decades</text>
+<text class="ts" x="90" y="250" text-anchor="middle">One-off script</text><text class="ts" x="220" y="250" text-anchor="middle">Homework</text><text class="ts" x="350" y="250" text-anchor="middle">Mobile app</text><text class="ts" x="480" y="250" text-anchor="middle">Web service</text><text class="ts" x="600" y="250" text-anchor="middle">Linux kernel</text>
+<text class="ts" x="340" y="282" text-anchor="middle">Expected life span of code (roughly a 100,000× range)</text>
+</svg>
+<figcaption><b>The first big upgrade hurts</b> because hidden assumptions are everywhere, nobody has done one before, and years of changes land at once. The fix isn't "never again"; it's making upgrades small and routine.</figcaption>
+</figure>
+
+<h4>Hyrum's Law</h4>
+<p>With enough users of an API, someone will depend on <em>every</em> observable behavior of your system, whatever the contract promises. You can reduce this effect but never remove it. A classic example is hash-set iteration order: it changes whenever libraries adopt faster hashes or add hash-flooding defenses, yet code quietly comes to rely on it. That's why "clever" is a compliment in programming but an accusation in software engineering.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 310" role="img" aria-labelledby="s2t s2d"><title id="s2t">Hyrum's Law</title><desc id="s2d">A small documented API sits inside a larger region of everything callers can observe. Callers depend on behaviors outside the contract, such as iteration order, timing and error text.</desc>
+<defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="40" y="20" width="420" height="240" rx="12" fill="none" stroke="var(--faint)" stroke-width="1" stroke-dasharray="5 4"/>
+<text class="th" x="60" y="46">Everything callers can observe</text>
+<g class="cool"><rect x="60" y="70" width="170" height="170" rx="8"/><text class="th" x="145" y="145" text-anchor="middle" dominant-baseline="central">Documented API</text><text class="ts" x="145" y="167" text-anchor="middle" dominant-baseline="central">What you promise</text></g>
+<g class="warm"><rect x="260" y="74" width="180" height="40" rx="8"/><text class="th" x="350" y="94" text-anchor="middle" dominant-baseline="central">Iteration order</text></g>
+<g class="warm"><rect x="260" y="135" width="180" height="40" rx="8"/><text class="th" x="350" y="155" text-anchor="middle" dominant-baseline="central">Response timing</text></g>
+<g class="warm"><rect x="260" y="196" width="180" height="40" rx="8"/><text class="th" x="350" y="216" text-anchor="middle" dominant-baseline="central">Error message text</text></g>
+<text class="ts" x="580" y="56" text-anchor="middle">Callers</text>
+<line x1="560" y1="94" x2="444" y2="94" stroke="var(--warm-line)" stroke-width="1.2" marker-end="url(#a2)"/>
+<line x1="560" y1="155" x2="444" y2="155" stroke="var(--warm-line)" stroke-width="1.2" marker-end="url(#a2)"/>
+<line x1="560" y1="216" x2="444" y2="216" stroke="var(--warm-line)" stroke-width="1.2" marker-end="url(#a2)"/>
+<g class="neutral"><circle cx="580" cy="94" r="18"/><circle cx="580" cy="155" r="18"/><circle cx="580" cy="216" r="18"/></g>
+<text class="th" x="580" y="94" text-anchor="middle" dominant-baseline="central">A</text><text class="th" x="580" y="155" text-anchor="middle" dominant-baseline="central">B</text><text class="th" x="580" y="216" text-anchor="middle" dominant-baseline="central">C</text>
+<text class="ts" x="340" y="290" text-anchor="middle">Change any orange behavior and some caller breaks, even though you never promised it</text>
+</svg>
+<figcaption><b>Hyrum's Law in one picture.</b> The contract is the small box; the dependency surface is everything visible.</figcaption>
+</figure>
+
+<h4>Scale: policies that do and don't scale</h4>
+<p>Anything an organization does repeatedly should cost linear or less human effort as it grows. Test a policy by imagining the company at 10× or 100× its size. Watch for "boiled frog" problems too: build times or repo syncs that get slowly worse and never trigger a crisis.</p>
+<div class="tw"><table>
+<thead><tr><th>Doesn't scale</th><th>Scales</th></tr></thead>
+<tbody>
+<tr><td><strong>Deprecation by deadline</strong>: "old Widget is deleted on date X", so every customer team migrates itself.</td><td><strong>The Churn Rule</strong> (2012): infrastructure teams migrate their users themselves, or make the change backward compatible.</td></tr>
+<tr><td><strong>Long-lived dev branches</strong>: each merge forces everyone else to resync and retest.</td><td><strong>The Beyoncé Rule</strong>: "If you liked it, you should have put a CI test on it." If an infra change breaks you and no shared CI test caught it, it's on you.</td></tr>
+<tr><td>Every team relearning the same problem.</td><td><strong>Shared expertise</strong> in forums: one expert answering publicly helps a hundred engineers.</td></tr>
+</tbody></table></div>
+<p><strong>The 2006 compiler upgrade</strong> shows why. After about five years without upgrading, a mostly volunteer team struggled through it, because Hyrum's Law had tied the code to one compiler version. Today upgrades are routine thanks to <em>expertise</em> (hundreds done), <em>stability</em> (an upgrade every week or two), <em>conformity</em> (little code left behind), <em>familiarity</em> (repetitive steps automated) and <em>policy</em> (the Beyoncé Rule). Staying on a decade-old compiler would cost roughly 25% more compute.</p>
+
+<h4>Shifting left</h4>
+<p>The earlier in the developer workflow a problem is found, the cheaper it is to fix. Static analysis, code review and presubmit tests all push detection left, layered as defense in depth.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 320" role="img" aria-labelledby="s3t s3d"><title id="s3t">Shifting left</title><desc id="s3d">Seven workflow stages from design to production, with rising bars showing the illustrative cost of fixing a problem found at each stage.</desc>
+<defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="ts" x="245" y="38" text-anchor="middle">Shift left: find problems earlier</text>
+<line class="arr" x1="400" y1="54" x2="92" y2="54" marker-end="url(#a3)"/>
+<rect class="cool" x="50" y="210" width="70" height="20" rx="4"/><rect class="cool" x="135" y="200" width="70" height="30" rx="4"/><rect class="cool" x="220" y="188" width="70" height="42" rx="4"/><rect class="cool" x="305" y="172" width="70" height="58" rx="4"/>
+<rect class="warm" x="390" y="145" width="70" height="85" rx="4"/><rect class="warm" x="475" y="110" width="70" height="120" rx="4"/><rect class="warm" x="560" y="70" width="70" height="160" rx="4"/>
+<line x1="40" y1="230" x2="640" y2="230" stroke="var(--axis)" stroke-width="1"/>
+<text class="ts" x="85" y="250" text-anchor="middle">Design</text><text class="ts" x="170" y="250" text-anchor="middle">Implement</text><text class="ts" x="255" y="250" text-anchor="middle">Review</text><text class="ts" x="340" y="250" text-anchor="middle">Test</text><text class="ts" x="425" y="250" text-anchor="middle">Commit</text><text class="ts" x="510" y="250" text-anchor="middle">Canary</text><text class="ts" x="595" y="250" text-anchor="middle">Production</text>
+<text class="ts" x="340" y="280" text-anchor="middle">Bar height = relative cost to fix a problem found at that stage (illustrative)</text>
+<rect class="cool" x="200" y="294" width="12" height="12" rx="2"/><text class="ts" x="218" y="304">Before commit</text>
+<rect class="warm" x="370" y="294" width="12" height="12" rx="2"/><text class="ts" x="388" y="304">Commit and after</text>
+</svg>
+<figcaption><b>Before commit is cheapest</b>, because the author still has the code in their head.</figcaption>
+</figure>
+
+<h4>Trade-offs and costs</h4>
+<ul>
+  <li>"Because I said so" and "because everyone does it" are not reasons. Aim for consensus, not unanimity, with a clear decider.</li>
+  <li>Cost means more than money: compute, people's time, transaction overhead, opportunity cost and societal impact.</li>
+  <li><strong>Whiteboard markers:</strong> Google leaves supply cupboards unlocked, because an unblocked brainstorm is worth far more than a few lost markers.</li>
+  <li><strong>Distributed builds</strong> saved huge amounts of engineer time, but once nobody felt build pain, dependencies ballooned (a Jevons-paradox effect). Even good trade-offs have downstream costs.</li>
+  <li><strong>Forking</strong> gives control but multiplies security fixes. It's fine for short-lived or narrow code; avoid it for data formats, serialization and protocols.</li>
+  <li>Data changes, so admitting mistakes and changing course is part of the job.</li>
+</ul>
+</article>
+
+<!-- ================= PART II ================= -->
+<div class="part">Part II · Culture</div>
+
+<article class="chapter" id="ch2">
+<div class="chap-head"><div class="chap-num">Chapter 2</div><h2 class="chap-title">How to Work Well on Teams</h2></div>
+<p>The <strong>genius myth</strong> (the lone hero who builds Linux or a famous product alone) is mostly false; Linus Torvalds wrote a starting point, and thousands built the rest. The real problem underneath is <strong>insecurity</strong>: people hide work until it's "perfect" because they fear judgment. Hiding is harmful. You miss <em>early detection</em> of bad designs and duplicated work, you raise the <strong>bus factor</strong> risk (how many people can disappear before the project dies), and you slow your own <em>pace of progress</em>.</p>
+<div class="grid3">
+  <div class="card"><h5>Humility</h5><p>You're not the center of the universe. You can be wrong, and you keep learning.</p></div>
+  <div class="card"><h5>Respect</h5><p>You genuinely care about the people you work with and value their abilities.</p></div>
+  <div class="card"><h5>Trust</h5><p>You believe others are competent and let them drive.</p></div>
+</div>
+<p>These three pillars, <strong>HRT</strong>, are behind almost every social conflict. In practice:</p>
+<ul>
+  <li><strong>Lose the ego</strong>, but keep confidence. Build a collective team ego instead.</li>
+  <li><strong>Give and take criticism well</strong>: "I found this control flow confusing" beats "this is wrong." Your code isn't you.</li>
+  <li><strong>Fail fast and iterate</strong>, and run <strong>blameless post-mortems</strong>: a summary, timeline, root cause, impact, action items with owners, and lessons, with no finger-pointing.</li>
+  <li><strong>Be open to influence</strong>. The more you let others change your mind, the more they'll listen to you.</li>
+  <li><strong>"Googleyness"</strong>: thrives in ambiguity, values feedback, challenges the status quo, puts the user first, cares about the team and does the right thing.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch3">
+<div class="chap-head"><div class="chap-num">Chapter 3</div><h2 class="chap-title">Knowledge Sharing</h2></div>
+<p>An organization's understanding of its problems grows faster than any one person's, so knowledge has to flow. The obstacles have memorable names: lack of <strong>psychological safety</strong> (people afraid to ask), <strong>information islands</strong> (teams that don't share, leading to duplication), <strong>single points of failure</strong>, <strong>parroting</strong> (copying patterns without understanding them) and <strong>haunted graveyards</strong> (code nobody dares touch).</p>
+<ul>
+  <li><strong>Grow your own knowledge:</strong> ask questions, and understand context first. <em>Chesterton's fence</em>: before removing something, find out why it's there.</li>
+  <li><strong>Scale your questions:</strong> group chats, mailing lists, and YAQS, an internal Stack Overflow–style site where answers stay findable.</li>
+  <li><strong>Scale your knowledge:</strong> office hours, tech talks, classes and documentation. If you answer the same question twice, write it down.</li>
+  <li><strong>Scale the organization:</strong> make teaching count in reviews and rewards (peer bonuses, kudos), create canonical sources such as developer guides and short links, and don't tolerate "brilliant jerks."</li>
+  <li><strong>Readability:</strong> to commit code in a language, a change needs approval from someone certified in that language's style and idioms. Engineers earn certification through a long series of reviews. It's standardized mentorship through code review, and Google's data showed it's worth the cost.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch4">
+<div class="chap-head"><div class="chap-num">Chapter 4</div><h2 class="chap-title">Engineering for Equity</h2></div>
+<p><strong>Bias is the default.</strong> Teams that lack diversity build for people like themselves without noticing. The chapter owns a painful example: in 2015, Google Photos mislabeled photos of Black people as gorillas, reflecting gaps in training data and testing.</p>
+<ul>
+  <li>Diverse teams help, but engineers also need the <strong>skill</strong> of designing for people unlike themselves: test with, and design for, the users most likely to be left out.</li>
+  <li><strong>Make diversity actionable</strong>: measure outcomes, not just intentions, and reject single fixes like "just hire more."</li>
+  <li><strong>Challenge established processes</strong>: hiring pipelines that favor a few schools filter people out before anyone meets them.</li>
+  <li>It's better to <strong>slow down</strong> than to ship something that harms some users.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch5">
+<div class="chap-head"><div class="chap-num">Chapter 5</div><h2 class="chap-title">How to Lead a Team</h2></div>
+<p>Google distinguishes the <strong>engineering manager</strong> (people), the <strong>tech lead</strong> (technology) and, on small teams, the <strong>tech lead manager</strong> who does both. The recommended mindset is <strong>servant leadership</strong>: your job is to clear the path and create the conditions for the team to do great work, not to command.</p>
+<div class="tw"><table>
+<thead><tr><th>Antipatterns</th><th>Positive patterns</th></tr></thead>
+<tbody>
+<tr><td>Hire pushovers</td><td>Lose the ego; "I don't know" is fine</td></tr>
+<tr><td>Ignore low performers</td><td>Be a zen master: stay calm and ask questions before giving answers</td></tr>
+<tr><td>Ignore human issues</td><td>Be a catalyst: build consensus and remove roadblocks</td></tr>
+<tr><td>Be everyone's friend</td><td>Be a teacher and mentor; set clear goals</td></tr>
+<tr><td>Compromise the hiring bar</td><td>Be honest; skip the "compliment sandwich", because people miss the actual message</td></tr>
+<tr><td>Treat your team like children</td><td>Track happiness, and ask "What do you need?"</td></tr>
+</tbody></table></div>
+<p>People are like plants: some need more light (attention), some more water (direction). Motivation is mostly intrinsic: <strong>autonomy, mastery and purpose</strong>. Delegate rather than do it yourself.</p>
+</article>
+
+<article class="chapter" id="ch6">
+<div class="chap-head"><div class="chap-num">Chapter 6</div><h2 class="chap-title">Leading at Scale</h2></div>
+<p>Leading several teams comes down to three "always" rules.</p>
+<div class="grid3">
+  <div class="card"><h5>Always be deciding</h5><p>Ambiguous problems have no magic answer. Find the blinders, name the trade-offs, decide, then iterate. Web Search's latency kept creeping up until it was treated as a permanent balance between speed and quality rather than an occasional emergency.</p></div>
+  <div class="card"><h5>Always be leaving</h5><p>Build a "self-driving" team that solves a class of problems without you: divide the problem space, delegate, and grow leaders.</p></div>
+  <div class="card"><h5>Always be scaling</h5><p>Success brings more responsibility. Prioritize important over urgent, drop the small balls on purpose, and protect your energy with real breaks and vacations.</p></div>
+</div>
+</article>
+
+<article class="chapter" id="ch7">
+<div class="chap-head"><div class="chap-num">Chapter 7</div><h2 class="chap-title">Measuring Engineering Productivity</h2></div>
+<p>First, <strong>triage</strong>: before measuring, ask what result you expect and whether anyone will act on it, positive or negative. If not, don't measure. Then use <strong>Goals → Signals → Metrics (GSM)</strong>, always starting from the goal rather than from whatever is easy to count.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 210" role="img" aria-labelledby="s4t s4d"><title id="s4t">Goals, signals, metrics</title><desc id="s4d">A goal leads to a signal that leads to a metric, with the readability study as an example: better code quality, engineers feel their code improved, and a quarterly survey rating.</desc>
+<defs><marker id="a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="40" y="20" width="180" height="56" rx="8"/><text class="th" x="130" y="39" text-anchor="middle" dominant-baseline="central">Goal</text><text class="ts" x="130" y="58" text-anchor="middle" dominant-baseline="central">What you want</text></g>
+<g class="cool"><rect x="250" y="20" width="180" height="56" rx="8"/><text class="th" x="340" y="39" text-anchor="middle" dominant-baseline="central">Signal</text><text class="ts" x="340" y="58" text-anchor="middle" dominant-baseline="central">How you'd know</text></g>
+<g class="cool"><rect x="460" y="20" width="180" height="56" rx="8"/><text class="th" x="550" y="39" text-anchor="middle" dominant-baseline="central">Metric</text><text class="ts" x="550" y="58" text-anchor="middle" dominant-baseline="central">What you can count</text></g>
+<line class="arr" x1="220" y1="48" x2="246" y2="48" marker-end="url(#a4)"/><line class="arr" x1="430" y1="48" x2="456" y2="48" marker-end="url(#a4)"/>
+<g class="neutral"><rect x="40" y="96" width="180" height="64" rx="8"/><rect x="250" y="96" width="180" height="64" rx="8"/><rect x="460" y="96" width="180" height="64" rx="8"/></g>
+<text class="t" x="130" y="120" text-anchor="middle">Readability makes</text><text class="t" x="130" y="140" text-anchor="middle">code higher quality</text>
+<text class="t" x="340" y="120" text-anchor="middle">Engineers feel their</text><text class="t" x="340" y="140" text-anchor="middle">code got better</text>
+<text class="t" x="550" y="120" text-anchor="middle">Quarterly survey:</text><text class="t" x="550" y="140" text-anchor="middle">rated code quality</text>
+<text class="ts" x="340" y="190" text-anchor="middle">Example row: the readability study, one of five QUANTS goals</text>
+</svg>
+<figcaption><b>Start from the goal.</b> A good metric is a reasonable proxy for the signal, and traceable back to the goal.</figcaption>
+</figure>
+<ul>
+  <li><strong>QUANTS</strong> covers the whole picture so you don't improve one area by hurting another: <strong>Qu</strong>ality of code, <strong>A</strong>ttention from engineers (focus, flow), i<strong>N</strong>tellectual complexity, <strong>T</strong>empo and velocity, and <strong>S</strong>atisfaction.</li>
+  <li>Combine logs with surveys. Logs tell you <em>what</em> happened, people tell you <em>why</em>. When they disagree, the quantitative metric is usually the one that's wrong.</li>
+  <li>The readability study found the process was a bit slow to get through, but certified engineers' reviews went faster and they rated their code as better. The data also pointed to tooling fixes.</li>
+  <li>Build recommendations into the workflow and incentives. Never use these metrics to rate individual engineers, or they'll be gamed.</li>
+</ul>
+</article>
+
+<!-- ================= PART III ================= -->
+<div class="part">Part III · Processes</div>
+
+<article class="chapter" id="ch8">
+<div class="chap-head"><div class="chap-num">Chapter 8</div><h2 class="chap-title">Style Guides and Rules</h2></div>
+<p>With tens of thousands of engineers in one codebase, rules exist so anyone can read and change anyone's code, not for taste. The guiding principles:</p>
+<ul>
+  <li><strong>Rules must pull their weight</strong>: fewer rules, each worth remembering.</li>
+  <li><strong>Optimize for the reader</strong>, not the writer: code is read far more than it's written, so clarity beats brevity.</li>
+  <li><strong>Be consistent</strong>: one style everywhere beats a slightly better local style.</li>
+  <li><strong>Avoid error-prone and surprising constructs</strong>, and <strong>concede to practicalities</strong> with exceptions when needed.</li>
+</ul>
+<p>Rules have owners (<strong>style arbiters</strong>) and change through a process backed by data. <strong>Guidance</strong> (such as the "Tips of the Week" series) is softer than rules. Above all, <strong>automate enforcement</strong>: error checkers and formatters like clang-format and gofmt end formatting debates in code review. Not everything should be a rule.</p>
+</article>
+
+<article class="chapter" id="ch9">
+<div class="chap-head"><div class="chap-num">Chapter 9</div><h2 class="chap-title">Code Review</h2></div>
+<p>Every change at Google needs three kinds of approval, and often one reviewer can give all three.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 260" role="img" aria-labelledby="s5t s5d"><title id="s5t">Three approvals for a change</title><desc id="s5d">A change needs an LGTM from a peer for correctness, approval from a code owner for that directory, and readability approval for language idioms, before it can be committed.</desc>
+<defs><marker id="a5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="30" y="102" width="140" height="56" rx="8"/></g><text class="th" x="100" y="121" text-anchor="middle" dominant-baseline="central">Your change</text><text class="ts" x="100" y="140" text-anchor="middle" dominant-baseline="central">Small, described</text>
+<g class="cool"><rect x="250" y="30" width="200" height="56" rx="8"/><text class="th" x="350" y="49" text-anchor="middle" dominant-baseline="central">LGTM</text><text class="ts" x="350" y="68" text-anchor="middle" dominant-baseline="central">Peer: correct and clear</text></g>
+<g class="cool"><rect x="250" y="102" width="200" height="56" rx="8"/><text class="th" x="350" y="121" text-anchor="middle" dominant-baseline="central">Owner approval</text><text class="ts" x="350" y="140" text-anchor="middle" dominant-baseline="central">Belongs in this directory</text></g>
+<g class="cool"><rect x="250" y="174" width="200" height="56" rx="8"/><text class="th" x="350" y="193" text-anchor="middle" dominant-baseline="central">Readability</text><text class="ts" x="350" y="212" text-anchor="middle" dominant-baseline="central">Idiomatic for the language</text></g>
+<g class="neutral"><rect x="530" y="102" width="120" height="56" rx="8"/></g><text class="th" x="590" y="130" text-anchor="middle" dominant-baseline="central">Commit</text>
+<path class="arr" d="M170 130 L210 130 L210 58 L246 58" marker-end="url(#a5)"/>
+<line class="arr" x1="170" y1="130" x2="246" y2="130" marker-end="url(#a5)"/>
+<path class="arr" d="M210 130 L210 202 L246 202" marker-end="url(#a5)"/>
+<path class="arr" d="M450 58 L490 58 L490 130"/>
+<line class="arr" x1="450" y1="130" x2="526" y2="130" marker-end="url(#a5)"/>
+<path class="arr" d="M450 202 L490 202 L490 130"/>
+</svg>
+<figcaption><b>Why split the roles?</b> Scale: owners and readability reviewers are scarce, and separating the checks keeps reviews flexible and fast.</figcaption>
+</figure>
+<ul>
+  <li><strong>Benefits</strong> go beyond catching bugs: comprehension (someone else understands the code), consistency, psychological benefits, knowledge sharing and a historical record.</li>
+  <li><strong>Keep changes small.</strong> This is probably the most important practice: small changes get real reviews, quickly, and make bugs easier to trace.</li>
+  <li>Write <strong>good descriptions</strong>: a summary first line, then the why.</li>
+  <li>Keep <strong>reviewers to a minimum</strong>; usually one is enough.</li>
+  <li><strong>Be polite and professional</strong>, review promptly, and <strong>automate</strong> everything a tool can check.</li>
+  <li>Review types differ: greenfield code, behavior changes, bug fixes and rollbacks, and refactorings or large-scale changes.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch10">
+<div class="chap-head"><div class="chap-num">Chapter 10</div><h2 class="chap-title">Documentation</h2></div>
+<p>The big move is to <strong>treat documentation like code</strong>: it lives in source control next to the code, has owners, gets reviewed, tracks issues and is periodically evaluated, so code and docs change in the same commit.</p>
+<ul>
+  <li><strong>Know your audience</strong>: <em>seekers</em> know what they want and need it fast; <em>stumblers</em> arrived with no context. Also consider experience level, domain knowledge, and whether readers use the API or maintain it.</li>
+  <li><strong>Documentation types</strong>: reference docs (code comments), design docs, tutorials, conceptual docs and landing pages. Keep each document to one purpose.</li>
+  <li><strong>Reviews</strong> from three angles: technical accuracy, audience (a newcomer) and writing style.</li>
+  <li><strong>Structure</strong>: answer who, what, when, where and why up front, and give each doc a beginning, middle and end. Completeness, accuracy and clarity pull against each other, so choose deliberately.</li>
+  <li><strong>Deprecate stale docs</strong>: freshness dates nudge owners to check them, because a wrong doc is worse than none. When an old internal wiki was retired, most of its pages had no recent views or updates.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch11">
+<div class="chap-head"><div class="chap-num">Chapter 11</div><h2 class="chap-title">Testing Overview</h2></div>
+<p>Around 2005, the Google Web Server was in trouble: at one point more than 80% of production pushes contained user-facing bugs that had to be rolled back. The tech lead required tests for every change, and within a year emergency pushes had <strong>dropped by half</strong>, even as the number of changes hit records. Tests let teams move <em>faster</em>.</p>
+<p>Tests are classified two ways. <strong>Size</strong> is about the resources a test may use, and <strong>scope</strong> is about how much code it validates (unit, integration, end-to-end).</p>
+<figure>
+<svg class="d" viewBox="0 0 680 220" role="img" aria-labelledby="s6t s6d"><title id="s6t">Test sizes</title><desc id="s6d">Small tests run in one process, medium tests on one machine, and large tests anywhere. Bigger tests are slower and less deterministic.</desc>
+<g class="warm"><rect x="40" y="16" width="600" height="190" rx="12"/><text class="th" x="60" y="42">Large test</text><text class="ts" x="146" y="42">can span many machines</text></g>
+<g class="neutral"><rect x="70" y="56" width="400" height="136" rx="10"/></g><text class="th" x="90" y="80">Medium test</text><text class="ts" x="190" y="80">one machine, localhost only</text>
+<g class="cool"><rect x="100" y="96" width="230" height="80" rx="8"/><text class="th" x="120" y="124">Small test</text><text class="ts" x="120" y="146">one process, no I/O, no sleep</text></g>
+<text class="ts" x="490" y="120">Bigger = slower and</text><text class="ts" x="490" y="138">less deterministic</text>
+</svg>
+<figcaption><b>Size is enforced by infrastructure</b>, which makes speed and determinism much easier to achieve for small tests.</figcaption>
+</figure>
+<figure>
+<svg class="d" viewBox="0 0 680 260" role="img" aria-labelledby="s7t s7d"><title id="s7t">Test suite shapes</title><desc id="s7d">The healthy pyramid has mostly unit tests, some integration and few end-to-end. The ice cream cone inverts it. The hourglass lacks integration tests.</desc>
+<rect class="warm" x="110" y="30" width="40" height="36" rx="4"/><rect class="neutral" x="80" y="72" width="100" height="36" rx="4"/><rect class="cool" x="40" y="114" width="180" height="36" rx="4"/>
+<rect class="warm" x="250" y="30" width="180" height="36" rx="4"/><rect class="neutral" x="290" y="72" width="100" height="36" rx="4"/><rect class="cool" x="320" y="114" width="40" height="36" rx="4"/>
+<rect class="warm" x="460" y="30" width="180" height="36" rx="4"/><rect class="neutral" x="530" y="72" width="40" height="36" rx="4"/><rect class="cool" x="460" y="114" width="180" height="36" rx="4"/>
+<text class="th" x="130" y="180" text-anchor="middle">Pyramid (aim)</text><text class="ts" x="130" y="198" text-anchor="middle">~80% unit, 15% integration, 5% E2E</text>
+<text class="th" x="340" y="180" text-anchor="middle">Ice cream cone</text><text class="ts" x="340" y="198" text-anchor="middle">Slow, flaky, hard to debug</text>
+<text class="th" x="550" y="180" text-anchor="middle">Hourglass</text><text class="ts" x="550" y="198" text-anchor="middle">Middle missing: tangled code</text>
+<rect class="warm" x="200" y="226" width="12" height="12" rx="2"/><text class="ts" x="218" y="236">End-to-end</text>
+<rect class="neutral" x="300" y="226" width="12" height="12" rx="2"/><text class="ts" x="318" y="236">Integration</text>
+<rect class="cool" x="400" y="226" width="12" height="12" rx="2"/><text class="ts" x="418" y="236">Unit</text>
+</svg>
+<figcaption><b>Bar width = share of the suite.</b> The cone usually comes from manual QA or tests bolted on late; the hourglass from code too coupled to test pieces together.</figcaption>
+</figure>
+<h4>Flaky tests add up</h4>
+<p>A test that sometimes fails for no reason erodes trust. Once people learn to just rerun it, real failures get ignored. Around 1% flakiness, a suite starts losing its value; Google's rate hovers around 0.15%, which still means thousands of flakes a day.</p>
+<figure>
+<div class="controls">
+  <div class="control"><label for="tests">Test runs per day</label><input id="tests" type="range" min="1000" max="200000" step="1000" value="10000"><output id="testsOut">10,000</output></div>
+  <div class="control"><label for="flake">Flaky failure rate</label><input id="flake" type="range" min="0.01" max="2" step="0.01" value="0.1"><output id="flakeOut">0.1%</output></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="k">False failures to investigate per day</div><div class="v" id="flakesOut">10</div></div>
+  <div class="stat"><div class="k">Health</div><div class="v" id="healthOut" style="font-size:17px">Manageable</div></div>
+</div>
+<figcaption><b>Example from the chapter:</b> even a 0.1% flake rate across 10,000 test runs a day means about 10 false failures to investigate, every day.</figcaption>
+</figure>
+<ul>
+  <li><strong>Beyoncé Rule</strong>: if you liked it, you should have put a test on it.</li>
+  <li><strong>Code coverage</strong> shows which code ran, not whether behavior was checked; don't make it the goal.</li>
+  <li>Culture changed through orientation classes, the <strong>Test Certified</strong> program and <strong>Testing on the Toilet</strong>: one-page tips posted in bathroom stalls.</li>
+  <li>Automated tests don't replace <strong>exploratory testing</strong> by humans for the things tests can't anticipate.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch12">
+<div class="chap-head"><div class="chap-num">Chapter 12</div><h2 class="chap-title">Unit Testing</h2></div>
+<p>The goal is tests that are <strong>maintainable</strong>: they shouldn't break unless behavior really changed. Brittle tests that break on harmless refactors cost more than they save.</p>
+<div class="grid2">
+  <div class="card"><h5>Prevent brittle tests</h5><p>Strive for unchanging tests. Test through <strong>public APIs</strong>, not private internals. Test <strong>state</strong> (the result) rather than <strong>interactions</strong> (which methods got called).</p></div>
+  <div class="card"><h5>Write clear tests</h5><p>Complete and concise. Test <strong>behaviors, not methods</strong>, in given/when/then form, and name tests after the behavior. No logic (loops, ifs) in tests. Write clear failure messages.</p></div>
+</div>
+<p><strong>DAMP, not DRY</strong>: in tests, Descriptive And Meaningful Phrases beat Don't Repeat Yourself. A little repetition is fine if each test reads on its own; shared setup helpers are OK when they don't hide what matters.</p>
+</article>
+
+<article class="chapter" id="ch13">
+<div class="chap-head"><div class="chap-num">Chapter 13</div><h2 class="chap-title">Test Doubles</h2></div>
+<p>A test double stands in for a real dependency, like a stunt double. Code needs <strong>seams</strong> (dependency injection) to use them. Google learned the hard way that overusing mocking frameworks produced tests that were brittle, hard to read and rarely caught bugs. The recommended order of preference:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 160" role="img" aria-labelledby="s8t s8d"><title id="s8t">Order of preference for test doubles</title><desc id="s8d">Prefer the real implementation, then a fake, then a stub, and use interaction testing only when the call itself matters.</desc>
+<defs><marker id="a8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="40" y="20" width="140" height="56" rx="8"/><text class="th" x="110" y="39" text-anchor="middle" dominant-baseline="central">1. Real code</text><text class="ts" x="110" y="58" text-anchor="middle" dominant-baseline="central">Prefer this</text></g>
+<g class="cool"><rect x="193" y="20" width="140" height="56" rx="8"/><text class="th" x="263" y="39" text-anchor="middle" dominant-baseline="central">2. Fake</text><text class="ts" x="263" y="58" text-anchor="middle" dominant-baseline="central">e.g. in-memory DB</text></g>
+<g class="warm"><rect x="346" y="20" width="140" height="56" rx="8"/><text class="th" x="416" y="39" text-anchor="middle" dominant-baseline="central">3. Stub</text><text class="ts" x="416" y="58" text-anchor="middle" dominant-baseline="central">Use sparingly</text></g>
+<g class="warm"><rect x="499" y="20" width="140" height="56" rx="8"/><text class="th" x="569" y="39" text-anchor="middle" dominant-baseline="central">4. Verify calls</text><text class="ts" x="569" y="58" text-anchor="middle" dominant-baseline="central">Only if call matters</text></g>
+<line class="arr" x1="60" y1="104" x2="620" y2="104" marker-start="url(#a8)" marker-end="url(#a8)"/>
+<text class="ts" x="40" y="130">Higher fidelity, sturdier tests</text>
+<text class="ts" x="640" y="130" text-anchor="end">More coupled to the implementation</text>
+</svg>
+<figcaption><b>Fakes are often ideal</b> when real code is too slow or heavy. They should be owned and tested by the team that owns the real implementation, so they stay faithful.</figcaption>
+</figure>
+<ul>
+  <li><strong>Stubbing</strong> (hard-coding return values) leaks implementation details into tests, and overuse makes them unclear and brittle.</li>
+  <li><strong>Interaction testing</strong> ("was this method called?") is for when the call is the point, such as sending an email or charging a card. Prefer state-changing calls over checking reads.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch14">
+<div class="chap-head"><div class="chap-num">Chapter 14</div><h2 class="chap-title">Larger Testing</h2></div>
+<p>Unit tests can't catch everything: test doubles that don't match reality, configuration mistakes, problems under load, unexpected interactions between services, and emergent behavior. Larger tests fill the gap.</p>
+<ul>
+  <li><strong>Structure</strong>: every large test has a system under test, test data, an action, and verification.</li>
+  <li><strong>Types</strong>: functional tests of binaries, browser and device tests, performance/load/stress tests, deployment configuration tests, exploratory testing, A/B diff (regression) tests, user acceptance tests, probers and canaries in production, and disaster recovery and chaos engineering.</li>
+  <li>Design a <strong>test strategy</strong> that names the risks, and pick larger tests that cover them.</li>
+  <li>Larger tests are slow and flaky, so keep them out of the way of the developer workflow and give each one a <strong>clear owner</strong>.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch15">
+<div class="chap-head"><div class="chap-num">Chapter 15</div><h2 class="chap-title">Deprecation</h2></div>
+<p><strong>Code is a liability, not an asset.</strong> What you want is the functionality; every old system costs maintenance, security patching and people who still have to understand it. But removing things is often harder than building them, because of Hyrum's Law, people's attachment to old systems, and the lack of reward for deleting things.</p>
+<div class="grid2">
+  <div class="card"><h5>Advisory deprecation</h5><p>"Please migrate when you can." No deadline, and on its own it rarely works.</p></div>
+  <div class="card"><h5>Compulsory deprecation</h5><p>A real deadline, with the deprecating team doing or funding the migration work (the Churn Rule in action).</p></div>
+</div>
+<ul>
+  <li><strong>Warnings must be actionable and relevant</strong>: say what to use instead and how, and don't spam people who can't act.</li>
+  <li>Run it as a project: an <strong>owner</strong>, <strong>milestones</strong>, and tooling to find remaining users, migrate them, and stop new usage from creeping back.</li>
+  <li>Evolving a system in place is usually cheaper than replacing it, once turndown costs are included.</li>
+</ul>
+</article>
+
+<!-- ================= PART IV ================= -->
+<div class="part">Part IV · Tools</div>
+
+<article class="chapter" id="ch16">
+<div class="chap-head"><div class="chap-num">Chapter 16</div><h2 class="chap-title">Version Control and Branch Management</h2></div>
+<p>Almost all of Google's code lives in one monorepo on <strong>Piper</strong>, an in-house centralized VCS storing more than 80 TB, committed to by thousands of engineers every day.</p>
+<ul>
+  <li><strong>The One-Version Rule</strong>: developers should never have to choose which version of a component to depend on. Removing that choice is a huge simplification, and the real lesson of the chapter.</li>
+  <li><strong>Trunk-based development</strong>: commit small changes to main constantly. Research such as DORA links it to high-performing teams. Long-lived dev branches aren't a good default; hide unfinished work behind flags.</li>
+  <li><strong>Release branches</strong> are fine: cut one to ship, and cherry-pick only fixes into it.</li>
+  <li>Monorepos aren't required. With many repos, keep cross-repo dependencies unpinned and "at head" to get most of the same benefit.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch17">
+<div class="chap-head"><div class="chap-num">Chapter 17</div><h2 class="chap-title">Code Search</h2></div>
+<p>Code Search is a web tool for searching and browsing all of Google's code. Engineers mostly use it to <em>understand</em> code: where something is, how others use an API, why it was written that way, and who changed it and when.</p>
+<ul>
+  <li><strong>Why not grep or an IDE?</strong> Scale (no laptop can index the whole codebase), zero setup, and one shared place every other tool can link to.</li>
+  <li><strong>Cross-references</strong> from Kythe let you jump to a definition and see every caller across the company.</li>
+  <li><strong>Latency is a feature</strong>: under about 200 ms feels responsive, while after a second attention drifts. So they target sub-200 ms for frequent operations.</li>
+  <li><strong>Trust</strong> requires indexing all code, returning all results, and ranking the best first, using signals like file popularity.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch18">
+<div class="chap-head"><div class="chap-num">Chapter 18</div><h2 class="chap-title">Build Systems and Build Philosophy</h2></div>
+<p>A build system's two jobs are to be <strong>fast and correct</strong>. Shell scripts collapse quickly. <strong>Task-based</strong> systems (Ant, Maven, Gradle) let you script steps, but the tool can't tell what a task does, which makes parallelism, incremental builds and debugging hard. Teams end up running "clean".</p>
+<p><strong>Artifact-based</strong> systems (Google's Blaze, open-sourced as <strong>Bazel</strong>) are declarative: you state what to build and its dependencies, and the tool works out how. Knowing the full graph makes builds <strong>hermetic</strong> (sandboxed with pinned inputs), so outputs can be cached remotely and builds distributed across many machines.</p>
+<ul>
+  <li><strong>Fine-grained modules</strong> (roughly one directory, one package, one build file) give more parallelism and caching.</li>
+  <li><strong>Visibility</strong> controls who may depend on a target, guarding your internals.</li>
+  <li><strong>Strict dependencies</strong>: declare everything you use directly, so you don't silently rely on transitive deps.</li>
+  <li><strong>External dependencies</strong> are pinned and versioned in source control. Relying on "latest" produces unreproducible builds.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch19">
+<div class="chap-head"><div class="chap-num">Chapter 19</div><h2 class="chap-title">Critique: Google's Code Review Tool</h2></div>
+<p>Critique implements the process from chapter 9, built on four principles: simplicity, trust, generic communication and tight workflow integration.</p>
+<ul>
+  <li>The <strong>attention set</strong> shows whose turn it is. Someone always owns the next step, which ends "I thought you were looking at it."</li>
+  <li>Comments are <strong>resolved or unresolved</strong>, and smart diffs show moved code and whitespace changes clearly.</li>
+  <li><strong>Static analysis results appear inline</strong>, often with one-click fixes, and reviewers can press "Please fix".</li>
+  <li>Approval combines LGTM, owner approval and no unresolved comments. A dashboard shows what needs your attention now.</li>
+  <li>The open-source relative is Gerrit. The lesson: a tool can improve review, but it can't replace trust and communication.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch20">
+<div class="chap-head"><div class="chap-num">Chapter 20</div><h2 class="chap-title">Static Analysis</h2></div>
+<p>An early attempt, running FindBugs and putting results in a separate dashboard, failed because nobody looked. <strong>If it's not in the workflow, it doesn't exist.</strong> Google's platform <strong>Tricorder</strong> surfaces results in code review, when the author can act on them.</p>
+<ul>
+  <li><strong>Developer happiness first</strong>: checks must be right at least 90% of the time (under 10% <em>effective</em> false positives). Every finding has a <strong>"Not useful"</strong> button, and analyzers with too many clicks get fixed or switched off.</li>
+  <li><strong>Suggest the fix</strong>, not just the problem.</li>
+  <li><strong>Let anyone contribute checks</strong>, so domain experts encode their own API knowledge.</li>
+  <li>Only make a check a <strong>compiler error</strong> (via tools like Error Prone and clang-tidy) when it's definitely a bug.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch21">
+<div class="chap-head"><div class="chap-num">Chapter 21</div><h2 class="chap-title">Dependency Management</h2></div>
+<p>The authors call this one of the hardest problems in software engineering. The canonical failure is the <strong>diamond dependency</strong>:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 280" role="img" aria-labelledby="s9t s9d"><title id="s9t">Diamond dependency</title><desc id="s9d">Your app uses liba and libb. liba needs libbase version 1 and libb needs libbase version 2, and only one version can be installed.</desc>
+<defs><marker id="a9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="270" y="16" width="140" height="44" rx="8"/><text class="th" x="340" y="38" text-anchor="middle" dominant-baseline="central">Your app</text></g>
+<g class="neutral"><rect x="110" y="110" width="140" height="44" rx="8"/><rect x="430" y="110" width="140" height="44" rx="8"/></g>
+<text class="th" x="180" y="132" text-anchor="middle" dominant-baseline="central">liba</text><text class="th" x="500" y="132" text-anchor="middle" dominant-baseline="central">libb</text>
+<g class="warm"><rect x="110" y="204" width="140" height="44" rx="8"/><text class="th" x="180" y="226" text-anchor="middle" dominant-baseline="central">libbase v1</text></g>
+<g class="warm"><rect x="430" y="204" width="140" height="44" rx="8"/><text class="th" x="500" y="226" text-anchor="middle" dominant-baseline="central">libbase v2</text></g>
+<line class="arr" x1="300" y1="60" x2="200" y2="106" marker-end="url(#a9)"/>
+<line class="arr" x1="380" y1="60" x2="480" y2="106" marker-end="url(#a9)"/>
+<line class="arr" x1="180" y1="154" x2="180" y2="200" marker-end="url(#a9)"/>
+<line class="arr" x1="500" y1="154" x2="500" y2="200" marker-end="url(#a9)"/>
+<line x1="254" y1="226" x2="426" y2="226" stroke="var(--warm-line)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text class="ts" x="340" y="216" text-anchor="middle">can't have both</text>
+</svg>
+<figcaption><b>Diamonds form at any depth.</b> Any low-level library needed at two incompatible versions blocks your build.</figcaption>
+</figure>
+<ul>
+  <li><strong>Before importing</strong>, ask: does the project promise compatibility? Is it tested and maintained? Will it still be around in five years? How much of it do you actually need? At Google, every third-party library has one version and a named owner.</li>
+  <li><strong>Four approaches</strong>: "nothing changes" (doesn't survive time), <strong>semantic versioning</strong>, <strong>bundled distributions</strong> (like Linux distros) and <strong>live at head</strong> (Google's way, also used by Abseil).</li>
+  <li><strong>SemVer is a human's lossy guess</strong> at "how risky is this change?" It over-constrains (blocking safe upgrades) and over-promises (a minor bump still breaks someone, thanks to Hyrum's Law). Minimum-version selection, as in Go modules, gives more predictable results.</li>
+  <li><strong>Live at head</strong>: everyone uses the latest code, and anyone changing a library must run all their dependents' tests first. It's the Beyoncé Rule again: CI gives real evidence of compatibility, where a version number only gives an estimate.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch22">
+<div class="chap-head"><div class="chap-num">Chapter 22</div><h2 class="chap-title">Large-Scale Changes</h2></div>
+<p>A <strong>large-scale change (LSC)</strong> is logically one change but too big to commit atomically, such as renaming a widely used function across thousands of files. Technical limits, constant merge conflicts, haunted graveyards, flaky tests and the impossibility of getting hundreds of approvals all block a single commit.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 230" role="img" aria-labelledby="s10t s10d"><title id="s10t">How a large-scale change is applied</title><desc id="s10d">One huge generated change goes to Rosie, which splits it by ownership into many small shards, each tested, reviewed and committed independently.</desc>
+<defs><marker id="a10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="20" y="86" width="150" height="56" rx="8"/><text class="th" x="95" y="105" text-anchor="middle" dominant-baseline="central">One huge change</text><text class="ts" x="95" y="124" text-anchor="middle" dominant-baseline="central">Generated by tools</text></g>
+<g class="neutral"><rect x="210" y="86" width="150" height="56" rx="8"/></g><text class="th" x="285" y="105" text-anchor="middle" dominant-baseline="central">Rosie</text><text class="ts" x="285" y="124" text-anchor="middle" dominant-baseline="central">Splits by owner</text>
+<g class="cool"><rect x="410" y="30" width="110" height="32" rx="6"/><rect x="410" y="74" width="110" height="32" rx="6"/><rect x="410" y="118" width="110" height="32" rx="6"/><rect x="410" y="162" width="110" height="32" rx="6"/>
+<text class="ts" x="465" y="46" text-anchor="middle" dominant-baseline="central">Shard: team A</text><text class="ts" x="465" y="90" text-anchor="middle" dominant-baseline="central">Shard: team B</text><text class="ts" x="465" y="134" text-anchor="middle" dominant-baseline="central">Shard: team C</text><text class="ts" x="465" y="178" text-anchor="middle" dominant-baseline="central">… hundreds more</text></g>
+<g class="neutral"><rect x="545" y="86" width="120" height="56" rx="8"/></g><text class="th" x="605" y="105" text-anchor="middle" dominant-baseline="central">Each shard</text><text class="ts" x="605" y="124" text-anchor="middle" dominant-baseline="central">Ships on its own</text>
+<line class="arr" x1="170" y1="114" x2="206" y2="114" marker-end="url(#a10)"/>
+<line class="arr" x1="360" y1="114" x2="406" y2="46" marker-end="url(#a10)"/><line class="arr" x1="360" y1="114" x2="406" y2="90" marker-end="url(#a10)"/><line class="arr" x1="360" y1="114" x2="406" y2="134" marker-end="url(#a10)"/><line class="arr" x1="360" y1="114" x2="406" y2="178" marker-end="url(#a10)"/>
+<line class="arr" x1="520" y1="46" x2="541" y2="104"/><line class="arr" x1="520" y1="90" x2="541" y2="110"/><line class="arr" x1="520" y1="134" x2="541" y2="118"/><line class="arr" x1="520" y1="178" x2="541" y2="124"/>
+</svg>
+<figcaption><b>Split, then ship independently.</b> Each shard is small enough for a local owner to check "does this break my stuff?"</figcaption>
+</figure>
+<ul>
+  <li><strong>Who</strong>: usually infrastructure teams. Centralizing migrations is far cheaper than asking every team to do them (the Churn Rule again).</li>
+  <li><strong>Process</strong>: a small committee <strong>authorizes</strong> each LSC; tools like ClangMR, JavacFlume and Refaster <strong>generate</strong> the edits; Rosie <strong>shards, tests, mails and commits</strong>; global approvers can approve shards; and a <strong>cleanup</strong> phase removes the old API and blocks backsliding.</li>
+  <li>The more you do LSCs, the more decisions stop being permanent, so make a habit of them.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch23">
+<div class="chap-head"><div class="chap-num">Chapter 23</div><h2 class="chap-title">Continuous Integration</h2></div>
+<p>CI is about <strong>fast feedback</strong>: the sooner you learn something's broken, the cheaper the fix (shifting left again). The core tension is which tests to run, and when.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 210" role="img" aria-labelledby="s11t s11d"><title id="s11t">Presubmit and post-submit</title><desc id="s11d">A change runs fast, relevant presubmit tests, is committed, then runs the broader post-submit suite in TAP. On failure, find the culprit and roll back first.</desc>
+<defs><marker id="a11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="40" y="20" width="135" height="56" rx="8"/></g><text class="th" x="107" y="39" text-anchor="middle" dominant-baseline="central">Change</text><text class="ts" x="107" y="58" text-anchor="middle" dominant-baseline="central">Ready to submit</text>
+<g class="cool"><rect x="195" y="20" width="135" height="56" rx="8"/><text class="th" x="262" y="39" text-anchor="middle" dominant-baseline="central">Presubmit</text><text class="ts" x="262" y="58" text-anchor="middle" dominant-baseline="central">Fast, reliable tests</text></g>
+<g class="neutral"><rect x="350" y="20" width="135" height="56" rx="8"/></g><text class="th" x="417" y="39" text-anchor="middle" dominant-baseline="central">Commit</text><text class="ts" x="417" y="58" text-anchor="middle" dominant-baseline="central">To trunk</text>
+<g class="cool"><rect x="505" y="20" width="135" height="56" rx="8"/><text class="th" x="572" y="39" text-anchor="middle" dominant-baseline="central">Post-submit</text><text class="ts" x="572" y="58" text-anchor="middle" dominant-baseline="central">Broad suite, batched</text></g>
+<g class="warm"><rect x="505" y="124" width="135" height="56" rx="8"/><text class="th" x="572" y="143" text-anchor="middle" dominant-baseline="central">Culprit finding</text><text class="ts" x="572" y="162" text-anchor="middle" dominant-baseline="central">Which change?</text></g>
+<g class="warm"><rect x="350" y="124" width="135" height="56" rx="8"/><text class="th" x="417" y="143" text-anchor="middle" dominant-baseline="central">Roll back first</text><text class="ts" x="417" y="162" text-anchor="middle" dominant-baseline="central">Investigate later</text></g>
+<line class="arr" x1="175" y1="48" x2="191" y2="48" marker-end="url(#a11)"/><line class="arr" x1="330" y1="48" x2="346" y2="48" marker-end="url(#a11)"/><line class="arr" x1="485" y1="48" x2="501" y2="48" marker-end="url(#a11)"/>
+<line class="arr" x1="572" y1="76" x2="572" y2="120" marker-end="url(#a11)"/><line class="arr" x1="505" y1="152" x2="489" y2="152" marker-end="url(#a11)"/>
+<text class="ts" x="580" y="102">on failure</text>
+</svg>
+<figcaption><b>Google's TAP</b> can't run every test on every change, so it batches changes post-submit and hunts down the culprit when a batch fails.</figcaption>
+</figure>
+<ul>
+  <li><strong>Presubmit</strong> favors quick, deterministic tests; <strong>post-submit</strong> accepts slower, less deterministic ones with good failure management.</li>
+  <li>When the build breaks: <strong>roll back first</strong>, then investigate. Don't leave everyone blocked while you debug.</li>
+  <li><strong>Google Takeout case study</strong>: a product with many dependencies broke often; hermetic test environments with fakes, plus clearer, actionable alerts, made it far more stable.</li>
+  <li>Flaky tests are especially toxic in CI. Quarantine them fast. Feedback must be <strong>accessible and actionable</strong>.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch24">
+<div class="chap-head"><div class="chap-num">Chapter 24</div><h2 class="chap-title">Continuous Delivery</h2></div>
+<p>The idioms: <strong>agility</strong> (release often, in small batches), <strong>automation</strong>, <strong>isolation</strong> (modular architecture), <strong>reliability</strong>, <strong>data-driven decisions</strong> and <strong>phased rollout</strong>. Faster turns out to be safer.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 150" role="img" aria-labelledby="s12t s12d"><title id="s12t">Flag-guarded phased rollout</title><desc id="s12d">Code ships behind a flag, then goes to internal users, a small canary, a gradual percentage while watching metrics, and finally everyone.</desc>
+<defs><marker id="a12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="40" y="20" width="104" height="56" rx="8"/></g><text class="th" x="92" y="39" text-anchor="middle" dominant-baseline="central">Flag off</text><text class="ts" x="92" y="58" text-anchor="middle" dominant-baseline="central">Shipped dark</text>
+<g class="cool"><rect x="164" y="20" width="104" height="56" rx="8"/><text class="th" x="216" y="39" text-anchor="middle" dominant-baseline="central">Internal</text><text class="ts" x="216" y="58" text-anchor="middle" dominant-baseline="central">Dogfood</text></g>
+<g class="cool"><rect x="288" y="20" width="104" height="56" rx="8"/><text class="th" x="340" y="39" text-anchor="middle" dominant-baseline="central">Canary</text><text class="ts" x="340" y="58" text-anchor="middle" dominant-baseline="central">Tiny slice</text></g>
+<g class="cool"><rect x="412" y="20" width="104" height="56" rx="8"/><text class="th" x="464" y="39" text-anchor="middle" dominant-baseline="central">Gradual</text><text class="ts" x="464" y="58" text-anchor="middle" dominant-baseline="central">Watch metrics</text></g>
+<g class="cool"><rect x="536" y="20" width="104" height="56" rx="8"/><text class="th" x="588" y="39" text-anchor="middle" dominant-baseline="central">Everyone</text><text class="ts" x="588" y="58" text-anchor="middle" dominant-baseline="central">100%</text></g>
+<line class="arr" x1="144" y1="48" x2="160" y2="48" marker-end="url(#a12)"/><line class="arr" x1="268" y1="48" x2="284" y2="48" marker-end="url(#a12)"/><line class="arr" x1="392" y1="48" x2="408" y2="48" marker-end="url(#a12)"/><line class="arr" x1="516" y1="48" x2="532" y2="48" marker-end="url(#a12)"/>
+<text class="ts" x="340" y="112" text-anchor="middle">Something wrong at any stage? Turn the flag off: no redeploy needed</text>
+</svg>
+<figcaption><b>Evaluate changes in isolation.</b> Flag-guarding lets you separate deploying code from releasing a feature.</figcaption>
+</figure>
+<ul>
+  <li><strong>Release train</strong>: releases leave on a schedule. Miss it and you catch the next one, so no single feature holds up a release. With frequent trains, the next one comes in hours rather than days.</li>
+  <li><strong>Make reality your benchmark</strong>: staged rollouts across real devices and users beat synthetic qualification.</li>
+  <li><strong>Ship only what gets used</strong>: measure each feature's cost and value, and remove what isn't pulling its weight. Bloat hurts, especially binary size for mobile apps.</li>
+  <li><strong>Velocity is a team sport</strong>: modular architecture plus near-continuous integration let large teams ship together.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch25">
+<div class="chap-head"><div class="chap-num">Chapter 25</div><h2 class="chap-title">Compute as a Service</h2></div>
+<p>Early on, people placed jobs on machines by hand, which is pure toil that doesn't scale. Google's <strong>Borg</strong> (designed starting in 2003) lets you ask to "run this with this much CPU and RAM" and decides where it runs. It inspired Kubernetes and Mesos, and its container isolation rests on <strong>cgroups</strong>, which Google engineers contributed to Linux.</p>
+<div class="grid2">
+  <div class="card"><h5>Pets</h5><p>Named servers you nurse back to health. When one dies, it's a crisis.</p></div>
+  <div class="card"><h5>Cattle</h5><p>Interchangeable instances. When one dies, the scheduler replaces it. The book credits this model as fundamental to Google's success.</p></div>
+</div>
+<ul>
+  <li><strong>Write software for managed compute</strong>: architect for failure, keep state out of instances (store it durably), use service discovery instead of hard-coded addresses, and separate <strong>batch</strong> jobs (can wait) from <strong>serving</strong> jobs (latency-sensitive).</li>
+  <li><strong>Isolation is never finished</strong>: in 2011, Borg engineers found that running out of process IDs (32k by default) was an isolation failure between tenants.</li>
+  <li><strong>Choosing a platform is a trade-off</strong>: centralization versus customization, how much abstraction (serverless means less control), and public versus private cloud.</li>
+</ul>
+</article>
+
+<!-- ================= PART V ================= -->
+<div class="part">Part V · Conclusion</div>
+
+<article class="chapter" id="ch26">
+<div class="chap-head"><div class="chap-num">Chapter 26</div><h2 class="chap-title">Afterword</h2></div>
+<p>The book closes by returning to its three themes: time, scale and trade-offs. Google's practices aren't a blueprint; they came from years of mistakes and corrections, and they keep changing. The advice is to ask the same questions rather than copy the answers. How long will this code live? How big will the team and codebase get? What does each choice really cost?</p>
+<div class="callout"><p><strong>Interview angle:</strong> the ideas that come up most in senior interviews are Hyrum's Law, the Beyoncé Rule, shift-left, small code reviews, the test pyramid and flakiness, fakes over mocks, deprecation as a project, the one-version rule and trunk-based development, and live-at-head versus SemVer.</p></div>
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../ddia/">Next book: Designing Data-Intensive Applications →</a></div>
+</article>
+
+<footer>
+These are personal study notes in my own words, with diagrams I drew. All ideas come from <em>Software Engineering at Google: Lessons Learned from Programming Over Time</em> by Titus Winters, Tom Manshreck and Hyrum Wright (O'Reilly, 2020), which is free to read at <a href="https://abseil.io/resources/swe-book">abseil.io/resources/swe-book</a> under the <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a> license. Please read the original.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ if (btn) btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  if (btn) btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var t = document.getElementById('tests'), f = document.getElementById('flake');
+  if (!t) return;
+  function draw(){
+    var n = parseInt(t.value,10), r = parseFloat(f.value);
+    document.getElementById('testsOut').textContent = n.toLocaleString('en-US');
+    document.getElementById('flakeOut').textContent = (Math.round(r*100)/100) + '%';
+    var flakes = Math.round(n * r / 100);
+    document.getElementById('flakesOut').textContent = flakes.toLocaleString('en-US');
+    var h = document.getElementById('healthOut');
+    h.textContent = r >= 1 ? 'Suite losing its value' : (r > 0.15 ? 'Worse than Google (~0.15%)' : 'At or under Google (~0.15%)');
+  }
+  t.addEventListener('input', draw); f.addEventListener('input', draw); draw();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
