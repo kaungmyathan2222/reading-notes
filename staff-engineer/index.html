@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Engineer — Reading Notes</title>
+<meta name="description" content="Reading notes on Staff Engineer by Will Larson, with diagrams and Explain-like-I am-5 boxes.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+</style>
+</head>
+<body>
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.btn.on{background:var(--accent-bg);color:var(--accent-fg);border-color:var(--accent-line)}
+.pick{background:var(--neutral-bg);border-radius:10px;padding:14px 16px;margin-top:6px}
+.pick h5{margin:0 0 4px;font-size:18px}
+.pick p{margin:0;color:var(--muted);font-size:15px}
+.qlabel{font-size:14px;color:var(--muted);margin-top:8px}
+</style>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Staff Engineer</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Sections">
+  <h2>Overview</h2>
+  <ol>
+    <li><a href="#ch-archetypes"><span class="num">1</span>Staff archetypes</a></li>
+    <li><a href="#ch-what"><span class="num">2</span>What Staff engineers do</a></li>
+    <li><a href="#ch-title"><span class="num">3</span>Does the title matter?</a></li>
+  </ol>
+  <h2>Operating at Staff</h2>
+  <ol>
+    <li><a href="#ch-matters"><span class="num">4</span>Work on what matters</a></li>
+    <li><a href="#ch-strategy"><span class="num">5</span>Engineering strategy</a></li>
+    <li><a href="#ch-quality"><span class="num">6</span>Technical quality</a></li>
+    <li><a href="#ch-authority"><span class="num">7</span>Aligned with authority</a></li>
+    <li><a href="#ch-follow"><span class="num">8</span>To lead, follow</a></li>
+    <li><a href="#ch-wrong"><span class="num">9</span>Never be wrong</a></li>
+    <li><a href="#ch-space"><span class="num">10</span>Create space for others</a></li>
+    <li><a href="#ch-network"><span class="num">11</span>Network of peers</a></li>
+    <li><a href="#ch-execs"><span class="num">12</span>Present to executives</a></li>
+  </ol>
+  <div class="later">
+  <h2>Getting the title</h2>
+  <ol>
+    <li><a href="#ch-gettitle"><span class="num">13</span>Where you are</a></li>
+    <li><a href="#ch-packets"><span class="num">14</span>Promotion packets</a></li>
+    <li><a href="#ch-sponsor"><span class="num">15</span>Find your sponsor</a></li>
+    <li><a href="#ch-projects"><span class="num">16</span>Staff projects</a></li>
+    <li><a href="#ch-room"><span class="num">17</span>Get in the room</a></li>
+    <li><a href="#ch-visible"><span class="num">18</span>Being visible</a></li>
+  </ol>
+  <h2>Switching companies</h2>
+  <ol>
+    <li><a href="#ch-switch"><span class="num">19</span>Why and when to switch</a></li>
+    <li><a href="#ch-company"><span class="num">20</span>The right company</a></li>
+    <li><a href="#ch-interview"><span class="num">21</span>Interviewing</a></li>
+    <li><a href="#ch-negotiate"><span class="num">22</span>Negotiating</a></li>
+  </ol>
+  <h2>Stories &amp; resources</h2>
+  <ol>
+    <li><a href="#ch-stories"><span class="num">23</span>14 Staff-plus stories</a></li>
+    <li><a href="#ch-resources"><span class="num">24</span>Resources</a></li>
+  </ol>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Staff Engineer</h1>
+  <p class="lede">Will Larson's guide to the technical leadership path beyond Senior, rewritten in my own words with diagrams I drew and an "Explain like I'm 5" box for every section.</p>
+  <p class="meta">Notes by Kaung Myat Han · Book: <em>Staff Engineer: Leadership beyond the management track</em> by Will Larson (December 2020 edition) · <a href="https://staffeng.com">staffeng.com</a></p>
+</header>
+
+<section class="intro">
+<div class="tldr">
+  <h4>The whole book in one minute</h4>
+  <ul>
+    <li>Most engineers reach <strong>Senior</strong> in five to eight years. After that the path splits: stay Senior, move into management, or keep growing as a technical leader at <strong>Staff, Principal and beyond</strong>.</li>
+    <li>"Staff" covers four different jobs, the <strong>archetypes</strong>: Tech Lead, Architect, Solver and Right Hand.</li>
+    <li>At Staff, coding becomes secondary. The core work is <strong>technical direction, sponsorship, engineering perspective in key decisions, exploration and glue</strong>, on much slower feedback loops.</li>
+    <li>Getting the title takes <strong>a sponsor, a promotion packet you start early, often a Staff project, and visibility</strong>, or switching to a company that values what you're best at.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ================= OVERVIEW ================= -->
+<div class="part">Part I · Overview</div>
+
+<article class="chapter" id="ch-archetypes">
+<div class="chap-head"><div class="chap-num">Section 1</div><h2 class="chap-title">Staff engineer archetypes</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>On a sports team there's more than one kind of star. One is the <strong>captain</strong> who runs the plays (Tech Lead). One knows the <strong>whole playbook</strong> and keeps it smart (Architect). One gets <strong>sent in when the game is in trouble</strong> (Solver). And one is the <strong>coach's helper</strong> who speaks for the coach (Right Hand). They all wear the same "star" badge but do very different jobs.</p></div>
+<p>Career ladders usually describe one set of expectations for Staff, but in practice the role splits into four recurring patterns. Most companies only use one or two of them.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 280" role="img" aria-labelledby="e1t e1d"><title id="e1t">The four Staff archetypes</title><desc id="e1d">Tech Lead: narrower scope, same area for years. Architect: broader scope, same area for years. Solver: narrower scope, moves from fire to fire. Right Hand: broadest scope, moves from fire to fire.</desc>
+<g class="cool"><rect x="130" y="30" width="230" height="90" rx="10"/><text class="th" x="245" y="54" text-anchor="middle" dominant-baseline="central">Architect</text><text class="ts" x="245" y="78" text-anchor="middle" dominant-baseline="central">Owns a critical technical domain</text><text class="ts" x="245" y="98" text-anchor="middle" dominant-baseline="central">Appears around ~100 engineers</text>
+<rect x="130" y="140" width="230" height="90" rx="10"/><text class="th" x="245" y="164" text-anchor="middle" dominant-baseline="central">Tech Lead</text><text class="ts" x="245" y="188" text-anchor="middle" dominant-baseline="central">Guides one team (or a few)</text><text class="ts" x="245" y="208" text-anchor="middle" dominant-baseline="central">Most common: ~1 per 8 engineers</text></g>
+<g class="warm"><rect x="390" y="30" width="250" height="90" rx="10"/><text class="th" x="515" y="54" text-anchor="middle" dominant-baseline="central">Right Hand</text><text class="ts" x="515" y="78" text-anchor="middle" dominant-baseline="central">Extends an executive's reach</text><text class="ts" x="515" y="98" text-anchor="middle" dominant-baseline="central">Rarest: around ~1,000 engineers</text>
+<rect x="390" y="140" width="250" height="90" rx="10"/><text class="th" x="515" y="164" text-anchor="middle" dominant-baseline="central">Solver</text><text class="ts" x="515" y="188" text-anchor="middle" dominant-baseline="central">Goes deep on knotty problems</text><text class="ts" x="515" y="208" text-anchor="middle" dominant-baseline="central">Common where individuals own work</text></g>
+<text class="ts" x="30" y="70">Broader</text><text class="ts" x="30" y="86">scope</text>
+<text class="ts" x="30" y="180">Narrower</text><text class="ts" x="30" y="196">scope</text>
+<text class="ts" x="245" y="256" text-anchor="middle">Same people and area for years</text>
+<text class="ts" x="515" y="256" text-anchor="middle">Moves from fire to fire</text>
+</svg>
+<figcaption><b>My own map of the four archetypes.</b> The book shows each as a sample weekly calendar. Left column: deep team bonds and shared purpose. Right column: closer to executive priorities and recognition, but less sense of community. Engineer counts are the book's rough guide for fast-growing companies.</figcaption>
+</figure>
+<div class="grid2">
+  <div class="card"><h5>Tech Lead</h5><p>Scopes complex work, coordinates the team and unblocks it, partners closely with the product manager, and delegates the hardest projects to grow others. It's the most common archetype and usually the first Staff role people hold.</p></div>
+  <div class="card"><h5>Architect</h5><p>Responsible for a domain that is complex and central for years, such as API design, the storage strategy or the frontend stack. Good architects stay close to business needs and constraints rather than designing in isolation.</p></div>
+  <div class="card"><h5>Solver</h5><p>A trusted agent sent into critical problems that lack a clear path or carry high execution risk. They leave once the problem is contained, which takes a soft touch with the team left to maintain it.</p></div>
+  <div class="card"><h5>Right Hand</h5><p>Operates with an executive's borrowed authority: attends their staff meetings and removes big, cross-cutting problems from their plate. That requires staying closely aligned with the leader's values and approach.</p></div>
+</div>
+<h4>Which archetype fits you?</h4>
+<figure>
+<div class="qlabel">Where do you want to spend your time?</div>
+<div class="seg" id="qA"><button class="btn on" type="button" data-v="stay">One area, with the same people, for years</button><button class="btn" type="button" data-v="move">Moving from one important fire to the next</button></div>
+<div class="qlabel">How wide should your scope be?</div>
+<div class="seg" id="qB"><button class="btn on" type="button" data-v="narrow">One team or problem, done deeply</button><button class="btn" type="button" data-v="broad">A domain or a whole organization</button></div>
+<div class="pick" id="pickOut" aria-live="polite"><h5>Tech Lead</h5><p>The most accessible first Staff role, and one every company needs.</p></div>
+<figcaption><b>Over a 30–40 year career</b> you'll probably get to try more than one archetype. Start from what energizes you, then check which roles your company actually has.</figcaption>
+</figure>
+</article>
+
+<article class="chapter" id="ch-what">
+<div class="chap-head"><div class="chap-num">Section 2</div><h2 class="chap-title">What do Staff engineers actually do?</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>You used to build the sandcastle yourself. Now you <strong>help everyone decide what castle to build</strong>, teach the younger kids how to make towers, tell the grown-ups what the castle needs, and sometimes go <strong>explore a new part of the beach</strong>. You still build a little, but helping everyone build better is your main job.</p></div>
+<p>Staff engineers still write code, build relationships and coordinate projects, but those become <em>secondary</em>. Across all archetypes, the shared core is:</p>
+<ul>
+  <li><strong>Setting and editing technical direction</strong>: speaking for the company's technology, like a part-time product manager for it. You serve the business's real needs, not the technology you personally want to learn.</li>
+  <li><strong>Mentorship and sponsorship</strong>: you change a company's direction more by growing the people around you than through personal heroics. Pair a moderate amount of mentoring with much more <em>sponsoring</em>: actively putting your weight behind other people's advancement.</li>
+  <li><strong>Providing engineering perspective</strong>: being pulled into unexpected, time-sensitive decisions (a reorg, an unusual hire, a big contract) and adding the engineering view while the outcome can still change. You represent all of engineering, not just yourself.</li>
+  <li><strong>Exploration</strong>: companies are good at hill-climbing (steady local improvement) and bad at finding the higher mountain. Trusted Staff engineers get sent to explore.</li>
+  <li><strong>Being glue</strong> (Tanya Reilly's term): the unglamorous coordination that keeps projects and teams together.</li>
+</ul>
+<figure>
+<svg class="d" viewBox="0 0 680 240" role="img" aria-labelledby="e2t e2d"><title id="e2t">Hill-climbing in the fog</title><desc id="e2d">A climber stands on a small peak, the highest point they can see. A much higher peak is hidden in fog nearby. Exploration means looking beyond the nearest hill.</desc>
+<path d="M30 220 C 110 220, 150 120, 200 120 C 250 120, 285 192, 330 192 C 385 192, 440 44, 505 44 C 565 44, 610 200, 650 220 Z" fill="var(--neutral-bg)" stroke="var(--neutral-line)" stroke-width="1.2"/>
+<rect x="300" y="24" width="350" height="176" rx="14" fill="var(--card)" opacity=".72"/>
+<circle cx="200" cy="114" r="7" fill="var(--warm-line)"/>
+<text class="th" x="200" y="78" text-anchor="middle">You: the highest point</text>
+<text class="ts" x="200" y="96" text-anchor="middle">you can see from here</text>
+<text class="ts" x="505" y="36" text-anchor="middle">A much higher peak, hidden in fog</text>
+<text class="ts" x="475" y="120" text-anchor="middle">fog</text>
+<line x1="30" y1="220" x2="650" y2="220" stroke="var(--axis)" stroke-width="1"/>
+</svg>
+<figcaption><b>Hill-climbing works until it doesn't.</b> A consumer company struggling with enterprise deals, or a database three months from running out of disk, both need someone to look beyond the nearest hill. It's rewarding work, and risky, so it takes a lot of trust.</figcaption>
+</figure>
+<p><strong>Writing code</strong>: most Staff engineers write some code, a few write none, and none write as much as before. A week of nothing but coding is occasionally fine, but if it happens often you're probably working on something comfortable rather than important. You'll still read and review a lot of code. <strong>The feedback loop slows</strong> from minutes to months, and some days you'll feel you achieved nothing. The impact lives in those longer timeframes.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 250" role="img" aria-labelledby="e3t e3d"><title id="e3t">Being Staff is an intersection</title><desc id="e3d">Four overlapping circles: the role you hold, your behaviors, your impact, and the organization's recognition. Staff sits where all four overlap.</desc>
+<g fill-opacity=".45" stroke-width="1.2">
+<circle cx="300" cy="100" r="78" fill="var(--accent-bg)" stroke="var(--accent-line)"/>
+<circle cx="380" cy="100" r="78" fill="var(--warm-bg)" stroke="var(--warm-line)"/>
+<circle cx="300" cy="160" r="78" fill="var(--warm-bg)" stroke="var(--warm-line)"/>
+<circle cx="380" cy="160" r="78" fill="var(--accent-bg)" stroke="var(--accent-line)"/></g>
+<text class="th" x="340" y="135" text-anchor="middle" dominant-baseline="central">Staff</text>
+<text class="th" x="205" y="40" text-anchor="end">Role</text><text class="ts" x="205" y="58" text-anchor="end">a Staff-shaped job</text>
+<text class="th" x="475" y="40">Behaviors</text><text class="ts" x="475" y="58">how you operate</text>
+<text class="th" x="205" y="212" text-anchor="end">Impact</text><text class="ts" x="205" y="230" text-anchor="end">results that matter</text>
+<text class="th" x="475" y="212">Recognition</text><text class="ts" x="475" y="230">the org sees it</text>
+</svg>
+<figcaption><b>The title isn't just a role.</b> Plenty of non-Staff engineers act like every archetype; being Staff is where the role, your behaviors, your impact and the organization's recognition all meet.</figcaption>
+</figure>
+</article>
+
+<article class="chapter" id="ch-title">
+<div class="chap-head"><div class="chap-num">Section 3</div><h2 class="chap-title">Does the title even matter?</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>A <strong>badge</strong> doesn't make you better at the game, but it means people stop asking "are you allowed to be here?" and let you into the planning huddle. Getting the badge takes a lot of work and some luck, so decide whether you actually want it.</p></div>
+<p>Pursuing Staff takes time, energy and luck. The book names three consistent benefits:</p>
+<div class="grid3">
+  <div class="card"><h5>Skip informal gauges</h5><p>Companies that claim to be meritocracies fall back on informal judgments of seniority, which are full of bias. A title shortcuts them.</p></div>
+  <div class="card"><h5>Access to "the room"</h5><p>Where decisions get made and context gets shared.</p></div>
+  <div class="card"><h5>Compensation</h5><p>Now and for the rest of your career, since future offers anchor on your level.</p></div>
+</div>
+<p>A possible fourth benefit, more freedom to choose your projects, is often cancelled out by more accountability to the business.</p>
+</article>
+
+<!-- ================= OPERATING ================= -->
+<div class="part">Part II · Operating at Staff</div>
+
+<article class="chapter" id="ch-matters">
+<div class="chap-head"><div class="chap-num">Section 4</div><h2 class="chap-title">Work on what matters</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>You only have so much playtime. Don't spend it all <strong>eating the easy snacks</strong>, showing off in front of everyone, or <strong>chasing a ghost</strong> nobody else can see. Spend it on the stuff that <strong>really helps the team win</strong>, and on the things only you can do.</p></div>
+<p>As your career grows, your time shrinks and expectations rise. Sacrificing sleep and life doesn't get rewarded, so pacing yourself becomes the central challenge. First, three traps:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 260" role="img" aria-labelledby="e4t e4d"><title id="e4t">Impact versus effort</title><desc id="e4d">Easy high-impact work is rare. Hard high-impact work is where Staff engineers belong. Easy low-impact work is snacking, and its visible form is preening. Hard low-impact work is chasing ghosts.</desc>
+<g class="cool"><rect x="140" y="20" width="240" height="88" rx="10"/><text class="th" x="260" y="46" text-anchor="middle" dominant-baseline="central">Quick wins</text><text class="ts" x="260" y="70" text-anchor="middle" dominant-baseline="central">Rare in well-run orgs:</text><text class="ts" x="260" y="88" text-anchor="middle" dominant-baseline="central">grab them when you see them</text>
+<rect x="400" y="20" width="240" height="88" rx="10"/><text class="th" x="520" y="46" text-anchor="middle" dominant-baseline="central">Hard, high-impact work</text><text class="ts" x="520" y="70" text-anchor="middle" dominant-baseline="central">Where Staff engineers</text><text class="ts" x="520" y="88" text-anchor="middle" dominant-baseline="central">should spend their time</text></g>
+<g class="warm"><rect x="140" y="124" width="240" height="88" rx="10"/><text class="th" x="260" y="150" text-anchor="middle" dominant-baseline="central">Snacking</text><text class="ts" x="260" y="174" text-anchor="middle" dominant-baseline="central">Feels productive, teaches little</text><text class="ts" x="260" y="192" text-anchor="middle" dominant-baseline="central">Preening = snacks for visibility</text>
+<rect x="400" y="124" width="240" height="88" rx="10"/><text class="th" x="520" y="150" text-anchor="middle" dominant-baseline="central">Chasing ghosts</text><text class="ts" x="520" y="174" text-anchor="middle" dominant-baseline="central">Big effort on problems that</text><text class="ts" x="520" y="192" text-anchor="middle" dominant-baseline="central">exist only from past assumptions</text></g>
+<text class="ts" x="30" y="60">High</text><text class="ts" x="30" y="76">impact</text>
+<text class="ts" x="30" y="164">Low</text><text class="ts" x="30" y="180">impact</text>
+<text class="ts" x="260" y="240" text-anchor="middle">Low effort</text><text class="ts" x="520" y="240" text-anchor="middle">High effort</text>
+</svg>
+<figcaption><b>"Snacking"</b> is Hunter Walk's term for easy, low-impact work. A few snacks keep you motivated; a diet of them wastes your leverage. Ghosts often come from a new leader importing problems from their last company.</figcaption>
+</figure>
+<p>Then, where to look for work that matters:</p>
+<ul>
+  <li><strong>Existential issues</strong>: if the company is in real danger, swarm to it. Efficiency doesn't matter when the walls are falling.</li>
+  <li><strong>Work where there's room and attention</strong>: important areas that are underinvested and that leadership cares about.</li>
+  <li><strong>Foster growth</strong>: growing the people around you is consistently underinvested in and highly leveraged.</li>
+  <li><strong>Edit</strong>: many projects are one small change, one tweak or one conversation away from succeeding. Make those small, decisive edits.</li>
+  <li><strong>Finish things</strong>: help a talented but earlier-career engineer get buy-in and land a project that can't quite close itself out.</li>
+  <li><strong>What only you can</strong>: work you're uniquely placed to do, not just work you'd do faster than others.</li>
+</ul>
+<p>Twenty years on, interviewers won't know your real impact at past companies. What you'll carry is what you <em>learned</em>, so choose work that grows you too.</p>
+</article>
+
+<article class="chapter" id="ch-strategy">
+<div class="chap-head"><div class="chap-num">Section 5</div><h2 class="chap-title">Writing engineering strategy</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Write down how you built <strong>five real LEGO sets</strong>. Then look for the rules you followed every time, like "always build the base first." Those rules are your <strong>strategy</strong>. Do that a few times and imagine where it leads in two years, and that's your <strong>vision</strong>.</p></div>
+<p>Good strategy is <strong>boring</strong>, and it's easier to write a good one than a bad one. The recipe is bottom-up:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 200" role="img" aria-labelledby="e5t e5d"><title id="e5t">From design docs to vision</title><desc id="e5d">Five design documents are synthesized into a strategy. Five strategies, extrapolated two to three years out, become a vision.</desc>
+<defs><marker id="c5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="30" y="26" width="120" height="24" rx="4"/><rect x="30" y="56" width="120" height="24" rx="4"/><rect x="30" y="86" width="120" height="24" rx="4"/><rect x="30" y="116" width="120" height="24" rx="4"/><rect x="30" y="146" width="120" height="24" rx="4"/></g>
+<text class="ts" x="90" y="38" text-anchor="middle" dominant-baseline="central">Design doc</text><text class="ts" x="90" y="68" text-anchor="middle" dominant-baseline="central">Design doc</text><text class="ts" x="90" y="98" text-anchor="middle" dominant-baseline="central">Design doc</text><text class="ts" x="90" y="128" text-anchor="middle" dominant-baseline="central">Design doc</text><text class="ts" x="90" y="158" text-anchor="middle" dominant-baseline="central">Design doc</text>
+<g class="cool"><rect x="195" y="70" width="140" height="56" rx="8"/><text class="th" x="265" y="89" text-anchor="middle" dominant-baseline="central">Strategy</text><text class="ts" x="265" y="108" text-anchor="middle" dominant-baseline="central">what they share</text></g>
+<g class="cool"><rect x="380" y="26" width="110" height="24" rx="4"/><rect x="380" y="56" width="110" height="24" rx="4"/><rect x="380" y="86" width="110" height="24" rx="4"/><rect x="380" y="116" width="110" height="24" rx="4"/><rect x="380" y="146" width="110" height="24" rx="4"/>
+<text class="ts" x="435" y="38" text-anchor="middle" dominant-baseline="central">Strategy</text><text class="ts" x="435" y="68" text-anchor="middle" dominant-baseline="central">Strategy</text><text class="ts" x="435" y="98" text-anchor="middle" dominant-baseline="central">Strategy</text><text class="ts" x="435" y="128" text-anchor="middle" dominant-baseline="central">Strategy</text><text class="ts" x="435" y="158" text-anchor="middle" dominant-baseline="central">Strategy</text></g>
+<g class="warm"><rect x="535" y="70" width="120" height="56" rx="8"/><text class="th" x="595" y="89" text-anchor="middle" dominant-baseline="central">Vision</text><text class="ts" x="595" y="108" text-anchor="middle" dominant-baseline="central">2–3 years out</text></g>
+<line class="arr" x1="150" y1="98" x2="191" y2="98" marker-end="url(#c5)"/>
+<line class="arr" x1="335" y1="98" x2="376" y2="98" marker-end="url(#c5)"/>
+<line class="arr" x1="490" y1="98" x2="531" y2="98" marker-end="url(#c5)"/>
+<text class="ts" x="355" y="190" text-anchor="middle">Synthesize the specifics; don't start from abstractions</text>
+</svg>
+<figcaption><b>Strategies are tools for proactive alignment.</b> Write one when you've had the same debate three or four times; write a vision when the future is too hazy to pick investments.</figcaption>
+</figure>
+<div class="grid2">
+  <div class="card"><h5>Good design docs</h5><p>Start from the problem; keep the template simple; gather input together but write alone; prefer good over perfect.</p></div>
+  <div class="card"><h5>Good strategies</h5><p>Start where you are; write the specifics (specific statements align people, generic ones only seem to); be opinionated, and show your reasoning.</p></div>
+  <div class="card"><h5>Good visions</h5><p>Two to three years out; grounded in users and the business; optimistic rather than audacious; concrete; one to two pages.</p></div>
+  <div class="card"><h5>Your "brilliant ideas"</h5><p>The book's tongue-in-cheek advice: write them all down, then delete the document. Strategy comes from what you've learned, not from cleverness.</p></div>
+</div>
+</article>
+
+<article class="chapter" id="ch-quality">
+<div class="chap-head"><div class="chap-num">Section 6</div><h2 class="chap-title">Managing technical quality</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>If your room is messy, you don't hire a cleaning company first. You <strong>pick up the biggest pile</strong>, then make a habit like "shoes go in the box," then fix the shelves everyone uses. You only bring in <strong>big helpers and big rules</strong> if the small fixes aren't enough.</p></div>
+<p>The goal is to keep quality <em>appropriate</em> while putting as much energy as possible into the core business. Climb the staircase from the lightest fix to the heaviest, and <strong>do the quick stuff first</strong>, because you learn faster from cheap experiments.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 270" role="img" aria-labelledby="e6t e6d"><title id="e6t">The technical quality staircase</title><desc id="e6d">Seven steps from lightest to heaviest: fix hot spots, adopt best practices, invest in leverage points, align technical vectors, measure quality, create a technical quality team, run a quality program.</desc>
+<text class="ts" x="40" y="30">Start at the bottom; climb only when the lighter fix stops working →</text>
+<g class="cool"><rect x="40" y="210" width="82" height="40" rx="4"/><rect x="126" y="186" width="82" height="64" rx="4"/><rect x="212" y="162" width="82" height="88" rx="4"/></g>
+<g class="neutral"><rect x="298" y="138" width="82" height="112" rx="4"/><rect x="384" y="114" width="82" height="136" rx="4"/></g>
+<g class="warm"><rect x="470" y="90" width="82" height="160" rx="4"/><rect x="556" y="66" width="82" height="184" rx="4"/></g>
+<g class="ts">
+<text class="ts" x="81" y="226" text-anchor="middle" style="fill:var(--fg)">Hot spots</text>
+<text class="ts" x="167" y="204" text-anchor="middle" style="fill:var(--fg)">Best</text><text class="ts" x="167" y="219" text-anchor="middle" style="fill:var(--fg)">practices</text>
+<text class="ts" x="253" y="180" text-anchor="middle" style="fill:var(--fg)">Leverage</text><text class="ts" x="253" y="195" text-anchor="middle" style="fill:var(--fg)">points</text>
+<text class="ts" x="339" y="156" text-anchor="middle" style="fill:var(--fg)">Technical</text><text class="ts" x="339" y="171" text-anchor="middle" style="fill:var(--fg)">vectors</text>
+<text class="ts" x="425" y="132" text-anchor="middle" style="fill:var(--fg)">Measure</text><text class="ts" x="425" y="147" text-anchor="middle" style="fill:var(--fg)">quality</text>
+<text class="ts" x="511" y="108" text-anchor="middle" style="fill:var(--fg)">Quality</text><text class="ts" x="511" y="123" text-anchor="middle" style="fill:var(--fg)">team</text>
+<text class="ts" x="597" y="84" text-anchor="middle" style="fill:var(--fg)">Quality</text><text class="ts" x="597" y="99" text-anchor="middle" style="fill:var(--fg)">program</text></g>
+</svg>
+<figcaption><b>Green steps are cheap, orange ones are organizational investments.</b> Many quality problems are solved on the first two or three steps.</figcaption>
+</figure>
+<ul>
+  <li><strong>Hot spots</strong>: think like a performance engineer and fix the specific thing that's breaking, before inventing a process for it.</li>
+  <li><strong>Best practices</strong>: roll out one proven practice at a time and check it is actually adopted. The book's cautionary tale is a Scrum mandate that changed the wiki and nothing else.</li>
+  <li><strong>Leverage points</strong>: the three places where extra care pays off for years: <strong>interfaces</strong>, <strong>stateful systems</strong> and <strong>data models</strong>.</li>
+  <li><strong>Align technical vectors</strong>: get decisions pointing the same way. Start with direct feedback, refine the strategy (spec → strategy → vision), build the approach into workflows and tools, and teach it during onboarding. Brilliant engineers pulling in the wrong direction can do real harm.</li>
+  <li><strong>Measure</strong> quality where you can (for example, files changed per pull request), knowing that measurement in software is still immature.</li>
+  <li><strong>A technical quality team</strong> (developer productivity or tools) and finally <strong>a quality program</strong>: an organization-wide initiative with goals, nudges and accountability.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-authority">
+<div class="chap-head"><div class="chap-num">Section 7</div><h2 class="chap-title">Stay aligned with authority</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>When the teacher lets you <strong>run the class game</strong>, you're using the teacher's power. If you start making up rules the teacher wouldn't like, they'll take the job back. So keep checking: <strong>"what would the teacher want here?"</strong></p></div>
+<ul>
+  <li><strong>Beyond the safety net</strong>: stop expecting the company to set you up for success. You're now one of the people responsible for setting up the company, your team and your manager.</li>
+  <li><strong>Borrowed authority</strong>: Staff engineers usually lead with authority borrowed from leaders. Rick Boone compared his role to the Hand of the King in <em>Game of Thrones</em>. If you drift from your sponsor's priorities and values, the authority disappears.</li>
+  <li><strong>Influence without too much friction</strong>: you need your own view of how things should work. Don't simply swap it for your leader's; understand where your values differ from the organization's and advocate within that gap.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-follow">
+<div class="chap-head"><div class="chap-num">Section 8</div><h2 class="chap-title">To lead, you have to follow</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>If you want friends to join <strong>your</strong> game later, join <strong>their</strong> games now and play by their rules. People follow leaders who are good followers.</p></div>
+<p>Management is a profession; leadership is an approach anyone can show, and at Staff it often looks like following well. Ras Kasa Williams describes it as applying company-wide thinking locally: align your team's roadmap with the engineering strategy, adopt good practices from other teams and share your own, and translate business strategy into your team's projects. Be deliberate about when you depart from that path.</p>
+</article>
+
+<article class="chapter" id="ch-wrong">
+<div class="chap-head"><div class="chap-num">Section 9</div><h2 class="chap-title">Learn to never be wrong</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Instead of shouting "my idea is best!", ask everyone <strong>good questions</strong>, check what the group is really trying to decide, and notice how people feel. Then you pick a plan <strong>together</strong>, and nobody has to lose.</p></div>
+<p>"Never being wrong" doesn't mean always winning. It means treating each meeting as one round in a longer relationship: agree on the problem, understand everyone's needs, and only push for a decision when the room is ready. You need strong opinions held with real humility.</p>
+<div class="grid3">
+  <div class="card"><h5>Listen through questions</h5><p>Specific, sincere questions open up a discussion. In a tense meeting, ask three good questions before sharing your own view.</p></div>
+  <div class="card"><h5>Define the purpose</h5><p>If the goal is fuzzy, check it: "Just to confirm, are we deciding whether to delay the launch?"</p></div>
+  <div class="card"><h5>Read the room</h5><p>Notice who isn't speaking, where the energy is, and whether people are ready to decide. Don't force a decision the room isn't ready for.</p></div>
+</div>
+<p><strong>Jerks</strong> (people who won't compromise or listen) are the exception. Two tactics work: invite someone they can't be a jerk to, such as their manager, or align with them one-on-one beforehand so they feel heard. The payoff of all this is real: more complex projects fail because of personal conflict than because of technical complexity.</p>
+</article>
+
+<article class="chapter" id="ch-space">
+<div class="chap-head"><div class="chap-num">Section 10</div><h2 class="chap-title">Create space for others</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>If you always answer first, the other kids never get to try. Sometimes <strong>stay quiet</strong>, let someone else solve the puzzle, and then <strong>tell everyone</strong> how well they did.</p></div>
+<ul>
+  <li><strong>Discussions</strong>: a fast meeting that ends on <em>your</em> answer is a lost chance for others to grow. Pull other people in.</li>
+  <li><strong>Decisions</strong>: at some point, making the decisions stops being the job. Help others make good ones instead.</li>
+  <li><strong>Sponsorship</strong>: go beyond including people: give them the visible, important work, and vouch for them.</li>
+  <li>If you don't, and stay the indispensable "go-to person" or the gatekeeper of every technical decision, the best case is a company that thrives only until you leave.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-network">
+<div class="chap-head"><div class="chap-num">Section 11</div><h2 class="chap-title">Build a network of peers</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Being the only kid in your class doing a special project gets lonely. Find <strong>kids in other classes doing the same thing</strong>, so you can swap tips and help each other out.</p></div>
+<p>It was the most consistent career advice from the interviewees. Staff roles can be isolating, and peers doing similar work are the best source of advice.</p>
+<ul>
+  <li><strong>Be visible</strong>: write, speak, contribute. People doing similar work will find you.</li>
+  <li><strong>Internal networks</strong> matter as much: build relationships across many teams in your own company.</li>
+  <li><strong>Ambient networks</strong>: keep current through books, talks and people you follow.</li>
+  <li><strong>Quality over quantity</strong>: real relationships beat collecting contacts.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-execs">
+<div class="chap-head"><div class="chap-num">Section 12</div><h2 class="chap-title">Present to executives</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>The principal is super busy. Don't tell the whole story from the beginning. Say <strong>what's happening, what the problem is, the question, and your answer</strong>, all in the first minute. Then <strong>listen</strong> to what they say, even if you don't like it.</p></div>
+<p>You're almost always there for one of three things: <strong>planning, status, or resolving misalignment</strong>. Either way, your real goal is to <strong>draw out the executive's perspective</strong>, not to win them over. Write a structured document and put the conclusion first (Barbara Minto's <em>Pyramid Principle</em>). Open with <strong>SCQA</strong>:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 150" role="img" aria-labelledby="e7t e7d"><title id="e7t">SCQA opening with an example</title><desc id="e7d">Situation: checkout p99 latency rose from 0.3 to 1.2 seconds this year. Complication: holiday traffic doubles in eight weeks. Question: rewrite payments or fix hot paths? Answer: fix three hot paths now and plan the rewrite for next quarter.</desc>
+<defs><marker id="c7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="30" y="20" width="142" height="90" rx="8"/><rect x="190" y="20" width="142" height="90" rx="8"/></g>
+<g class="warm"><rect x="350" y="20" width="142" height="90" rx="8"/></g>
+<g class="cool"><rect x="510" y="20" width="142" height="90" rx="8"/></g>
+<text class="th" x="101" y="42" text-anchor="middle">Situation</text><text class="ts" x="101" y="66" text-anchor="middle">Checkout p99 rose</text><text class="ts" x="101" y="84" text-anchor="middle">0.3 s → 1.2 s this year</text>
+<text class="th" x="261" y="42" text-anchor="middle">Complication</text><text class="ts" x="261" y="66" text-anchor="middle">Holiday traffic will</text><text class="ts" x="261" y="84" text-anchor="middle">double in 8 weeks</text>
+<text class="th" x="421" y="42" text-anchor="middle" style="fill:var(--warm-fg)">Question</text><text class="ts" x="421" y="66" text-anchor="middle" style="fill:var(--warm-fg)">Rewrite payments, or</text><text class="ts" x="421" y="84" text-anchor="middle" style="fill:var(--warm-fg)">fix the hot paths?</text>
+<text class="th" x="581" y="42" text-anchor="middle" style="fill:var(--accent-fg)">Answer</text><text class="ts" x="581" y="66" text-anchor="middle" style="fill:var(--accent-fg)">Fix 3 hot paths now;</text><text class="ts" x="581" y="84" text-anchor="middle" style="fill:var(--accent-fg)">rewrite next quarter</text>
+<line class="arr" x1="172" y1="65" x2="186" y2="65" marker-end="url(#c7)"/><line class="arr" x1="332" y1="65" x2="346" y2="65" marker-end="url(#c7)"/><line class="arr" x1="492" y1="65" x2="506" y2="65" marker-end="url(#c7)"/>
+<text class="ts" x="340" y="138" text-anchor="middle">My own example; the whole thing fits in the first paragraph</text>
+</svg>
+<figcaption><b>Situation, Complication, Question, Answer.</b> School taught you to build up to a conclusion. Executives need the conclusion first.</figcaption>
+</figure>
+<ul>
+  <li><strong>Never fight feedback</strong> in the room. Collect it, add one or two data points if a decision is going wrong, then let it go and follow up later.</li>
+  <li><strong>Don't hide problems or dodge responsibility.</strong> Once a problem is on the table, you can start solving it.</li>
+  <li><strong>Don't bring a problem without a proposed answer.</strong> Even a tentative one helps.</li>
+</ul>
+</article>
+
+<!-- ================= GETTING THE TITLE ================= -->
+<div class="part">Part III · Getting the title where you are</div>
+
+<article class="chapter" id="ch-gettitle">
+<div class="chap-head"><div class="chap-num">Section 13</div><h2 class="chap-title">Getting the title where you are</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Becoming a team captain takes <strong>practice, good timing and a bit of luck</strong>. Your coach won't plan it for you anymore, so you have to <strong>pick your own path</strong> and tell people you want it.</p></div>
+<ul>
+  <li><strong>Luck, timing and work</strong>: that's how Bert Fan sums up reaching Staff. Up to Senior your manager steered your career; from here it's <strong>self-directed</strong>.</li>
+  <li><strong>Opportunity is unevenly distributed</strong>: teams the company considers strategic get more Staff-sized problems. Where you sit matters.</li>
+  <li><strong>Should you try management?</strong> Most Staff-plus engineers never manage, but some do. It's less of a one-way door than it feels.</li>
+  <li><strong>A semi-permeable boundary</strong>: Staff is a leadership position, and it's hard to get if the current leaders can't picture you as one of them, which is a real source of bias.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-packets">
+<div class="chap-head"><div class="chap-num">Section 14</div><h2 class="chap-title">Promotion packets</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Before a big trip, you draw the <strong>map first</strong>, then walk it. Write your "why I deserve this" page <strong>at the start</strong>, so it tells you what to do next, not just what you already did.</p></div>
+<p>Don't treat the packet as the final step. <strong>Write it first</strong>, use it as a map to find gaps, and translate it into your company's format at the end. A useful outline, with a sentence or so per answer:</p>
+<ul>
+  <li>Your <strong>Staff projects</strong>: what you did, the goal and impact, and what made it complex. Link to design docs.</li>
+  <li>The <strong>high-leverage ways</strong> you've improved the organization, and the <strong>quantified impact</strong> (revenue, costs, fewer tickets).</li>
+  <li><strong>Who you've mentored</strong>, and what they achieved. The <strong>glue work</strong> you do, and its impact.</li>
+  <li>Which <strong>teams and leaders</strong> know and back your work, and what they value about it.</li>
+  <li>Any real or perceived <strong>gaps</strong>, and how you'll address each one.</li>
+</ul>
+<p>Then iterate: be clear on <em>why</em> you want this, share it with your manager to list the gaps, ask for projects that close them, and repeat with your sponsor and peers.</p>
+</article>
+
+<article class="chapter" id="ch-sponsor">
+<div class="chap-head"><div class="chap-num">Section 15</div><h2 class="chap-title">Find your sponsor</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>You need a grown-up who'll say <strong>"pick this kid!"</strong> when you're not in the room. But they can only help if you <strong>tell them what you want</strong>.</p></div>
+<ul>
+  <li>The most important person in your promotion is you; the second is your <strong>organizational sponsor</strong>, usually your manager or skip-level, who spends their own credibility on you.</li>
+  <li><strong>Activate them</strong> by stating your goal plainly ("I want to be recognized as a Staff engineer"), asking what's missing, and checking in regularly.</li>
+  <li>If you and your manager don't work well together (which isn't the same as liking each other), a promotion into leadership there is unlikely. Change team, or company.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-projects">
+<div class="chap-head"><div class="chap-num">Section 16</div><h2 class="chap-title">Staff projects</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>A <strong>Staff project</strong> is like a really big science fair project that's hard, fuzzy and important. You don't always need one to get the award, but doing one helps you grow a lot.</p></div>
+<p>Many companies informally expect one: a project of large scope and ambiguity that you lead to success. Several interviewees reached Staff without one, but if you've never held a Staff or management title, you'll probably need one to be promoted internally. Either way, it stretches you in ways other Staff work doesn't. Getting one depends on your management chain <strong>trusting you enough to bet on you</strong>, which you build by delivering.</p>
+</article>
+
+<article class="chapter" id="ch-room">
+<div class="chap-head"><div class="chap-num">Section 17</div><h2 class="chap-title">Get in the room, and stay there</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>The planning huddle only has a few spots. You get in if you <strong>bring something the huddle doesn't have</strong> and someone inside <strong>saves you a spot</strong>. You stay in by being <strong>helpful and calm</strong>, and by showing up.</p></div>
+<div class="grid2">
+  <div class="card"><h5>Getting in</h5><p>Bring something useful (project details, team context, expertise, a customer relationship) that the room doesn't already have; have a sponsor inside; and make sure they know you want to be there.</p></div>
+  <div class="card"><h5>Staying in</h5><p>Keep bringing that context; be someone who can navigate difficult conversations calmly; show up reliably; don't derail the group or make your sponsor regret inviting you.</p></div>
+</div>
+<p>And leave rooms on purpose. There are endless rooms, but the actual work doesn't happen in any of them.</p>
+</article>
+
+<article class="chapter" id="ch-visible">
+<div class="chap-head"><div class="chap-num">Section 18</div><h2 class="chap-title">Being visible</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>If you build an amazing tower in the corner and <strong>nobody sees it</strong>, nobody knows you can build towers. Build things that matter, and <strong>let people know</strong>, but leave room for others to shine too.</p></div>
+<ul>
+  <li><strong>Internal visibility</strong>: the best route is working on what matters to the company and its leaders.</li>
+  <li><strong>Executive visibility</strong> is the most important kind for a leadership promotion. Your packet covers your manager; you also need the people above them.</li>
+  <li><strong>External visibility</strong> (writing, talks, open source) helps many people, but it isn't required.</li>
+  <li>Katie Sylor-Miller notes that people, especially women and non-binary engineers, often already have the technical skills; what they're missing is visibility.</li>
+  <li>Beyond a certain point, more visibility for you means less for others. Use it to sponsor them.</li>
+</ul>
+</article>
+
+<!-- ================= SWITCHING ================= -->
+<div class="part">Part IV · Switching companies to get the title</div>
+
+<article class="chapter" id="ch-switch">
+<div class="chap-head"><div class="chap-num">Section 19</div><h2 class="chap-title">Why and when to switch</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Sometimes your own team won't make you captain, but <strong>a new team would</strong>. Before you leave, ask your current coach first. And if you're really, really tired, it's OK to <strong>rest before</strong> joining a new team.</p></div>
+<ul>
+  <li><strong>Why leaving works</strong>: your current company knows you best, but its promotion process brings luck, timing and politics. A new company can simply hire you at Staff; Keavy McMinn joined Fastly as a Principal Engineer.</li>
+  <li>The book acknowledges that some people have <strong>constraints</strong>, such as residency that depends on a work visa, which make switching far riskier.</li>
+  <li><strong>Try internally first</strong> (a new team, a new manager) so you leave with your network intact.</li>
+  <li><strong>Leaving without a job lined up</strong> can be right if you're burned out, but only if your visa allows it, you could go a year without income, you're flexible on location, you interview well, you have a clear story for why you left, and you have good references.</li>
+  <li>If you're close to Staff at your company, <em>some</em> other company will give you the title. Whether you'll enjoy working there is a separate question.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-company">
+<div class="chap-head"><div class="chap-num">Section 20</div><h2 class="chap-title">Finding the right company</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Choose a team that <strong>really likes what you're best at</strong>, that will still be around next year, and where someone inside is <strong>cheering for you</strong>.</p></div>
+<div class="tw"><table>
+<thead><tr><th>Look for</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><strong>Values you disproportionately</strong></td><td>Join a company that especially needs your strength, as Fastly did with Keavy McMinn's API design experience.</td></tr>
+<tr><td><strong>Meritocrats vs. proceduralists</strong></td><td>Does leadership reward individual brilliance, or clear processes? Pick the one where you'll be recognized.</td></tr>
+<tr><td><strong>Archetypes they hire</strong></td><td>Most companies use only one or two archetypes under the same title. Find out which.</td></tr>
+<tr><td><strong>Growth</strong></td><td>Companies that aren't growing may have no room for more Staff-plus engineers.</td></tr>
+<tr><td><strong>Sponsorship</strong></td><td>Someone inside has to push your Staff offer through the friction.</td></tr>
+<tr><td><strong>Durability</strong></td><td>Will the company exist in five years, so the title keeps its meaning?</td></tr>
+<tr><td><strong>Pace</strong></td><td>Are you rested and ready for a demanding role, or do you need a calmer one for now?</td></tr>
+</tbody></table></div>
+<p>Searches for leadership roles take <strong>months, not weeks</strong>. Don't rush them.</p>
+</article>
+
+<article class="chapter" id="ch-interview">
+<div class="chap-head"><div class="chap-num">Section 21</div><h2 class="chap-title">Interviewing for Staff-plus roles</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>Before trying out for a new team, decide what you <strong>won't</strong> accept, then <strong>ask how the tryout works</strong> so there are no surprises. And when it's over, say thank you nicely.</p></div>
+<ul>
+  <li><strong>Draw your lines</strong>: a 20-year leadership career comes down to four or five pivotal moves. Decide in advance what you need from the role.</li>
+  <li><strong>Debug the process</strong>: ask how their loop works and what each interview tests. Staff loops vary wildly, and few companies are confident theirs works.</li>
+  <li><strong>Finish well</strong>: brief your references, send follow-ups, and negotiate the details.</li>
+</ul>
+</article>
+
+<article class="chapter" id="ch-negotiate">
+<div class="chap-head"><div class="chap-num">Section 22</div><h2 class="chap-title">Negotiating your offer</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>When a team wants you, it's OK to <strong>politely ask</strong> for the right badge and a fair reward. Asking nicely is normal; it isn't rude.</p></div>
+<p>Start with Patrick McKenzie's 2012 essay "Salary Negotiation". Above a certain level, offers stop coming from a formula and become <strong>bespoke</strong>, and nobody tells you when you've crossed that line. There's more room on equity and on terms like how long you have to exercise options after leaving. The <strong>title itself</strong> is also often negotiable when you switch.</p>
+</article>
+
+<!-- ================= STORIES & RESOURCES ================= -->
+<div class="part">Part V · Stories and resources</div>
+
+<article class="chapter" id="ch-stories">
+<div class="chap-head"><div class="chap-num">Section 23</div><h2 class="chap-title">14 Staff-plus stories</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>The author asked <strong>14 grown-up stars</strong> how they became stars. They all took different roads, but most said the same things: <strong>find people who believe in you, try the hard stuff, and be patient</strong>.</p></div>
+<p>The book's second half is interviews. My one-line takeaway from each person's advice (titles as given in the book, at the time of writing):</p>
+<div class="tw"><table>
+<thead><tr><th>Person</th><th>Role</th><th>Archetype</th><th>Takeaway</th></tr></thead>
+<tbody>
+<tr><td>Michelle Bu</td><td>Payments Products Tech Lead, Stripe</td><td>Right Hand</td><td>Get comfortable with uncertainty; aim for work that energizes you.</td></tr>
+<tr><td>Ras Kasa Williams</td><td>Staff Engineer, Mailchimp</td><td>—</td><td>Write your self-review in the third person to tell your story fairly.</td></tr>
+<tr><td>Keavy McMinn</td><td>Senior Principal Engineer, Fastly</td><td>Architect</td><td>You don't need to invent something magical; find peers as soon as you start.</td></tr>
+<tr><td>Bert Fan</td><td>Senior Staff Engineer, Slack</td><td>Solver</td><td>Luck, timing and work: build mutual trust with your manager so big projects come to you.</td></tr>
+<tr><td>Katie Sylor-Miller</td><td>Frontend Architect, Etsy</td><td>Architect</td><td>The title doesn't bring control; it brings ambiguity. Visibility matters.</td></tr>
+<tr><td>Ritu Vincent</td><td>Staff Engineer, Dropbox</td><td>Tech Lead</td><td>Ask for the hard, ambiguous projects, not the comfortable ones.</td></tr>
+<tr><td>Rick Boone</td><td>Strategic Advisor to Uber's VP of Infrastructure</td><td>Right Hand</td><td>Expect weeks spent on people and organizational problems, not code.</td></tr>
+<tr><td>Nelson Elhage</td><td>Formerly Staff Engineer, Stripe</td><td>Solver</td><td>Focus. Nudging 30 things forward a little isn't the same as finishing the few that matter.</td></tr>
+<tr><td>Diana Pojar</td><td>Staff Data Engineer, Slack</td><td>Tech Lead</td><td>What got you to Senior won't get you to Staff; learn the role's expectations.</td></tr>
+<tr><td>Dan Na</td><td>Staff Engineer and Team Lead, Squarespace</td><td>Tech Lead</td><td>Moving up a ladder means caring about more things, and that's hard.</td></tr>
+<tr><td>Joy Ebertz</td><td>Senior Staff Software Engineer, Split</td><td>Architect</td><td>Amplify your strengths rather than only fixing weaknesses.</td></tr>
+<tr><td>Damian Schenkelman</td><td>Principal Engineer, Auth0</td><td>—</td><td>Define what Staff means where you are, then be patient: impact takes longer.</td></tr>
+<tr><td>Dmitry Petrashko</td><td>Tech Advisor to the Head of Infra, Stripe</td><td>—</td><td>Learn from great mentors how to make simple, robust designs and explain them clearly.</td></tr>
+<tr><td>Stephen Wan</td><td>Staff Engineer, Samsara</td><td>—</td><td>Get comfortable talking a lot; impact now comes through people. Guard your energy.</td></tr>
+</tbody></table></div>
+<p class="note">"—" means the book doesn't assign that person to an archetype.</p>
+</article>
+
+<article class="chapter" id="ch-resources">
+<div class="chap-head"><div class="chap-num">Section 24</div><h2 class="chap-title">Resources: org design, managing, hiring</h2></div>
+<div class="eli5"><h4>Explain like I'm 5</h4><p>These are notes for the <strong>grown-ups who run the team</strong>: where the stars should sit, how to coach them, and how to run a fair tryout to find new ones.</p></div>
+<ul>
+  <li><strong>Where Staff-plus fits in the organization</strong>: it follows from the archetype. Tech Leads sit with their team's manager; Architects report to a senior leader over their domain; Solvers and Right Hands report high up, sometimes in an <strong>"Office of the CTO"</strong> of two to eight senior engineers. Real org charts often drift from the ideal, and when roles change, change reporting lines straight away.</li>
+  <li><strong>Managing Staff-plus engineers</strong>: sponsor and support more than you direct; if you're giving them daily direction, they're in the wrong role. Watch for the toxic belief that technology matters more than the business it serves.</li>
+  <li><strong>Designing an interview loop</strong>: few companies trust theirs. Start from the <strong>signals</strong> you need (self-awareness, judgment, collaboration, communication, and developing others) and work back to formats, such as a 20–30 minute presentation to a group of peers. Don't hire a fast coder and hope they turn out to be Staff.</li>
+  <li><strong>Career ladders</strong>: the book points to real Staff-plus ladders from several companies as references.</li>
+</ul>
+<div class="callout"><p><strong>Applying it to a job search:</strong> write your resume like a promotion packet with quantified impact, open your story SCQA-style, work out which archetype a company hires before you apply, and target companies that especially value your strongest skills.</p></div>
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../">All reading notes →</a></div>
+</article>
+
+<footer>
+These are personal study notes in my own words, with diagrams I drew; none of the book's original illustrations are reproduced. All ideas come from <em>Staff Engineer: Leadership beyond the management track</em> by Will Larson and the engineers he interviewed. Short attributions are kept to names and paraphrase. Please read the book, or browse <a href="https://staffeng.com">staffeng.com</a>.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ if (btn) btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  if (btn) btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var qa = document.getElementById('qA'), qb = document.getElementById('qB'), out = document.getElementById('pickOut');
+  if (!qa) return;
+  var st = {a:'stay', b:'narrow'};
+  var info = {
+    'stay|narrow': ['Tech Lead', 'Guides one team (or a few), partners with its manager and PM, and delegates the hard projects to grow the team. The most accessible first Staff role.'],
+    'stay|broad': ['Architect', 'Owns the direction and quality of a critical domain, such as APIs, storage or the frontend, for years. Tends to appear as companies approach ~100 engineers.'],
+    'move|narrow': ['Solver', 'Gets sent into the knottiest, riskiest problems and moves on once they are contained. Common where individuals, not teams, own work.'],
+    'move|broad': ['Right Hand', 'Works with an executive\'s borrowed authority across business, technology and people. The rarest; appears in organizations of ~1,000 engineers.']
+  };
+  function render(){
+    var k = info[st.a + '|' + st.b];
+    out.innerHTML = '';
+    var h = document.createElement('h5'); h.textContent = k[0];
+    var p = document.createElement('p'); p.textContent = k[1];
+    out.appendChild(h); out.appendChild(p);
+  }
+  function wire(group, key){
+    group.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        group.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+        btn.classList.add('on'); st[key] = btn.getAttribute('data-v'); render();
+      });
+    });
+  }
+  wire(qa,'a'); wire(qb,'b'); render();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
