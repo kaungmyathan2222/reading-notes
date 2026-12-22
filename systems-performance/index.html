@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Performance — Reading Notes</title>
+<meta name="description" content="Chapter-by-chapter reading notes on Systems Performance (2nd edition) by Brendan Gregg: the USE method, resource analysis for CPUs, memory, file systems, disks and the network, and the Linux tracers.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);margin:12px 0 22px}
+.tw table{margin:0;font-size:14px;line-height:1.45}
+.tw th{background:var(--neutral-bg);padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw td{padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw tr:last-child td{border-bottom:0}
+.tw tr.hl td{background:var(--accent-bg);color:var(--accent-fg)}
+.tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);margin:20px 0 0}
+.tname em{font-family:var(--sans);font-style:normal;font-weight:400;color:var(--faint);margin-left:8px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0 22px;overflow-x:auto;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Systems Performance</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Chapters">
+  <h2>Part I · Method</h2>
+  <ol>
+    <li><a href="#ch1"><span class="num">1</span>Introduction</a></li>
+    <li><a href="#ch2"><span class="num">2</span>Methodologies</a></li>
+  </ol>
+  <h2>Part II · The system and how you watch it</h2>
+  <ol start="3">
+    <li><a href="#ch3"><span class="num">3</span>Operating Systems</a></li>
+    <li><a href="#ch4"><span class="num">4</span>Observability Tools</a></li>
+    <li><a href="#ch5"><span class="num">5</span>Applications</a></li>
+  </ol>
+  <h2>Part III · The resources</h2>
+  <ol start="6">
+    <li><a href="#ch6"><span class="num">6</span>CPUs</a></li>
+    <li><a href="#ch7"><span class="num">7</span>Memory</a></li>
+    <li><a href="#ch8"><span class="num">8</span>File Systems</a></li>
+    <li><a href="#ch9"><span class="num">9</span>Disks</a></li>
+    <li><a href="#ch10"><span class="num">10</span>Network</a></li>
+  </ol>
+  <h2>Part IV · Virtual machines &amp; measurement</h2>
+  <ol start="11">
+    <li><a href="#ch11"><span class="num">11</span>Cloud Computing</a></li>
+    <li><a href="#ch12"><span class="num">12</span>Benchmarking</a></li>
+  </ol>
+  <h2>Part V · The tracers</h2>
+  <ol start="13">
+    <li><a href="#ch13"><span class="num">13</span>perf</a></li>
+    <li><a href="#ch14"><span class="num">14</span>Ftrace</a></li>
+    <li><a href="#ch15"><span class="num">15</span>BPF</a></li>
+    <li><a href="#ch16"><span class="num">16</span>Case Study</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Systems Performance</h1>
+  <p class="lede">Chapter-by-chapter notes on Brendan Gregg's book, rewritten in my own words. It is two books interleaved: a small set of methodologies that tell you where to look, and a large reference of Linux subsystems and the tools that read them. The methodologies are the part worth memorising. Every chapter starts with an "Explain like I'm 5" box.</p>
+  <p class="meta">Notes by Kaung Myat Han · Based on the 2nd edition (Addison-Wesley, December 2020) · <a href="https://kaungmyathan.netlify.app/blog">Engineering blog</a></p>
+</header>
+
+<div class="callout"><p><strong>How to read a 900-page reference book.</strong> Almost nobody reads this one cover to cover, and the structure invites you not to: every resource chapter repeats the same shape — terminology, models, concepts, architecture, methodology, observability tools, tuning. The useful move is to learn Chapter 2 properly and then treat Chapters 6 to 10 as five instances of it. For each resource you want four things: the mental model of the subsystem, which methodology applies, the handful of metrics that matter, and the tool that prints them. Everything else is lookup.</p></div>
+
+<div class="part">Part I · Method</div>
+
+<!-- ============ CHAPTER 1 ============ -->
+<article class="chapter" id="ch1">
+<div class="chap-head">
+  <div class="chap-num">Chapter 1 · Part I</div>
+  <h2 class="chap-title">Introduction</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Systems performance studies the <strong>entire stack</strong>, from application down to metal — because the bottleneck is rarely in the layer that reported the symptom.</li>
+    <li>It is hard for four specific reasons: <strong>subjectivity</strong> (there is no objective "too slow"), <strong>complexity</strong>, <strong>multiple causes</strong>, and <strong>multiple simultaneous problems</strong>.</li>
+    <li><strong>Latency</strong> is the metric that translates between layers and predicts the payoff of a fix; IOPS and throughput do not.</li>
+    <li>Observability splits into <strong>counters</strong> (free, always on), <strong>profiling</strong> (samples), and <strong>tracing</strong> (every event) — in rising order of cost and detail.</li>
+    <li>The <strong>60-second checklist</strong> is the one thing to have memorised before you ever need it.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>When the tap runs slow, it might be the tap, the pipe, the pump, or the reservoir. Shouting at the tap doesn't help. This book teaches you to walk the whole plumbing in order, and gives you a gauge for every joint.</p>
+</div>
+
+<h3 id="ch1-why">Why it's hard</h3>
+<p>The book opens by being honest that performance work resists method, and it names why. <strong>Subjectivity:</strong> "the average disk I/O latency is 1&nbsp;ms" is neither good nor bad until someone states a target, so part of the job is manufacturing objectivity out of a vague complaint. <strong>Complexity:</strong> issues emerge from the interaction of components that are each fine on their own, and may only appear under a particular load. <strong>Multiple causes:</strong> many problems have several contributing factors, each individually insufficient. <strong>Multiple problems:</strong> any non-trivial system has several performance issues at all times, so finding <em>a</em> problem is easy and finding <em>the</em> problem is the skill — which means you need a way to quantify each one and rank them.</p>
+<p>The quantifier the book keeps returning to is latency, expressed as time, because time is comparable across layers. "The disks are 80% busy" tells you nothing about whether fixing the disks helps. "Queries spend 180&nbsp;ms of their 200&nbsp;ms blocked on the file system" tells you the ceiling on your win is 10×.</p>
+
+<h3 id="ch1-perspectives">Two perspectives on the same stack</h3>
+<p>Every investigation runs in one of two directions, and knowing which you are in keeps you honest. <strong>Workload analysis</strong> starts at the application and works down: who is asking for what, and where does the request's time go? It is the perspective of the person who owns the app. <strong>Resource analysis</strong> starts at the hardware and works up: which component is saturated, and who is using it? It is the perspective of the person who owns the machine. The USE method is resource analysis; latency analysis and drill-down are workload analysis. Most real investigations alternate.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 290" role="img" aria-labelledby="f1t f1d">
+<title id="f1t">Workload analysis versus resource analysis</title><desc id="f1d">A vertical stack of five layers, from application at the top down to hardware at the bottom. An arrow on the left runs downward labelled workload analysis, starting from the application. An arrow on the right runs upward labelled resource analysis, starting from the hardware.</desc>
+<defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="150" y="14" width="380" height="42" rx="7"/></g>
+<text class="th" x="340" y="35" text-anchor="middle" dominant-baseline="central">Application</text>
+<g class="neutral"><rect x="150" y="62" width="380" height="42" rx="7"/></g>
+<text class="t" x="340" y="83" text-anchor="middle" dominant-baseline="central">Libraries · runtime · system call interface</text>
+<g class="neutral"><rect x="150" y="110" width="380" height="42" rx="7"/></g>
+<text class="t" x="340" y="131" text-anchor="middle" dominant-baseline="central">Kernel: scheduler, VM, VFS, TCP/IP, block layer</text>
+<g class="neutral"><rect x="150" y="158" width="380" height="42" rx="7"/></g>
+<text class="t" x="340" y="179" text-anchor="middle" dominant-baseline="central">Device drivers</text>
+<g class="warm"><rect x="150" y="206" width="380" height="42" rx="7"/></g>
+<text class="th" x="340" y="227" text-anchor="middle" dominant-baseline="central">Hardware: CPUs, DRAM, disks, NICs</text>
+<line class="arr" x1="96" y1="22" x2="96" y2="240" marker-end="url(#ah1)"/>
+<text class="ts" x="88" y="110" text-anchor="middle" transform="rotate(-90 88 110)">workload analysis</text>
+<text class="ts" x="88" y="196" text-anchor="middle" transform="rotate(-90 88 196)">(top-down)</text>
+<line class="arr" x1="584" y1="240" x2="584" y2="22" marker-end="url(#ah1)"/>
+<text class="ts" x="596" y="110" text-anchor="middle" transform="rotate(90 596 110)">resource analysis</text>
+<text class="ts" x="596" y="196" text-anchor="middle" transform="rotate(90 596 196)">(bottom-up)</text>
+<text class="ts" x="340" y="272" text-anchor="middle">"who is asking for what?" meets "what is saturated?" — most investigations alternate</text>
+</svg>
+<figcaption><b>Follows the book's analysis-perspectives figure (Figures 1.2 and 2.10), redrawn.</b> The same stack, read from opposite ends. Workload analysis answers <em>where does my request's time go</em>; resource analysis answers <em>which component has run out</em>. A complaint arrives in workload terms and a capacity plan is written in resource terms, so you will translate between them constantly.</figcaption>
+</figure>
+
+<h3 id="ch1-observability">Counters, profiling, tracing</h3>
+<p>Three kinds of observability, and the distinction decides what you can afford to run in production.</p>
+<div class="tw"><table>
+  <tr><th>Kind</th><th>What it does</th><th>Cost</th><th>Typical tools</th></tr>
+  <tr class="hl"><td>Counters</td><td>The kernel increments integers as events happen; you read deltas over an interval</td><td>Effectively free — already on</td><td><code>vmstat</code>, <code>iostat</code>, <code>mpstat</code>, <code>nstat</code>, <code>sar</code></td></tr>
+  <tr><td>Profiling</td><td>Takes timed samples (e.g. 99&nbsp;Hz) of what is running, building a statistical picture</td><td>Low and bounded by sample rate</td><td><code>perf record</code>, <code>profile</code></td></tr>
+  <tr><td>Tracing</td><td>Instruments <em>every</em> event of interest, optionally with per-event data</td><td>Proportional to event rate — can be ruinous</td><td><code>perf trace</code>, Ftrace, BCC, bpftrace</td></tr>
+</table></div>
+<p>The sequencing rule that falls out of this: counters to find the suspect subsystem, profiling to find the code path, tracing to answer a specific question you have already narrowed down. Starting with tracing is how you lose an afternoon and a production node. Note that sampling at 99&nbsp;Hz rather than 100 is deliberate — it avoids locking in step with any per-second kernel activity and sampling the same thing over and over.</p>
+
+<h3 id="ch1-60s">The 60-second checklist</h3>
+<p>Ten commands, in order, for the first minute of any Linux performance investigation. This is the single most-used page of the book.</p>
+<p class="tname">Linux 60-second analysis <em>Table 1.1 — tool, and what you are looking for</em></p>
+<div class="tw"><table>
+  <tr><th>#</th><th>Tool</th><th>What to check</th></tr>
+  <tr><td>1</td><td><code>uptime</code></td><td>Load averages — compare 1, 5 and 15 minutes to see if load is rising or falling</td></tr>
+  <tr><td>2</td><td><code>dmesg -T | tail</code></td><td>Kernel errors, including OOM kills</td></tr>
+  <tr class="hl"><td>3</td><td><code>vmstat -SM 1</code></td><td>Run-queue length, swapping, overall CPU split</td></tr>
+  <tr><td>4</td><td><code>mpstat -P ALL 1</code></td><td>Per-CPU balance — one hot CPU means poor thread scaling</td></tr>
+  <tr><td>5</td><td><code>pidstat 1</code></td><td>Per-process CPU, and its user/system split</td></tr>
+  <tr class="hl"><td>6</td><td><code>iostat -sxz 1</code></td><td>IOPS, throughput, <code>await</code>, percent busy</td></tr>
+  <tr><td>7</td><td><code>free -m</code></td><td>Memory, including how much is file system cache</td></tr>
+  <tr><td>8</td><td><code>sar -n DEV 1</code></td><td>Network device packets and throughput</td></tr>
+  <tr><td>9</td><td><code>sar -n TCP,ETCP 1</code></td><td>Connection rates and retransmits</td></tr>
+  <tr><td>10</td><td><code>top</code></td><td>A final look over everything at once</td></tr>
+</table></div>
+<pre><code># The whole checklist, pasteable. Each 1-second interval tool
+# prints a summary-since-boot line first — ignore it and read the rest.
+uptime
+dmesg -T | tail
+vmstat -SM 1 5
+mpstat -P ALL 1 5
+pidstat 1 5
+iostat -sxz 1 5
+free -m
+sar -n DEV 1 5
+sar -n TCP,ETCP 1 5
+top -b -n1 | head -20</code></pre>
+<p>Two habits the book attaches to this list. First, <strong>always use an interval</strong>: a single reading without one is a summary since boot, which averages away the thing you are hunting. Second, <strong>read the trend, not the value</strong> — load averages exist to be compared against each other, and a one-minute average far below the fifteen-minute one means you arrived after the fire.</p>
+
+<div class="callout"><p><strong>Worth knowing:</strong> Linux load averages include tasks in uninterruptible I/O sleep, not just runnable ones. So a load of 20 on a 4-CPU box might be twenty threads fighting for CPU, or four threads working and sixteen blocked on a disk. This is why the checklist puts <code>uptime</code> first and then immediately goes looking elsewhere for what load actually <em>is</em>.</p></div>
+
+<div class="chapnav"><span></span><a href="#ch2">Next: Chapter 2, Methodologies →</a></div>
+</article>
+
+<!-- ============ CHAPTER 2 ============ -->
+<article class="chapter" id="ch2">
+<div class="chap-head">
+  <div class="chap-num">Chapter 2 · Part I</div>
+  <h2 class="chap-title">Methodologies</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Three <strong>anti-methods</strong> to recognise in yourself: the streetlight anti-method (look where the tools are), random change, and blame-someone-else.</li>
+    <li>The <strong>USE method</strong> — for every resource, check utilisation, saturation and errors — is the fastest way to find systemic bottlenecks, and it is a checklist you write once per machine.</li>
+    <li><strong>Workload characterisation</strong> asks who, why, what and how of the load; <strong>drill-down analysis</strong> peels layers; <strong>latency analysis</strong> follows the time.</li>
+    <li>Utilisation and <strong>saturation</strong> are different things; a queueing system degrades long before 100%.</li>
+    <li>Averages lie, especially over <strong>multimodal</strong> distributions — which disk latency always is.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>If you lose your keys at night, don't search only under the streetlamp because that's where you can see. Instead, make a list of every place keys can be, and check each one the same way: is it full, is anything queued behind it, is anything broken? That list is the whole trick.</p>
+</div>
+
+<h3 id="ch2-terms">The vocabulary, precisely</h3>
+<p>The chapter is pedantic about terms and it pays off later, because tools use them loosely.</p>
+<div class="tw"><table>
+  <tr><th>Term</th><th>Means</th></tr>
+  <tr><td>IOPS</td><td>Operations per second — <em>which</em> operations depends entirely on where you measured</td></tr>
+  <tr><td>Throughput</td><td>Work rate: bytes/s for storage and network, operations/s for databases</td></tr>
+  <tr><td>Response time</td><td>The whole operation: time waiting plus time being serviced, plus any transfer</td></tr>
+  <tr><td>Latency</td><td>The <em>waiting</em> portion — though the term is routinely used for whole response time; always say where you measured</td></tr>
+  <tr class="hl"><td>Utilisation</td><td>For time-based resources, the fraction of an interval the resource was busy. For capacity resources (memory), the fraction of capacity used — a different thing with the same name</td></tr>
+  <tr class="hl"><td>Saturation</td><td>The degree of queued work the resource cannot service. Also called pressure</td></tr>
+  <tr><td>Bottleneck</td><td>The resource that limits the system — the only one worth fixing right now</td></tr>
+  <tr><td>Cache warmth</td><td>Cold / warm / hot — how useful a cache's contents currently are</td></tr>
+</table></div>
+<p>The utilisation/saturation distinction is the one worth drilling. A resource can be 100% utilised and not saturated — busy, but with nobody waiting. And a resource averaging 40% utilisation over a day can be saturated for an hour of it. The book's image: a toll plaza at 40% utilisation across the whole day tells you nothing about whether cars queued at rush hour, and they certainly did.</p>
+
+<h3 id="ch2-scale">The time scale you are working in</h3>
+<p>This table is the reason "add a cache" and "move it closer" are usually the right instincts. The Scaled column stretches a 0.3&nbsp;ns CPU cycle to one second and rescales everything else.</p>
+<p class="tname">system latencies <em>Table 2.2 — real latency, and the same scale if a cycle took 1 second</em></p>
+<div class="tw"><table>
+  <tr><th>Event</th><th>Latency</th><th>Scaled to "1 cycle = 1 second"</th></tr>
+  <tr><td>1 CPU cycle</td><td>0.3 ns</td><td>1 s</td></tr>
+  <tr><td>L1 cache access</td><td>0.9 ns</td><td>3 s</td></tr>
+  <tr><td>L2 cache access</td><td>3 ns</td><td>10 s</td></tr>
+  <tr><td>L3 cache access</td><td>10 ns</td><td>33 s</td></tr>
+  <tr class="hl"><td>Main memory access (DRAM)</td><td>100 ns</td><td>6 minutes</td></tr>
+  <tr class="hl"><td>Solid-state disk I/O (flash)</td><td>10–100 µs</td><td>9–90 hours</td></tr>
+  <tr class="hl"><td>Rotational disk I/O</td><td>1–10 ms</td><td>1–12 months</td></tr>
+  <tr><td>Internet: San Francisco → New York</td><td>40 ms</td><td>4 years</td></tr>
+  <tr><td>Internet: San Francisco → UK</td><td>81 ms</td><td>8 years</td></tr>
+  <tr><td>Internet: San Francisco → Australia</td><td>183 ms</td><td>19 years</td></tr>
+  <tr><td>TCP timer-based retransmit</td><td>1–3 s</td><td>105–317 years</td></tr>
+  <tr><td>SCSI command time-out</td><td>30 s</td><td>3 millennia</td></tr>
+  <tr><td>Physical system reboot</td><td>5 min</td><td>32 millennia</td></tr>
+</table></div>
+<p>The highlighted rows are where most of your wins live. A cache miss to DRAM costs minutes in scaled time; a disk read costs a year. That gap, not instruction count, is what a profiler is usually really showing you.</p>
+
+<h3 id="ch2-anti">The anti-methods</h3>
+<p>Named so you can catch yourself doing them.</p>
+<div class="grid3">
+  <div class="card"><h5>Streetlight</h5><p>Pick tools because they are familiar or installed, read whatever they print, and stop. You get a confident answer about an incomplete system, and you don't know what you can't see.</p></div>
+  <div class="card"><h5>Random change</h5><p>Guess a setting, change it, measure, keep it if the number moved. Works occasionally, teaches nothing, and happily installs changes that help today's workload and hurt tomorrow's.</p></div>
+  <div class="card"><h5>Blame someone else</h5><p>Find a component you don't own, hypothesise it is at fault, forward the ticket. Costs the other team their afternoon and leaves you exactly where you started.</p></div>
+</div>
+<p>The <strong>tools method</strong> — enumerate your tools, then their metrics, then interpretations — is a step up but shares the streetlight's blind spot: it is bounded by the tools you happen to have, and never tells you what question is going unanswered.</p>
+
+<h3 id="ch2-use">The USE method</h3>
+<p>One sentence: <strong>for every resource, check utilisation, saturation and errors.</strong> The inversion that makes it work is that you iterate over <em>resources</em>, not over tools. You end up with a complete list of questions, and only then go looking for things that answer them — and where no tool can answer one, you have learned something valuable, a known-unknown rather than an unknown-unknown.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 330" role="img" aria-labelledby="f2t f2d">
+<title id="f2t">The USE method flow</title><desc id="f2d">A flowchart. Starting from the resource list, errors are checked first, then saturation, then utilisation. Any positive answer leads to an identified problem; if all are negative the flow returns to pick the next resource, and when resources are exhausted the conclusion is that no bottleneck was found.</desc>
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="24" y="16" width="150" height="40" rx="7"/></g>
+<text class="th" x="99" y="36" text-anchor="middle" dominant-baseline="central">Next resource</text>
+<g class="warm"><rect x="232" y="16" width="190" height="40" rx="7"/></g>
+<text class="th" x="327" y="36" text-anchor="middle" dominant-baseline="central">Any errors?</text>
+<g class="warm"><rect x="232" y="90" width="190" height="40" rx="7"/></g>
+<text class="th" x="327" y="110" text-anchor="middle" dominant-baseline="central">Any saturation?</text>
+<g class="warm"><rect x="232" y="164" width="190" height="40" rx="7"/></g>
+<text class="th" x="327" y="184" text-anchor="middle" dominant-baseline="central">High utilisation?</text>
+<g class="cool"><rect x="474" y="90" width="182" height="40" rx="7"/></g>
+<text class="th" x="565" y="110" text-anchor="middle" dominant-baseline="central">Problem identified</text>
+<g class="neutral"><rect x="232" y="246" width="190" height="40" rx="7"/></g>
+<text class="t" x="327" y="266" text-anchor="middle" dominant-baseline="central">No bottleneck here</text>
+<line class="arr" x1="174" y1="36" x2="226" y2="36" marker-end="url(#ah2)"/>
+<line class="arr" x1="327" y1="56" x2="327" y2="84" marker-end="url(#ah2)"/>
+<line class="arr" x1="327" y1="130" x2="327" y2="158" marker-end="url(#ah2)"/>
+<line class="arr" x1="327" y1="204" x2="327" y2="240" marker-end="url(#ah2)"/>
+<text class="ts" x="340" y="72">no</text>
+<text class="ts" x="340" y="146">no</text>
+<text class="ts" x="340" y="224">no</text>
+<path class="arr" d="M422 36 L452 36 L452 104 L468 104" marker-end="url(#ah2)"/>
+<line class="arr" x1="422" y1="110" x2="468" y2="110" marker-end="url(#ah2)"/>
+<path class="arr" d="M422 184 L452 184 L452 116 L468 116" marker-end="url(#ah2)"/>
+<text class="ts" x="428" y="28">yes</text>
+<text class="ts" x="428" y="176">yes</text>
+<path class="arr" d="M232 266 L16 266 L16 36 L18 36" marker-end="url(#ah2)"/>
+<text class="ts" x="26" y="258">loop over every resource</text>
+<line class="guide" x1="24" y1="300" x2="656" y2="300"/>
+<text class="ts" x="24" y="320">Errors first — they are objective and quick to rule out. Saturation second — any saturation at all is a finding.</text>
+</svg>
+<figcaption><b>Follows the book's USE method flowchart (Figure 2.12), redrawn.</b> The ordering is the interesting part and it is not arbitrary. Errors come first because they are objective and cheap to clear. Saturation comes second because <em>any</em> amount of it is already a problem, whereas utilisation needs interpreting against a threshold. The loop matters too: the first thing you find is a problem, not necessarily the problem.</figcaption>
+</figure>
+<p>The resource list to iterate over: CPUs (sockets, cores, hardware threads), main memory, network interfaces, storage devices, accelerators if any, storage and network controllers, and the CPU/memory/I/O interconnects. Caches are deliberately <em>excluded</em> — USE targets resources that degrade under high utilisation, and a cache improves under it. Another way to build the list is to draw the functional block diagram of the machine, which has the bonus of showing the buses and interconnects that everyone forgets.</p>
+
+<h4>The checklist, per resource</h4>
+<p>Written out once, this is a page you keep. Condensed from the book's Appendix A for Linux.</p>
+<p class="tname">USE checklist <em>Appendix A, abbreviated — the metric and the command that prints it</em></p>
+<div class="tw"><table>
+  <tr><th>Resource</th><th>Utilisation</th><th>Saturation</th><th>Errors</th></tr>
+  <tr class="hl"><td>CPU</td><td><code>mpstat -P ALL 1</code> (sum the busy columns); <code>vmstat 1</code> us+sy</td><td><code>vmstat 1</code> <code>r</code> &gt; CPU count; <code>sar -q</code> runq-sz; <code>runqlat</code></td><td>Machine Check Exceptions in <code>dmesg</code>; <code>ras-mc-ctl --summary</code></td></tr>
+  <tr class="hl"><td>Memory capacity</td><td><code>free -m</code>; <code>vmstat 1</code> free; <code>sar -r</code> %memused</td><td><code>vmstat 1</code> <code>si</code>/<code>so</code>; <code>sar -B</code> pgscank+pgscand; <code>dmesg | grep -i killed</code></td><td><code>dmesg</code>, <code>dmidecode</code>, <code>edac-util</code> for physical failures</td></tr>
+  <tr><td>Network interfaces</td><td><code>ip -s link</code> or <code>sar -n DEV</code> rx/tx vs link speed</td><td><code>nstat</code> TcpRetransSegs; <code>sar -n EDEV</code> drops and fifo</td><td><code>ip -s link</code> errors; <code>sar -n EDEV</code></td></tr>
+  <tr class="hl"><td>Storage device I/O</td><td><code>iostat -xz 1</code> %util; <code>biotop</code> per process</td><td><code>iostat -xz 1</code> high <code>await</code> or queue &gt; 1; <code>biolatency</code></td><td><code>smartctl</code>; <code>/sys/devices/.../ioerr_cnt</code>; <code>bioerr</code></td></tr>
+  <tr><td>Storage capacity</td><td><code>df -h</code>; <code>swapon -s</code></td><td>Doesn't really apply — it's ENOSPC, though near-full degrades allocation</td><td><code>strace</code> for ENOSPC; filesystem errors in the log</td></tr>
+  <tr><td>Interconnects (CPU, memory, I/O)</td><td><code>perf stat</code> with PMCs for bus throughput; IPC below ~0.2</td><td><code>perf stat</code> with PMCs for stall cycles</td><td><code>perf stat</code> with whatever error PMCs exist</td></tr>
+  <tr><td>Task capacity <em>(software)</em></td><td><code>top</code> Tasks vs <code>/proc/sys/kernel/threads-max</code></td><td>Threads blocking on allocation; page scanner running</td><td>"can't fork()"; <code>pthread_create</code> returning EAGAIN</td></tr>
+  <tr><td>File descriptors <em>(software)</em></td><td><code>/proc/sys/fs/file-nr</code> vs <code>file-max</code>; per process <code>ls /proc/PID/fd | wc -l</code> vs <code>ulimit -n</code></td><td>Doesn't apply</td><td>EMFILE from <code>open(2)</code>, <code>accept(2)</code>; <code>opensnoop -x</code></td></tr>
+</table></div>
+<p>Two notes the book is emphatic about. Interconnects are easy to skip and painful when they are the answer. And in any environment with <strong>resource controls</strong> — containers, cgroups, cloud instance limits — you must run USE against each <em>control</em> as well as each piece of hardware, because the control will bite long before the hardware is full.</p>
+
+<h3 id="ch2-others">The other methodologies worth memorising</h3>
+<div class="tw"><table>
+  <tr><th>Methodology</th><th>What it is</th><th>Reach for it when</th></tr>
+  <tr><td>Problem statement</td><td>Five questions before any tool: what makes you think there is a problem, has it ever worked well, what changed, can it be expressed in latency, and does it affect others or other software</td><td>Always first. Often solves the ticket by itself</td></tr>
+  <tr><td>Scientific method</td><td>Question → hypothesis → prediction → test → analysis. Tests can be observational or experimental</td><td>You have a theory and want to avoid confirming it by accident</td></tr>
+  <tr class="hl"><td>USE method</td><td>Per resource: utilisation, saturation, errors</td><td>Early, to find systemic bottlenecks fast</td></tr>
+  <tr><td>RED method</td><td>Per service: request rate, errors, duration. The microservice counterpart of USE</td><td>You own services rather than machines</td></tr>
+  <tr class="hl"><td>Workload characterisation</td><td>Who is causing the load, why, what is the load (rate, type, size), and how is it changing over time</td><td>You know <em>which</em> resource is loaded and now need to know by what. Frequently finds work that can simply be deleted</td></tr>
+  <tr class="hl"><td>Drill-down analysis</td><td>Start broad, peel one layer at a time, discarding uninteresting branches: monitoring → identification → analysis</td><td>The problem is somewhere in a deep stack</td></tr>
+  <tr class="hl"><td>Latency analysis</td><td>Take the total time of an operation and divide it into its components; recurse into the largest</td><td>You want to bound the payoff of a fix before doing it</td></tr>
+  <tr><td>Event tracing</td><td>Capture each event with its type, size, latency and result, and read the sequence</td><td>Averages have hidden the pattern you need to see</td></tr>
+  <tr><td>Baseline statistics</td><td>Record what normal looks like, before you need to know</td><td>Always, in advance. The cheapest insurance in this book</td></tr>
+  <tr><td>Static performance tuning</td><td>Examine the configured system at rest: versions, settings, hardware, limits — with no load at all</td><td>Early, because a surprising share of issues are a misconfiguration rather than a load</td></tr>
+  <tr><td>Micro-benchmarking</td><td>Test one simple operation in isolation to establish a limit</td><td>You need a number for one component and can tolerate that it won't match production</td></tr>
+</table></div>
+
+<h4>The performance mantras</h4>
+<p>Tuning options, best first. The order is the point: the cheapest work is the work you delete.</p>
+<ol>
+  <li><strong>Don't do it.</strong> Eliminate unnecessary work.</li>
+  <li><strong>Do it, but don't do it again.</strong> Caching.</li>
+  <li><strong>Do it less.</strong> Lower the frequency of refreshes, polls, updates.</li>
+  <li><strong>Do it later.</strong> Write-back caching.</li>
+  <li><strong>Do it when they're not looking.</strong> Off-peak scheduling.</li>
+  <li><strong>Do it concurrently.</strong> More threads.</li>
+  <li><strong>Do it more cheaply.</strong> Buy faster hardware.</li>
+</ol>
+<p>Note where "buy a bigger box" sits. Most engineering effort goes into items 6 and 7, and most available win is in 1 to 3.</p>
+
+<h3 id="ch2-queue">Why 60% utilisation already hurts</h3>
+<p>Queueing theory gives the uncomfortable shape. For the simplest useful model — M/D/1, meaning random arrivals, a fixed service time, one server — mean response time <em>r</em> relates to service time <em>s</em> and utilisation <em>ρ</em> as <code>r = s(2 − ρ) / 2(1 − ρ)</code>.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f3t f3d">
+<title id="f3t">M/D/1 mean response time against utilisation</title><desc id="f3d">A curve of mean response time against utilisation. The curve is nearly flat from zero to about fifty percent, doubles by sixty percent, triples by eighty percent, and rises steeply towards infinity as utilisation approaches one hundred percent.</desc>
+<line class="guide" x1="70" y1="240" x2="640" y2="240"/>
+<line class="guide" x1="70" y1="20" x2="70" y2="240"/>
+<line class="guide" x1="70" y1="212" x2="640" y2="212" stroke-dasharray="4 4"/>
+<line class="guide" x1="70" y1="184" x2="640" y2="184" stroke-dasharray="4 4"/>
+<line class="guide" x1="70" y1="156" x2="640" y2="156" stroke-dasharray="4 4"/>
+<path d="M70 212 L127 209 L184 205 L241 199 L298 191 L355 184 L384 177 L412 170 L441 160 L469 147 L498 131 L526 112 L555 86 L583 52 L600 26" fill="none" stroke="var(--chart)" stroke-width="2.5"/>
+<circle cx="412" cy="170" r="4.5" fill="var(--chart-2)"/>
+<circle cx="526" cy="112" r="4.5" fill="var(--chart-2)"/>
+<text class="ts" x="70" y="258" text-anchor="middle">0%</text>
+<text class="ts" x="184" y="258" text-anchor="middle">20%</text>
+<text class="ts" x="298" y="258" text-anchor="middle">40%</text>
+<text class="ts" x="412" y="258" text-anchor="middle">60%</text>
+<text class="ts" x="526" y="258" text-anchor="middle">80%</text>
+<text class="ts" x="626" y="258" text-anchor="middle">100%</text>
+<text class="ts" x="355" y="282" text-anchor="middle">utilisation (ρ)</text>
+<text class="ts" x="62" y="212" text-anchor="end" dominant-baseline="central">1×</text>
+<text class="ts" x="62" y="184" text-anchor="end" dominant-baseline="central">2×</text>
+<text class="ts" x="62" y="156" text-anchor="end" dominant-baseline="central">3×</text>
+<text class="ts" x="34" y="130" text-anchor="middle" transform="rotate(-90 34 130)">mean response time</text>
+<text class="ts" x="420" y="196">doubled by 60%</text>
+<text class="ts" x="464" y="100">tripled by 80%</text>
+</svg>
+<figcaption><b>Follows the book's M/D/1 response-time curve (Figure 2.19), redrawn from the same formula.</b> With a 1&nbsp;ms service time, mean response time has doubled by 60% utilisation and tripled by 80%. This is why "the disks are only 70% busy" is not reassurance: requests cannot be interrupted and must wait their turn. CPUs behave better than this, because higher-priority work can preempt.</figcaption>
+</figure>
+<p>Two laws worth carrying alongside it. <strong>Little's Law</strong>: <code>L = λW</code> — the number of requests in the system equals arrival rate times average time in the system; useful for sanity-checking whether a queue depth you observed is even possible. And <strong>Amdahl's Law</strong>, whose point is that the serial fraction of a workload sets a hard ceiling on speedup no matter how many CPUs you add. The <strong>Universal Scalability Law</strong> adds a second term for coherence cost, which is why throughput on real systems does not just plateau — it can <em>fall</em> as you add CPUs.</p>
+
+<h3 id="ch2-stats">Statistics and the lying average</h3>
+<p>Short version: the average is the least informative number you can compute about latency. Disk I/O latency is reliably <strong>bimodal</strong> — cache hits around 100&nbsp;µs and misses in the milliseconds — and an iostat average sits between the two modes, describing a population that doesn't exist. The useful habits: carry percentiles (95th, 99th) and the maximum alongside the mean; compute the <strong>coefficient of variation</strong> (standard deviation over mean) to notice when a distribution is wide; and don't discard outliers, because in latency work the outlier often <em>is</em> the complaint.</p>
+
+<h3 id="ch2-visual">Visualisations that actually add information</h3>
+<p>Line charts of averages hide everything discussed above. Scatter plots show every event but collapse into a wall of paint past a few hundred thousand points. <strong>Heat maps</strong> fix both by quantising the x and y ranges into buckets and colouring by count, which means they scale from one disk to a whole fleet without changing shape — and they make the mode structure visible instead of averaging it away.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 290" role="img" aria-labelledby="f4t f4d">
+<title id="f4t">Reading a latency heat map</title><desc id="f4d">A grid of cells with time along the horizontal axis and latency buckets up the vertical axis. Dark cells form two horizontal bands, a dense low band and a second band higher up, showing a bimodal distribution. A few isolated pale cells appear near the top, marked as outliers.</desc>
+<g class="neutral"><rect x="70" y="18" width="520" height="196" rx="4"/></g>
+<g fill="var(--chart)">
+<rect x="74" y="178" width="30" height="32" opacity="0.85"/><rect x="106" y="178" width="30" height="32" opacity="0.9"/><rect x="138" y="178" width="30" height="32" opacity="0.8"/><rect x="170" y="178" width="30" height="32" opacity="0.9"/><rect x="202" y="178" width="30" height="32" opacity="0.85"/><rect x="234" y="178" width="30" height="32" opacity="0.95"/><rect x="266" y="178" width="30" height="32" opacity="0.8"/><rect x="298" y="178" width="30" height="32" opacity="0.9"/><rect x="330" y="178" width="30" height="32" opacity="0.85"/><rect x="362" y="178" width="30" height="32" opacity="0.9"/><rect x="394" y="178" width="30" height="32" opacity="0.8"/><rect x="426" y="178" width="30" height="32" opacity="0.9"/><rect x="458" y="178" width="30" height="32" opacity="0.85"/><rect x="490" y="178" width="30" height="32" opacity="0.9"/><rect x="522" y="178" width="30" height="32" opacity="0.8"/><rect x="554" y="178" width="30" height="32" opacity="0.9"/>
+<rect x="74" y="114" width="30" height="32" opacity="0.5"/><rect x="106" y="114" width="30" height="32" opacity="0.45"/><rect x="138" y="114" width="30" height="32" opacity="0.55"/><rect x="170" y="114" width="30" height="32" opacity="0.4"/><rect x="202" y="114" width="30" height="32" opacity="0.5"/><rect x="234" y="114" width="30" height="32" opacity="0.55"/><rect x="266" y="114" width="30" height="32" opacity="0.45"/><rect x="298" y="114" width="30" height="32" opacity="0.5"/><rect x="330" y="114" width="30" height="32" opacity="0.4"/><rect x="362" y="114" width="30" height="32" opacity="0.55"/><rect x="394" y="114" width="30" height="32" opacity="0.5"/><rect x="426" y="114" width="30" height="32" opacity="0.45"/><rect x="458" y="114" width="30" height="32" opacity="0.5"/><rect x="490" y="114" width="30" height="32" opacity="0.55"/><rect x="522" y="114" width="30" height="32" opacity="0.4"/><rect x="554" y="114" width="30" height="32" opacity="0.5"/>
+<rect x="234" y="34" width="30" height="24" opacity="0.2"/><rect x="394" y="34" width="30" height="24" opacity="0.18"/><rect x="522" y="58" width="30" height="24" opacity="0.22"/>
+</g>
+<text class="ts" x="62" y="194" text-anchor="end" dominant-baseline="central">~100 µs</text>
+<text class="ts" x="62" y="130" text-anchor="end" dominant-baseline="central">~2–4 ms</text>
+<text class="ts" x="62" y="46" text-anchor="end" dominant-baseline="central">&gt; 100 ms</text>
+<text class="ts" x="330" y="236" text-anchor="middle">time →</text>
+<text class="ts" x="604" y="194" dominant-baseline="central">cache hits</text>
+<text class="ts" x="604" y="130" dominant-baseline="central">cache misses</text>
+<text class="ts" x="604" y="46" dominant-baseline="central">outliers</text>
+<line class="guide" x1="70" y1="258" x2="656" y2="258"/>
+<text class="ts" x="70" y="266">Two solid bands = a bimodal device. A band that climbs over time = growing queues.</text>
+<text class="ts" x="70" y="282">Pale specks at the top = the tail your users feel.</text>
+</svg>
+<figcaption><b>Follows the book's disk latency heat maps (Figures 2.30 and 2.31), redrawn with the same bimodal structure.</b> Darkness is the number of I/O in that time-and-latency bucket. The point of the picture is that an average of these two bands lands in the empty space between them. Vertically isolated pale cells are single slow operations — invisible in a mean, and exactly what a p99 complaint is about.</figcaption>
+</figure>
+
+<div class="callout"><p><strong>The spine of the book.</strong> USE, workload characterisation, drill-down and latency analysis get re-applied, almost verbatim, in Chapters 6 through 10. When a resource chapter opens its "Methodology" section it is mostly telling you which commands instantiate these four for that subsystem. Learn them here and the rest of the book becomes lookup.</p></div>
+
+<div class="chapnav"><a href="#ch1">← Previous: Chapter 1, Introduction</a><a href="#ch3">Next: Chapter 3, Operating Systems →</a></div>
+</article>
+
+<div class="part">Part II · The system and how you watch it</div>
+
+<!-- ============ CHAPTER 3 ============ -->
+<article class="chapter" id="ch3">
+<div class="chap-head">
+  <div class="chap-num">Chapter 3 · Part II</div>
+  <h2 class="chap-title">Operating Systems</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The kernel is the thing between your application and every resource, so every metric you will read later is a kernel counter about a kernel data structure.</li>
+    <li><strong>System calls</strong> and <strong>interrupts</strong> are the two ways the kernel gets entered; both show up in your CPU accounting as system time.</li>
+    <li>The <strong>I/O stack</strong> — syscall, VFS, file system, block layer, driver, device — is the map you drill down through for every storage problem.</li>
+    <li>Most "mysterious" system time is one of: context switches, page faults, interrupt handling, or lock contention.</li>
+    <li>Modern Linux performance work rests on three kernel facilities: <strong>tracepoints</strong>, <strong>kprobes/uprobes</strong>, and <strong>BPF</strong>.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Your program isn't allowed to touch the disk or the network directly — it has to ask a manager, the kernel, and wait. This chapter is a tour of the manager's office: which desk handles which request, and where the queues form.</p>
+</div>
+
+<h3 id="ch3-kernel">Entering the kernel</h3>
+<p>Two doors. A <strong>system call</strong> is the application asking: <code>read</code>, <code>write</code>, <code>open</code>, <code>futex</code>, <code>epoll_wait</code>. An <strong>interrupt</strong> is the hardware interrupting: a NIC with a packet, a disk completing an I/O, a timer firing. Interrupt handling is split into a fast top half that acknowledges the device and queues work, and a deferred bottom half (softirq, tasklet, workqueue on Linux) that does the real processing later, so that interrupts aren't disabled for long.</p>
+<p>Both doors cost context switching and both land in the <code>%sys</code> column, which is why high system time is a symptom and not a diagnosis. The useful follow-up is "system time doing what?" — and that question is answered by a syscall count (<code>strace -c</code>, or better, a BPF tool since <code>strace</code>'s ptrace overhead can slow the target by over 100×) or a kernel CPU profile.</p>
+
+<h3 id="ch3-iostack">The I/O stack</h3>
+<p>The single most useful diagram in the chapter, because it <em>is</em> the drill-down path.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 420" role="img" aria-labelledby="f5t f5d">
+<title id="f5t">The generic I/O stack</title><desc id="f5d">A vertical stack from application at the top down to a storage device at the bottom, passing through the system call interface, the virtual file system, a file system with its page cache, the block layer with its scheduler queue, the device driver, and the device. A bypass arrow on the right runs from the system call interface straight to the block layer, labelled raw block device access.</desc>
+<defs><marker id="ah5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="120" y="14" width="330" height="40" rx="7"/></g>
+<text class="th" x="285" y="34" text-anchor="middle" dominant-baseline="central">Application</text>
+<g class="neutral"><rect x="120" y="68" width="330" height="40" rx="7"/></g>
+<text class="t" x="285" y="88" text-anchor="middle" dominant-baseline="central">System call interface — read(2), write(2), fsync(2)</text>
+<g class="neutral"><rect x="120" y="122" width="330" height="40" rx="7"/></g>
+<text class="t" x="285" y="142" text-anchor="middle" dominant-baseline="central">Virtual File System (VFS)</text>
+<g class="neutral"><rect x="120" y="176" width="330" height="56" rx="7"/></g>
+<text class="t" x="285" y="194" text-anchor="middle" dominant-baseline="central">File system — ext4, XFS, ZFS, btrfs</text>
+<text class="ts" x="285" y="216" text-anchor="middle">page cache · dentry and inode caches · write-back</text>
+<g class="neutral"><rect x="120" y="246" width="330" height="56" rx="7"/></g>
+<text class="t" x="285" y="264" text-anchor="middle" dominant-baseline="central">Block device layer</text>
+<text class="ts" x="285" y="286" text-anchor="middle">request queue · I/O scheduler · merging · plugging</text>
+<g class="neutral"><rect x="120" y="316" width="330" height="40" rx="7"/></g>
+<text class="t" x="285" y="336" text-anchor="middle" dominant-baseline="central">Device drivers (SCSI, NVMe, virtio)</text>
+<g class="warm"><rect x="120" y="370" width="330" height="40" rx="7"/></g>
+<text class="th" x="285" y="390" text-anchor="middle" dominant-baseline="central">Storage device — with its own queue and cache</text>
+<line class="arr" x1="285" y1="54" x2="285" y2="62" marker-end="url(#ah5)"/>
+<line class="arr" x1="285" y1="108" x2="285" y2="116" marker-end="url(#ah5)"/>
+<line class="arr" x1="285" y1="162" x2="285" y2="170" marker-end="url(#ah5)"/>
+<line class="arr" x1="285" y1="232" x2="285" y2="240" marker-end="url(#ah5)"/>
+<line class="arr" x1="285" y1="302" x2="285" y2="310" marker-end="url(#ah5)"/>
+<line class="arr" x1="285" y1="356" x2="285" y2="364" marker-end="url(#ah5)"/>
+<path class="arr" d="M450 88 L500 88 L500 274 L456 274" marker-end="url(#ah5)"/>
+<text class="ts" x="508" y="172">raw block</text>
+<text class="ts" x="508" y="190">device access</text>
+<text class="ts" x="508" y="208">(O_DIRECT,</text>
+<text class="ts" x="508" y="226">bypasses the</text>
+<text class="ts" x="508" y="244">file system)</text>
+<text class="ts" x="116" y="142" text-anchor="end">ext4dist, opensnoop</text>
+<text class="ts" x="112" y="274" text-anchor="end">biolatency, iostat</text>
+<text class="ts" x="112" y="390" text-anchor="end">smartctl, MegaCli</text>
+</svg>
+<figcaption><b>Follows the book's generic I/O stack (Figure 3.15), redrawn with the tool annotations from Chapter 4.</b> The layer labels on the left are the point: a slow <code>read()</code> can be slow at VFS, in the file system, in the block queue, or on the device, and each layer has a different tool. Measuring at the wrong layer is the most common way to misdiagnose storage. The bypass on the right is why databases using direct I/O see none of the page cache's benefits — or its problems.</figcaption>
+</figure>
+
+<h3 id="ch3-sched">The scheduler, in brief</h3>
+<p>The kernel scheduler decides which runnable thread gets a CPU. Linux's scheduling classes, with priority ranges:</p>
+<div class="tw"><table>
+  <tr><th>Class</th><th>Behaviour</th></tr>
+  <tr><td><strong>RT</strong></td><td>Fixed high priorities, 0–99, for real-time work; preempts everything below</td></tr>
+  <tr class="hl"><td><strong>CFS</strong></td><td>Completely Fair Scheduling, the default for user processes since 2.6.23. Keeps tasks in a red-black tree keyed on consumed CPU time, so the least-served task is cheap to find — which naturally favours interactive and I/O-bound work</td></tr>
+  <tr><td><strong>Deadline</strong></td><td>Earliest-deadline-first, from 3.14, parameterised by runtime, period and deadline</td></tr>
+  <tr><td><strong>Idle</strong></td><td>Runs only when nothing else wants the CPU</td></tr>
+</table></div>
+<p>Two scheduler behaviours that show up in profiles. <strong>CPU affinity</strong>: the scheduler avoids migrating a busy thread to a different CPU when the caches there would be cold (<code>task_hot()</code> in the source) — which is why a migration-heavy workload runs slower than its CPU utilisation suggests. And <strong>preemption</strong>: a thread taken off-CPU involuntarily shows up as a non-voluntary context switch, a statistic that becomes important in the Chapter 16 case study.</p>
+
+<h3 id="ch3-tracing">What makes Linux observable</h3>
+<p>Three facilities, and essentially every modern tool in this book sits on one of them.</p>
+<div class="grid3">
+  <div class="card"><h5>Tracepoints</h5><p>Static instrumentation compiled into the kernel at chosen points, with a stable-ish API and named arguments — <code>block:block_rq_issue</code>, <code>sched:sched_switch</code>, the <code>syscalls:</code> family. Cheap and reliable.</p></div>
+  <div class="card"><h5>kprobes / uprobes</h5><p>Dynamic instrumentation of any kernel function (kprobes) or user function (uprobes). No API stability at all — a kernel upgrade can break your tool — but it reaches anywhere.</p></div>
+  <div class="card"><h5>BPF</h5><p>A verified in-kernel VM that runs your program on those events, aggregating in kernel space so that only summaries cross to user space. This is what makes per-event tracing affordable.</p></div>
+</div>
+<p>Alongside these sit <strong>PMCs</strong> (hardware performance monitoring counters: cycles, instructions, cache misses — the only way to see <em>inside</em> a cycle), <strong>USDT</strong> probes placed by application developers, <strong>delay accounting</strong>, and the two filesystems everything reads: <code>/proc</code> for per-process state and <code>/sys</code> for device and kernel state.</p>
+
+<div class="chapnav"><a href="#ch2">← Previous: Chapter 2, Methodologies</a><a href="#ch4">Next: Chapter 4, Observability Tools →</a></div>
+</article>
+
+<!-- ============ CHAPTER 4 ============ -->
+<article class="chapter" id="ch4">
+<div class="chap-head">
+  <div class="chap-num">Chapter 4 · Part II</div>
+  <h2 class="chap-title">Observability Tools</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Tools divide on two axes: <strong>system-wide vs per-process</strong>, and <strong>counter-based vs event-based</strong>. Four quadrants, and you should know which one you are in.</li>
+    <li>Knowing <strong>which tool observes which layer</strong> is the actual skill; the book's annotated stack diagrams are the deliverable.</li>
+    <li><code>sar</code> is the under-appreciated one — it archives metrics, so it answers "what did this look like last Tuesday?"</li>
+    <li>Install your <strong>crisis tools</strong> before the crisis. Discovering <code>sysstat</code> isn't installed during an outage is a classic.</li>
+    <li>Observe your observability: tracing tools have real overhead and can perturb what they measure.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A mechanic's toolbox has a different tool for each part of the engine, and no tool reaches more than a few parts. This chapter is the diagram with every tool drawn next to the part it touches — so you stop poking the gearbox with a tyre gauge.</p>
+</div>
+
+<h3 id="ch4-types">The four quadrants</h3>
+<div class="tw"><table>
+  <tr><th></th><th>Counter-based</th><th>Event-based</th></tr>
+  <tr><td><strong>System-wide</strong></td><td><code>vmstat</code>, <code>mpstat</code>, <code>iostat</code>, <code>nstat</code>, <code>sar</code>, <code>tcplife</code></td><td><code>perf</code>, Ftrace, BCC, bpftrace, <code>tcpdump</code>, <code>biolatency</code></td></tr>
+  <tr><td><strong>Per-process</strong></td><td><code>ps</code>, <code>top</code>, <code>pidstat</code>, <code>/proc/PID/*</code></td><td><code>strace</code>, <code>gdb</code>, <code>perf record -p</code>, <code>ltrace</code></td></tr>
+</table></div>
+<p>The left column is free and always on; the right column costs in proportion to the event rate. Within the event-based column, the sub-distinction matters too: <strong>profilers</strong> take periodic snapshots and paint a coarse but cheap picture, whereas <strong>tracers</strong> instrument every event and can do arbitrary processing on each one.</p>
+
+<h3 id="ch4-coverage">Which tool sees which layer</h3>
+<p>The book's signature figures are an OS diagram annotated with tools. Redrawing it is the single most useful thing you can do with this chapter, because the question "what should I run?" is almost always really the question "which layer am I suspicious of?"</p>
+<figure>
+<svg class="d" viewBox="0 0 680 450" role="img" aria-labelledby="f6t f6d">
+<title id="f6t">Linux observability tool coverage by layer</title><desc id="f6d">Seven horizontal layers of the system, from applications at the top to hardware at the bottom, each with the observability tools that read it listed alongside. A bracket on the right marks the multi-tools, perf, Ftrace, BCC and bpftrace, as spanning every layer.</desc>
+<g class="cool"><rect x="20" y="14" width="430" height="44" rx="7"/></g>
+<text class="th" x="34" y="32" dominant-baseline="central">Applications</text>
+<text class="ts" x="34" y="48" dominant-baseline="central">top · pidstat · perf record · profile · offcputime · USDT probes</text>
+<g class="neutral"><rect x="20" y="66" width="430" height="44" rx="7"/></g>
+<text class="th" x="34" y="84" dominant-baseline="central">System libraries · system call interface</text>
+<text class="ts" x="34" y="100" dominant-baseline="central">strace · ltrace · syscount · opensnoop · perf trace</text>
+<g class="neutral"><rect x="20" y="118" width="430" height="60" rx="7"/></g>
+<text class="th" x="34" y="136" dominant-baseline="central">Kernel: scheduler, virtual memory, VFS, sockets</text>
+<text class="ts" x="34" y="152" dominant-baseline="central">vmstat · mpstat · free · runqlat · cachestat · ext4dist</text>
+<text class="ts" x="34" y="168" dominant-baseline="central">slabtop · sar · /proc · /sys</text>
+<g class="neutral"><rect x="20" y="186" width="430" height="44" rx="7"/></g>
+<text class="th" x="34" y="204" dominant-baseline="central">File systems · volume managers</text>
+<text class="ts" x="34" y="220" dominant-baseline="central">df · fatrace · filetop · xfsslower · btrfsdist</text>
+<g class="neutral"><rect x="20" y="238" width="430" height="44" rx="7"/></g>
+<text class="th" x="34" y="256" dominant-baseline="central">Block device layer · TCP/IP stack</text>
+<text class="ts" x="34" y="272" dominant-baseline="central">iostat · biolatency · biosnoop · blktrace · nstat · ss · tcpretrans</text>
+<g class="neutral"><rect x="20" y="290" width="430" height="44" rx="7"/></g>
+<text class="th" x="34" y="308" dominant-baseline="central">Device drivers</text>
+<text class="ts" x="34" y="324" dominant-baseline="central">biostacks · funcgraph · kprobes on driver functions</text>
+<g class="warm"><rect x="20" y="342" width="430" height="60" rx="7"/></g>
+<text class="th" x="34" y="360" dominant-baseline="central">Hardware: CPUs, DRAM, disks, NICs, interconnects</text>
+<text class="ts" x="34" y="376" dominant-baseline="central">perf stat (PMCs) · tlbstat · turbostat · smartctl · MegaCli</text>
+<text class="ts" x="34" y="392" dominant-baseline="central">ipmitool · dmidecode · ethtool · lstopo</text>
+<path class="arr" d="M462 20 L478 20 L478 396 L462 396" fill="none"/>
+<text class="th" x="492" y="190" dominant-baseline="central">multi-tools</text>
+<text class="ts" x="492" y="212" dominant-baseline="central">perf</text>
+<text class="ts" x="492" y="230" dominant-baseline="central">Ftrace</text>
+<text class="ts" x="492" y="248" dominant-baseline="central">BCC</text>
+<text class="ts" x="492" y="266" dominant-baseline="central">bpftrace</text>
+<text class="ts" x="492" y="292" dominant-baseline="central">reach every</text>
+<text class="ts" x="492" y="310" dominant-baseline="central">layer above</text>
+<line class="guide" x1="20" y1="420" x2="656" y2="420"/>
+<text class="ts" x="20" y="440">Pick the layer you suspect, then the tool. Running a tool because you know it is the streetlight anti-method.</text>
+</svg>
+<figcaption><b>Follows the book's Linux workload observability tools map (Figure 4.1), redrawn by layer.</b> Two things fall out of the picture. First, the traditional counter tools each cover one narrow band, which is why no single one of them answers a question. Second, the four multi-tools span the whole height — that reach is exactly why they are also the ones that can hurt you, and why they come last in the sequence, not first.</figcaption>
+</figure>
+
+<h3 id="ch4-sar">sar, and why to bother with it</h3>
+<p>Every other tool on this page tells you about now. <code>sar</code> is the system activity reporter: a collector writes statistics to an archive on a schedule, and <code>sar</code> replays them. So it answers the question you cannot answer any other way — <em>what did this machine look like before the problem?</em> That makes it a baseline-statistics tool, in Chapter 2's sense, with almost no effort.</p>
+<pre><code># What memory looked like, by the minute, from the archive
+$ sar -r
+10:40:01 AM kbmemfree  kbavail kbmemused %memused kbbuffers  kbcached
+10:45:01 AM   1350652 29365472   4788268    13.72    119992  28180636
+10:55:01 AM   1250648 29266640   4886364    14.00    121024  28178048
+
+# Live, with an interval: network device throughput, 1 second apart
+$ sar -n DEV 1
+IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   %ifutil
+eth0   12106.00  11860.00   8692.21   7051.48      0.71</code></pre>
+<p>Options worth memorising: <code>-u</code> CPU, <code>-r</code> memory, <code>-B</code> paging, <code>-d</code> disks, <code>-n DEV</code> network interfaces, <code>-n TCP,ETCP</code> TCP, <code>-q</code> run queue. Note that the collection interval is typically ten minutes by default, which smooths away bursts — worth shortening if you care about them.</p>
+
+<h3 id="ch4-crisis">Crisis tools, and observing the observer</h3>
+<p>A short, practical point that has saved more incidents than most of the theory: the packages you need in a crisis are <code>procps</code>, <code>util-linux</code>, <code>sysstat</code>, <code>iproute2</code>, <code>numactl</code>, <code>linux-tools-common</code>, <code>bpfcc-tools</code> and <code>bpftrace</code>. Install them in the base image. Installing packages on a machine that is already melting takes far longer than usual, and sometimes isn't possible at all.</p>
+<p>And the counterpart warning: measure your measurement. Counter tools are essentially free. <code>strace</code> can slow a target by two orders of magnitude because of ptrace stops. Tracing a high-frequency event — every scheduler switch, every packet — can itself become the load. The book's advice is to evaluate a tracing tool's overhead in a test environment before pointing it at production, and to prefer in-kernel aggregation (BPF) over emitting every event to user space.</p>
+
+<div class="chapnav"><a href="#ch3">← Previous: Chapter 3, Operating Systems</a><a href="#ch5">Next: Chapter 5, Applications →</a></div>
+</article>
+
+<!-- ============ CHAPTER 5 ============ -->
+<article class="chapter" id="ch5">
+<div class="chap-head">
+  <div class="chap-num">Chapter 5 · Part II</div>
+  <h2 class="chap-title">Applications</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The biggest wins are usually in the application, not the kernel — and the biggest of those is <strong>eliminating unnecessary work</strong>.</li>
+    <li><strong>CPU profiling</strong> finds where on-CPU time goes; <strong>off-CPU analysis</strong> finds where blocked time goes. You need both, and most people only do the first.</li>
+    <li>The <strong>thread state model</strong> turns "it's slow" into a time budget across nine states, each with a different next step.</li>
+    <li>Know your language's cost model: compiled, JIT with a warm-up, interpreted, and whether it has a <strong>garbage collector</strong> that stops the world.</li>
+    <li>Fix the <strong>missing stacks and missing symbols</strong> problems before you trust any profile.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>If your homework takes all evening, the answer is rarely a faster pencil. It's usually that you're copying out questions you didn't need to copy. Look at what the work actually is before you look at how fast you're doing it.</p>
+</div>
+
+<h3 id="ch5-techniques">Techniques, in order of payoff</h3>
+<div class="tw"><table>
+  <tr><th>Technique</th><th>What it buys</th></tr>
+  <tr class="hl"><td>Selecting an I/O size</td><td>Larger I/O amortises per-operation cost — but wastes bandwidth and cache if you only need part of it. The tuning knob is "how much of what I fetched do I actually use?"</td></tr>
+  <tr class="hl"><td>Caching</td><td>Mantra #2: do it, but don't do it again. Watch for stale data and for the cache itself becoming the bottleneck</td></tr>
+  <tr><td>Buffering</td><td>Batch writes into a buffer so the underlying operation is larger and less frequent — improves throughput at the cost of latency per item</td></tr>
+  <tr><td>Polling vs event notification</td><td>Polling burns CPU to find out nothing changed. <code>epoll</code> and friends let the kernel tell you instead</td></tr>
+  <tr><td>Concurrency and parallelism</td><td>Multiprocess, multithreaded, or an event loop. Each has a different failure mode under load, and all three need to deal with synchronisation</td></tr>
+  <tr><td>Non-blocking I/O</td><td>A thread issues I/O and keeps working rather than parking — removes the thread-per-connection cost but complicates the code</td></tr>
+  <tr><td>Processor binding</td><td>Pin a thread to a CPU or NUMA node so its caches and memory stay local. Can backfire badly when the system is busy</td></tr>
+</table></div>
+<p>For synchronisation specifically, the three primitives have different profiles: <strong>mutex</strong> locks block the thread (cheap when uncontended, a context switch when not); <strong>spin</strong> locks burn CPU waiting (great for very short holds, disastrous for long ones); <strong>reader-writer</strong> locks let readers share. Adaptive mutexes try to get the best of the first two by spinning briefly and then blocking. In a profile, heavy spin-lock time looks like legitimate CPU work — which is one reason to read profiles sceptically.</p>
+
+<h3 id="ch5-threadstates">The thread state model</h3>
+<p>This is the chapter's best methodology and it generalises beyond this book. Take a thread's wall-clock time and divide it into states. Reducing time in any state except idle improves the application.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 330" role="img" aria-labelledby="f7t f7d">
+<title id="f7t">The nine-state thread model and what Linux actually reports</title><desc id="f7d">On the left, nine thread states arranged as boxes: executing on user CPU, executing on kernel CPU, runnable, swapping, blocked on disk, blocked on network, sleeping, blocked on a lock, and idle. On the right, the three states Linux task state actually reports: running, uninterruptible sleep, and interruptible sleep, with arrows showing that several of the nine states collapse into each one.</desc>
+<defs><marker id="ah7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="20" y="16" dominant-baseline="central">The nine states you want</text>
+<g class="cool"><rect x="20" y="30" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="47" text-anchor="middle" dominant-baseline="central">User CPU</text>
+<g class="cool"><rect x="20" y="70" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="87" text-anchor="middle" dominant-baseline="central">Kernel CPU</text>
+<g class="warm"><rect x="20" y="110" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="127" text-anchor="middle" dominant-baseline="central">Runnable — wants CPU</text>
+<g class="warm"><rect x="20" y="150" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="167" text-anchor="middle" dominant-baseline="central">Swapping</text>
+<g class="warm"><rect x="20" y="190" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="207" text-anchor="middle" dominant-baseline="central">Blocked on disk</text>
+<g class="warm"><rect x="20" y="230" width="170" height="34" rx="6"/></g>
+<text class="t" x="105" y="247" text-anchor="middle" dominant-baseline="central">Blocked on network</text>
+<g class="neutral"><rect x="20" y="270" width="80" height="34" rx="6"/></g>
+<text class="t" x="60" y="287" text-anchor="middle" dominant-baseline="central">Sleeping</text>
+<g class="neutral"><rect x="110" y="270" width="80" height="34" rx="6"/></g>
+<text class="t" x="150" y="287" text-anchor="middle" dominant-baseline="central">Lock</text>
+<text class="th" x="430" y="16" dominant-baseline="central">What ps and top show</text>
+<g class="cool"><rect x="430" y="56" width="180" height="40" rx="6"/></g>
+<text class="t" x="520" y="70" text-anchor="middle" dominant-baseline="central">R — TASK_RUNNING</text>
+<text class="ts" x="520" y="86" text-anchor="middle" dominant-baseline="central">on-CPU or runnable, undivided</text>
+<g class="warm"><rect x="430" y="150" width="180" height="40" rx="6"/></g>
+<text class="t" x="520" y="164" text-anchor="middle" dominant-baseline="central">D — UNINTERRUPTIBLE</text>
+<text class="ts" x="520" y="180" text-anchor="middle" dominant-baseline="central">"disk", but also swap and more</text>
+<g class="neutral"><rect x="430" y="248" width="180" height="40" rx="6"/></g>
+<text class="t" x="520" y="262" text-anchor="middle" dominant-baseline="central">S — INTERRUPTIBLE</text>
+<text class="ts" x="520" y="278" text-anchor="middle" dominant-baseline="central">sleep, lock, network and idle</text>
+<path class="arr" d="M190 47 C 300 47, 320 70, 424 72" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 87 C 300 87, 320 76, 424 78" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 127 C 300 127, 320 86, 424 84" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 167 C 300 167, 330 166, 424 168" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 207 C 300 207, 330 176, 424 174" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 247 C 300 247, 330 262, 424 264" marker-end="url(#ah7)"/>
+<path class="arr" d="M190 287 C 300 287, 330 272, 424 270" marker-end="url(#ah7)"/>
+<text class="ts" x="20" y="322">Everything useful about the left-hand column is lost in the right-hand one — which is why off-CPU profiling exists.</text>
+</svg>
+<figcaption><b>Follows the book's nine-state thread model and its Linux counterpart (Figures 5.6 and 5.7), redrawn side by side.</b> The collapse from nine states to three is the whole problem. <code>ps</code> showing a thread in D state tells you it is blocked in the kernel, not on what; S lumps a thread waiting on a lock together with one that is simply idle. Getting the left-hand column back requires scheduler tracing — which is what <code>offcputime</code> does.</figcaption>
+</figure>
+<p>What each state tells you to do next: <strong>user/kernel CPU</strong> → profile and read the stacks. <strong>Runnable</strong> → the app wants more CPU; check system CPU load and any cgroup limits. <strong>Swapping</strong> → not enough memory; see Chapter 7. <strong>Disk</strong> → characterise the workload (file names, sizes, types) before tuning anything. <strong>Network</strong> → characterise hosts, protocols and throughput. <strong>Sleeping</strong> → find the code path and ask why it sleeps that long. <strong>Lock</strong> → identify the lock, the holder, and why the holder held it; often the holder was itself blocked on something else, so this unwinds.</p>
+<div class="callout"><p><strong>The trap in this methodology:</strong> a worker thread waiting on the next HTTP keep-alive request is in the "network" state, and a thread parked on a condition variable waiting for work is in the "lock" state. Both are <em>idle</em>. A naive off-CPU profile of a healthy server is dominated by threads doing nothing, and reading it as a problem is a well-trodden mistake.</p></div>
+
+<h3 id="ch5-offcpu">Off-CPU analysis</h3>
+<p>CPU profiling only samples threads that are on-CPU; a thread blocked for 200&nbsp;ms contributes zero samples and is invisible. Off-CPU analysis covers everything on the other side: disk, network, locks, sleeps, scheduler preemption, page faults.</p>
+<p>Three implementations, with very different costs. <strong>Sampling</strong> off-CPU threads (wallclock sampling) sounds symmetric with CPU profiling but is not: you sample the pool of <em>threads</em>, not the pool of CPUs, so a box with 10,000 mostly-idle threads costs you a thousand times more than an 8-CPU profile. <strong>Scheduler tracing</strong> — instrumenting the kernel's context-switch path and recording how long each thread was off-CPU, with its stack — is the technique now in general use; a stack doesn't change while a thread is off-CPU, so it only needs reading once per blocking event. <strong>Application instrumentation</strong> is cheap and context-rich but blind to anything the app doesn't know it's doing.</p>
+<pre><code># Off-CPU time by stack, 5 seconds, in microseconds, system-wide.
+# Aggregated in kernel by BPF; only the summary crosses to user space.
+# offcputime -K 5
+    finish_task_switch
+    schedule
+    io_schedule
+    wait_on_page_bit_common
+    filemap_fault
+    -                mysqld (14192)
+        1892341
+
+# Then the same data as a flame graph, which is how you actually read it:
+# offcputime -f 30 &gt; out.stacks
+# flamegraph.pl --title="Off-CPU" --countname=us &lt; out.stacks &gt; oc.svg</code></pre>
+<p>Two practical optimisations the book names: record only blocking events over some small threshold, and aggregate stacks in-kernel. Even with both, evaluate the overhead somewhere safe first — scheduler events can run to hundreds of thousands per second.</p>
+
+<h3 id="ch5-gotchas">Gotchas that invalidate profiles</h3>
+<div class="grid2">
+  <div class="card"><h5>Missing symbols</h5><p>Stacks show hex addresses instead of function names. Causes: stripped binaries, missing debuginfo, or a JIT runtime whose generated code has no symbol table. For the JVM and Node, a supplementary symbol file (<code>/tmp/perf-PID.map</code>) fixes it.</p></div>
+  <div class="card"><h5>Missing stacks</h5><p>The profile shows a one-frame-deep stack. Usually the binary was compiled with the frame pointer omitted (<code>-fomit-frame-pointer</code>, which gcc does by default at <code>-O2</code>), so the walker cannot climb. Options: rebuild with <code>-fno-omit-frame-pointer</code>, or use DWARF or last-branch-record stack walking.</p></div>
+</div>
+<p>Both failure modes are silent: the profiler happily produces a plausible-looking graph that is simply wrong. Check that your stacks are deep and named <em>before</em> you draw conclusions from them.</p>
+
+<div class="chapnav"><a href="#ch4">← Previous: Chapter 4, Observability Tools</a><a href="#ch6">Next: Chapter 6, CPUs →</a></div>
+</article>
+
+<div class="part">Part III · The resources</div>
+
+<!-- ============ CHAPTER 6 ============ -->
+<article class="chapter" id="ch6">
+<div class="chap-head">
+  <div class="chap-num">Chapter 6 · Part III</div>
+  <h2 class="chap-title">CPUs</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>"CPU busy" is two completely different conditions: <strong>retiring instructions</strong> and <strong>stalled waiting for memory</strong>. Only PMCs can tell them apart, and <strong>IPC</strong> is the one number that does.</li>
+    <li>Saturation is <strong>run-queue latency</strong> — threads that are runnable but not running. Utilisation won't show it.</li>
+    <li><strong>CPU profiling</strong> at 99&nbsp;Hz plus a <strong>flame graph</strong> is the workhorse, and most CPU problems end here.</li>
+    <li>Per-CPU balance matters: one hot CPU out of 48 is a scaling bug, not a capacity problem.</li>
+    <li>Tuning levers: scheduler priority and class, CPU binding, resource controls, and the CPU's own power and frequency states.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A chef can look busy because they're chopping fast, or because they're standing at the fridge waiting for someone to pass them a carrot. Both look like "the chef is busy." Only one is fixed by hiring another chef.</p>
+</div>
+
+<h3 id="ch6-model">The mental model</h3>
+<p>Each physical core may present several <strong>hardware threads</strong> (hyperthreads) to the OS as separate logical CPUs; they share the core's execution units, so two busy hyperthreads on one core deliver well under two cores' worth of work. Each core has private L1 and usually L2 caches, and shares an L3 (the last-level cache, LLC) across the socket. Beyond that is main memory, which on a multi-socket machine is <strong>NUMA</strong>: local memory is substantially faster than memory attached to the other socket.</p>
+<p>A thread is either on-CPU, or on a <strong>run queue</strong> waiting for a CPU. The time it spends on the queue is run-queue latency (also called scheduler latency), and that is the saturation metric for this resource.</p>
+
+<h3 id="ch6-metrics">The metrics that matter</h3>
+<p class="tname">CPU metrics <em>what to read, and the tool that prints it</em></p>
+<div class="tw"><table>
+  <tr><th>Metric</th><th>Means</th><th>Read it with</th></tr>
+  <tr class="hl"><td>Per-CPU utilisation</td><td>Busyness per logical CPU. Imbalance reveals single-threaded bottlenecks and interrupt affinity problems</td><td><code>mpstat -P ALL 1</code></td></tr>
+  <tr><td>User vs system split</td><td>Where the cycles go. High <code>%sys</code> sends you to syscall analysis, high <code>%usr</code> to application profiling</td><td><code>mpstat</code>, <code>pidstat</code>, <code>vmstat</code></td></tr>
+  <tr class="hl"><td>Run-queue length / latency</td><td>Saturation. <code>r</code> above the CPU count means threads are queuing</td><td><code>vmstat 1</code> <code>r</code>; <code>runqlat</code> for the distribution</td></tr>
+  <tr class="hl"><td>IPC (instructions per cycle)</td><td>Whether the CPUs are working or stalling. Netflix cloud workloads run roughly 0.2 (poor) to 1.5 (good)</td><td><code>perf stat</code></td></tr>
+  <tr><td>LLC hit ratio</td><td>Why IPC is low — the usual cause of stalls</td><td><code>perf stat -e LLC-loads,LLC-load-misses</code></td></tr>
+  <tr><td>Context switch rate</td><td>High rates shred cache warmth. Split voluntary from non-voluntary: the latter is preemption, i.e. CPU contention</td><td><code>vmstat 1</code> <code>cs</code>; <code>/proc/PID/status</code></td></tr>
+  <tr><td><code>%steal</code></td><td>In a VM, time the hypervisor gave to another tenant</td><td><code>mpstat</code>, <code>iostat</code></td></tr>
+  <tr><td>Load averages</td><td>Trend only, and polluted by uninterruptible I/O. Prefer <code>/proc/pressure/cpu</code> (PSI) where available</td><td><code>uptime</code></td></tr>
+</table></div>
+
+<h4>Reading per-CPU balance</h4>
+<pre><code>$ mpstat -P ALL 1
+Linux 5.3.0-1009-aws (ip-10-0-239-218)   02/01/20   _x86_64_   (2 CPU)
+
+18:00:32 CPU  %usr %nice  %sys %iowait %irq %soft %steal %guest %gnice %idle
+18:00:33 all 32.16  0.00 61.81   0.00 0.00  0.00   0.00   0.00   0.00  6.03
+18:00:33   0 32.00  0.00 64.00   0.00 0.00  0.00   0.00   0.00   0.00  4.00
+18:00:33   1 32.32  0.00 59.60   0.00 0.00  0.00   0.00   0.00   0.00  8.08</code></pre>
+<p>Here the two CPUs are evenly loaded and dominated by <code>%sys</code> — nearly twice the user time — which is an unusual split and points straight at syscall or kernel analysis rather than application profiling. The columns to scan first are: <code>%idle</code> per CPU for imbalance, <code>%sys</code> versus <code>%usr</code> for where to look next, <code>%steal</code> if this is a VM, and <code>%soft</code> and <code>%irq</code> for interrupt load piling onto one CPU.</p>
+
+<h4>Is the CPU working or stalling?</h4>
+<pre><code>$ perf stat gzip ubuntu-19.10-live-server-amd64.iso
+
+ Performance counter stats for 'gzip ...':
+      25235.652299  task-clock (msec)    #    0.997 CPUs utilized
+               142  context-switches     #    0.006 K/sec
+    94,817,146,941  cycles               #    3.757 GHz
+   152,114,038,783  instructions         #    1.60  insn per cycle
+    28,974,755,679  branches             # 1148.167 M/sec
+     1,020,287,443  branch-misses        #    3.52% of all branches
+
+      25.312054797 seconds time elapsed</code></pre>
+<p>An IPC of 1.60 is good: this CPU is retiring instructions, not waiting. Had it been 0.3, the same 100% utilisation would mean the CPU was mostly stalled on memory, and the fix would be in the memory access pattern rather than the algorithm. This single number redirects an entire investigation, and it is why the book insists PMCs are not optional. (The book notes that cloud instances often don't expose PMCs at all, though AWS enabled many for Nitro guests.)</p>
+
+<h3 id="ch6-profiling">Profiling and flame graphs</h3>
+<p>Sample the CPUs at a fixed rate, capturing a stack trace each time, then aggregate. A frame's sample count is proportional to the CPU time spent in it and its children.</p>
+<pre><code># Record 99 Hz, all CPUs, with stacks, for 30 seconds
+# perf record -F 99 -a -g -- sleep 30
+[ perf record: Captured and wrote 5.155 MB perf.data (1980 samples) ]
+
+# Fold and render
+# perf script --header &gt; out.stacks
+# stackcollapse-perf.pl &lt; out.stacks | flamegraph.pl &gt; flame.svg
+
+# Or read it in the terminal
+# perf report --stdio
+#  Children    Self  Command  Symbol
+    29.49%    0.00%  mysqld   [.] start_thread
+             --29.44%--do_command
+                       |--26.82%--dispatch_command
+                       |           --25.51%--mysqld_stmt_execute</code></pre>
+<figure>
+<svg class="d" viewBox="0 0 680 310" role="img" aria-labelledby="f8t f8d">
+<title id="f8t">How to read a flame graph</title><desc id="f8d">A flame graph: a wide base frame labelled all, above it two frames for two applications, and above those progressively narrower frames representing nested function calls. One tall narrow tower and one wide plateau are annotated. Notes explain that width is sample count, height is stack depth, and the horizontal order is alphabetical rather than chronological.</desc>
+<g class="neutral"><rect x="40" y="228" width="600" height="28" rx="3"/></g>
+<text class="ts" x="340" y="242" text-anchor="middle" dominant-baseline="central">all (100%)</text>
+<g class="cool"><rect x="40" y="196" width="400" height="28" rx="3"/></g>
+<text class="ts" x="240" y="210" text-anchor="middle" dominant-baseline="central">mysqld (67%)</text>
+<g class="neutral"><rect x="444" y="196" width="196" height="28" rx="3"/></g>
+<text class="ts" x="542" y="210" text-anchor="middle" dominant-baseline="central">[kernel] (33%)</text>
+<g class="cool"><rect x="40" y="164" width="330" height="28" rx="3"/></g>
+<text class="ts" x="205" y="178" text-anchor="middle" dominant-baseline="central">do_command</text>
+<g class="neutral"><rect x="444" y="164" width="120" height="28" rx="3"/></g>
+<text class="ts" x="504" y="178" text-anchor="middle" dominant-baseline="central">softirq</text>
+<g class="cool"><rect x="40" y="132" width="300" height="28" rx="3"/></g>
+<text class="ts" x="190" y="146" text-anchor="middle" dominant-baseline="central">dispatch_command</text>
+<g class="warm"><rect x="40" y="100" width="282" height="28" rx="3"/></g>
+<text class="ts" x="181" y="114" text-anchor="middle" dominant-baseline="central">mysql_execute_command</text>
+<g class="warm"><rect x="40" y="68" width="150" height="28" rx="3"/></g>
+<text class="ts" x="115" y="82" text-anchor="middle" dominant-baseline="central">row_search_mvcc</text>
+<g class="warm"><rect x="196" y="68" width="126" height="28" rx="3"/></g>
+<text class="ts" x="259" y="82" text-anchor="middle" dominant-baseline="central">memcpy</text>
+<g class="warm"><rect x="40" y="36" width="94" height="28" rx="3"/></g>
+<text class="ts" x="87" y="50" text-anchor="middle" dominant-baseline="central">btr_cur_search</text>
+<line class="guide" x1="340" y1="20" x2="340" y2="268"/>
+<text class="ts" x="352" y="26">↑ height = stack depth, not time</text>
+<text class="ts" x="196" y="290" text-anchor="middle">← width = share of samples →</text>
+<text class="ts" x="420" y="290">a wide plateau is where the CPU actually is</text>
+</svg>
+<figcaption><b>Follows the book's CPU flame graph excerpts (Figures 6.16 and 6.22), redrawn with a synthetic MySQL-shaped profile.</b> Three rules for reading one. Width is sample count, so it is CPU time including children. Height is stack depth and means nothing about cost — a tall thin tower is a deep call chain that barely runs. The horizontal axis is <em>alphabetical</em>, not chronological, which is what lets identical frames merge. You are hunting wide plateaus near the top, because that is where cycles are actually being spent rather than passed through.</figcaption>
+</figure>
+
+<h3 id="ch6-methodology">Applying the method here</h3>
+<ul>
+  <li><strong>USE:</strong> utilisation from <code>mpstat -P ALL 1</code>; saturation from <code>vmstat</code>'s <code>r</code> column or <code>runqlat</code>; errors from machine check exceptions in <code>dmesg</code>.</li>
+  <li><strong>Workload characterisation:</strong> load average, user/system split, syscall rate, voluntary vs non-voluntary context switch rate, interrupt rate, and who is doing it.</li>
+  <li><strong>Cycle analysis:</strong> IPC, then stall cycles and cache miss ratios from PMCs. This is the CPU-specific drill-down, and the only way past "the CPU is busy".</li>
+  <li><strong>Priority tuning and CPU binding:</strong> <code>nice</code>, <code>chrt</code>, <code>taskset</code>, cgroups. Binding helps NUMA locality and cache warmth, and hurts badly when the pinned CPU is the busy one.</li>
+</ul>
+<p>Visualisations worth knowing: a <strong>CPU utilisation heat map</strong> across a whole fleet (one column per time bucket, one row per utilisation band) shows the shape of a data centre at a glance; a <strong>subsecond-offset heat map</strong> plots the offset within each second, which exposes per-second batch work and other periodic behaviour that a one-second average erases entirely.</p>
+
+<div class="chapnav"><a href="#ch5">← Previous: Chapter 5, Applications</a><a href="#ch7">Next: Chapter 7, Memory →</a></div>
+</article>
+
+<!-- ============ CHAPTER 7 ============ -->
+<article class="chapter" id="ch7">
+<div class="chap-head">
+  <div class="chap-num">Chapter 7 · Part III</div>
+  <h2 class="chap-title">Memory</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Memory is a <strong>capacity</strong> resource, so its "utilisation" means used capacity, not busy time — a different meaning of the word to every other chapter.</li>
+    <li>Saturation is <strong>page scanning</strong> and <strong>swapping</strong>, and its endgame is the <strong>OOM killer</strong>.</li>
+    <li>"Free memory is low" is almost always fine: the page cache is using it and will give it back. <code>free -m</code>'s <em>available</em> column is the one to read.</li>
+    <li>The performance cost of memory is rarely capacity — it's the <strong>latency of a miss</strong>, which is why IPC and cache hit ratios belong in a memory investigation.</li>
+    <li>Growth versus leak: a leak is unbounded and unreferenced; growth is the application doing what it was told.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Your desk holds the things you're using. If the desk fills up, you put things back on the shelf — which is slow, and if you keep needing them you spend all day walking to the shelf and back. That's swapping. If the desk and the shelf are both full, someone throws away your work.</p>
+</div>
+
+<h3 id="ch7-model">Virtual memory, briefly</h3>
+<p>Each process sees a private virtual address space; the <strong>MMU</strong> translates virtual to physical addresses using page tables, with the <strong>TLB</strong> caching recent translations. A reference to a page with no mapping causes a <strong>page fault</strong>: a <em>minor</em> fault can be satisfied from memory already present (a shared page, or a page in the page cache), while a <em>major</em> fault requires disk I/O. Major fault rate is therefore a memory-pressure signal and a disk-load cause at the same time.</p>
+<p>Terminology the book insists on, because Linux and Unix disagree: <strong>paging</strong> is moving pages between memory and disk; <strong>swapping</strong> under traditional Unix means moving an <em>entire process</em>, but Linux uses "swapping" to mean anonymous paging to the swap device. When you read <code>vmstat</code>'s <code>si</code>/<code>so</code>, that's the Linux sense.</p>
+
+<h3 id="ch7-ladder">What the kernel does as memory runs out</h3>
+<figure>
+<svg class="d" viewBox="0 0 680 320" role="img" aria-labelledby="f9t f9d">
+<title id="f9t">Linux memory availability management</title><desc id="f9d">Five stages arranged as a descending staircase, from free list at the top through page cache reclaim, swapping by kswapd, reaping of kernel caches, and finally the OOM killer at the bottom. An arrow down the left marks decreasing available memory, and notes on the right give the observable signal at each stage.</desc>
+<defs><marker id="ah9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="80" y="14" width="300" height="44" rx="7"/></g>
+<text class="th" x="94" y="32" dominant-baseline="central">1 · Free list</text>
+<text class="ts" x="94" y="48" dominant-baseline="central">idle pages, allocated immediately</text>
+<g class="cool"><rect x="110" y="70" width="300" height="44" rx="7"/></g>
+<text class="th" x="124" y="88" dominant-baseline="central">2 · Page cache reclaim</text>
+<text class="ts" x="124" y="104" dominant-baseline="central">drop file cache — cheap, invisible to apps</text>
+<g class="warm"><rect x="140" y="126" width="300" height="44" rx="7"/></g>
+<text class="th" x="154" y="144" dominant-baseline="central">3 · Swapping (kswapd pages out)</text>
+<text class="ts" x="154" y="160" dominant-baseline="central">anonymous pages to swap — now apps feel it</text>
+<g class="warm"><rect x="170" y="182" width="300" height="44" rx="7"/></g>
+<text class="th" x="184" y="200" dominant-baseline="central">4 · Reaping / shrinking</text>
+<text class="ts" x="184" y="216" dominant-baseline="central">slab and kernel modules give memory back</text>
+<g class="warm"><rect x="200" y="238" width="300" height="44" rx="7"/></g>
+<text class="th" x="214" y="256" dominant-baseline="central">5 · OOM killer</text>
+<text class="ts" x="214" y="272" dominant-baseline="central">select_bad_process() picks a victim</text>
+<line class="arr" x1="56" y1="20" x2="56" y2="276" marker-end="url(#ah9)"/>
+<text class="ts" x="46" y="148" text-anchor="middle" transform="rotate(-90 46 148)">available memory falls</text>
+<text class="ts" x="512" y="92" dominant-baseline="central">sar -r</text>
+<text class="ts" x="512" y="148" dominant-baseline="central">vmstat si/so</text>
+<text class="ts" x="512" y="204" dominant-baseline="central">sar -B pgscan*</text>
+<text class="ts" x="512" y="260" dominant-baseline="central">dmesg: Out of memory</text>
+<text class="ts" x="80" y="308">The swappiness tunable sets how much stage 3 is preferred over stage 2.</text>
+</svg>
+<figcaption><b>Follows the book's Linux memory availability management figure (Figure 7.6), redrawn as a staircase with the observable signal at each step.</b> The useful thing about the ordering is that it tells you how bad things are from a single metric. Page-cache reclaim is normal housekeeping. Sustained page <em>scanning</em> — more than about ten seconds of it — is the kernel working hard for memory and is the clearest pressure signal. By the time the OOM killer runs, the investigation is a post-mortem.</figcaption>
+</figure>
+
+<h3 id="ch7-reading">Reading the memory metrics</h3>
+<pre><code>$ vmstat -Sm 1
+procs ------memory------ ---swap-- -----io---- -system-- ----cpu----
+ r  b  swpd  free  buff  cache   si   so   bi   bo   in    cs us sy id wa
+ 2  0     0   229   106   3666    0    0    0    0   47    69  2  1 97  0
+ 2  0     0   229   106   3666    0    0    0    0  126  3376  2  1 97  0
+
+$ free -m
+              total    used    free   shared  buff/cache   available
+Mem:          31913    2151    4518      104       25243       29285
+Swap:             0       0       0</code></pre>
+<p>Read it this way: <code>free</code> at 4.5&nbsp;GB looks alarming and isn't — <strong>available</strong> at 29&nbsp;GB is the real number, because almost everything is reclaimable <code>buff/cache</code>. The columns that would worry you are <code>si</code> and <code>so</code> (swap in and out) being non-zero, and <code>sar -B</code> showing continuous <code>pgscank</code>/<code>pgscand</code>. Where available, <code>cat /proc/pressure/memory</code> (PSI, Linux 4.20+) gives this directly as a saturation figure with a trend.</p>
+<div class="tw"><table>
+  <tr><th>Question</th><th>Tool</th></tr>
+  <tr class="hl"><td>Is the system under memory pressure?</td><td><code>sar -B</code> page scanning; <code>/proc/pressure/memory</code>; <code>vmstat</code> <code>si</code>/<code>so</code></td></tr>
+  <tr><td>Who is using memory?</td><td><code>top</code>/<code>htop</code> RES and VIRT; <code>ps</code>; <code>pmap -x PID</code> for the breakdown by mapping</td></tr>
+  <tr><td>What is the kernel using?</td><td><code>slabtop -s c</code></td></tr>
+  <tr class="hl"><td>Is it growth or a leak?</td><td><code>memleak</code> (BCC) traces allocations without a matching free, with the allocating stack</td></tr>
+  <tr><td>What's causing page faults?</td><td>A page-fault flame graph: <code>perf record -e page-faults -a -g</code>, which shows the code paths <em>growing</em> memory</td></tr>
+  <tr><td>Is it a NUMA locality problem?</td><td><code>numastat</code>; <code>perf stat</code> with local vs remote memory access PMCs</td></tr>
+  <tr><td>Are huge pages helping?</td><td><code>tlbstat</code>; TLB-miss PMCs</td></tr>
+</table></div>
+<p>The page-fault flame graph is the underrated one. A CPU flame graph shows where cycles go; a page-fault flame graph shows which code paths cause <em>new</em> memory to be mapped, which is a much more direct answer to "why is RSS climbing" than a snapshot of what's currently allocated.</p>
+
+<h3 id="ch7-tuning">Tuning</h3>
+<p><strong>Swappiness</strong> trades page cache against anonymous memory: lower favours keeping application memory and reclaiming cache. <strong>Transparent huge pages</strong> reduce TLB misses for large contiguous mappings but have a history of causing latency spikes during compaction, so they're frequently disabled in latency-sensitive services. <strong>Allocators</strong> matter — swapping libc malloc for jemalloc or tcmalloc is a one-line change that often improves multithreaded allocation throughput and fragmentation. And <strong>cgroup memory limits</strong> impose an OOM boundary long before the host's: in a container, that limit is the resource whose USE checklist you actually need.</p>
+
+<div class="chapnav"><a href="#ch6">← Previous: Chapter 6, CPUs</a><a href="#ch8">Next: Chapter 8, File Systems →</a></div>
+</article>
+
+<!-- ============ CHAPTER 8 ============ -->
+<article class="chapter" id="ch8">
+<div class="chap-head">
+  <div class="chap-num">Chapter 8 · Part III</div>
+  <h2 class="chap-title">File Systems</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Applications experience the <strong>file system</strong>, not the disk. Measuring disks and reporting on applications is the mistake this chapter exists to prevent.</li>
+    <li>The metric that matters is <strong>file system latency</strong>, and specifically what percentage of an application transaction it accounts for — that number bounds your win.</li>
+    <li>Caches do the heavy lifting: page cache, dentry cache, inode cache. A good hit ratio makes the disks irrelevant; a bad one makes them everything.</li>
+    <li>File system operations and disk operations don't correspond one-to-one — prefetch, write-back, merging and caching all break the mapping.</li>
+    <li><strong>Random vs sequential</strong>, and <strong>I/O size</strong>, are the two workload properties that explain most behaviour.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You ask the librarian for a book. Sometimes it's on the desk already (instant), sometimes it's in the back room (slow). Complaining about how fast the back room is won't help if the real problem is that nobody is keeping the desk stocked.</p>
+</div>
+
+<h3 id="ch8-whylatency">Why file system latency, not disk I/O</h3>
+<p>The disk statistics everyone reaches for sit <em>below</em> the file system, and the file system changes the workload on its way through: it serves hits from the page cache (no disk I/O at all), it prefetches pages nobody asked for yet, it defers writes and later issues them in bulk from a flusher thread, and the block layer merges adjacent requests. So <code>iostat</code> can show heavy disk activity caused by read-ahead for a workload that is not blocked, and it can show an idle disk while the application is stuck on a lock inside the file system.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f10t f10d">
+<title id="f10t">Where an application transaction's time actually goes</title><desc id="f10d">A horizontal timeline for one application transaction of two hundred milliseconds. Segments show on-CPU time, then a long blocked segment attributed to file system reads, then more on-CPU time. Inside the blocked segment, a second bar breaks the time into page cache hits and one disk read, showing that only part of the file system time reaches the disk.</desc>
+<text class="th" x="20" y="18" dominant-baseline="central">Application transaction — 200 ms</text>
+<g class="cool"><rect x="20" y="34" width="60" height="34" rx="4"/></g>
+<text class="ts" x="50" y="51" text-anchor="middle" dominant-baseline="central">on-CPU</text>
+<g class="warm"><rect x="84" y="34" width="500" height="34" rx="4"/></g>
+<text class="t" x="334" y="51" text-anchor="middle" dominant-baseline="central">blocked on file system reads — 180 ms (90%)</text>
+<g class="cool"><rect x="588" y="34" width="52" height="34" rx="4"/></g>
+<text class="ts" x="614" y="51" text-anchor="middle" dominant-baseline="central">on-CPU</text>
+<line class="guide" x1="84" y1="74" x2="84" y2="104"/>
+<line class="guide" x1="584" y1="74" x2="584" y2="104"/>
+<text class="th" x="84" y="124" dominant-baseline="central">…and inside that 180 ms:</text>
+<g class="neutral"><rect x="84" y="140" width="150" height="34" rx="4"/></g>
+<text class="ts" x="159" y="157" text-anchor="middle" dominant-baseline="central">page cache hits</text>
+<g class="warm"><rect x="238" y="140" width="210" height="34" rx="4"/></g>
+<text class="ts" x="343" y="157" text-anchor="middle" dominant-baseline="central">one disk read (8 ms, queued)</text>
+<g class="neutral"><rect x="452" y="140" width="132" height="34" rx="4"/></g>
+<text class="ts" x="518" y="157" text-anchor="middle" dominant-baseline="central">lock wait in the FS</text>
+<line class="guide" x1="20" y1="200" x2="656" y2="200"/>
+<text class="ts" x="20" y="222">percent time in file system = 100 × (total blocking FS latency ÷ transaction time) = 90%</text>
+<text class="ts" x="20" y="244">So the ceiling on any storage fix here is 10×. If that figure had been 1%, the whole disk stack is a dead end</text>
+<text class="ts" x="20" y="266">— and the disk statistics would have looked identical either way.</text>
+</svg>
+<figcaption><b>Follows the book's application-and-file-system latency figure (Figure 8.12) and its worked 200&nbsp;ms / 180&nbsp;ms example, redrawn with the inside of the blocked segment opened up.</b> The lower bar is the part <code>iostat</code> cannot show you: of the time the application spent in the file system, only a slice reached the device. That is the gap between "the disks are busy" and "the disks are the problem".</figcaption>
+</figure>
+<p>The calculation to actually run: <code>percent time in file system = 100 × total blocking file system latency ÷ application transaction time</code>. 180&nbsp;ms out of 200 means a perfect storage fix buys at most 10×. Two milliseconds out of 200 means the entire disk I/O stack contributes 1% and you should stop reading this chapter.</p>
+
+<h3 id="ch8-caches">The caches</h3>
+<div class="tw"><table>
+  <tr><th>Cache</th><th>Holds</th><th>Check with</th></tr>
+  <tr class="hl"><td>Page cache</td><td>File contents, in pages. The big one — it is why your "free" memory is low and why that's fine</td><td><code>free -m</code> buff/cache; <code>cachestat</code></td></tr>
+  <tr><td>Dentry cache</td><td>Directory entry to inode mappings, so path lookups don't re-walk the tree</td><td><code>slabtop</code> (<code>dentry</code>); <code>dcstat</code></td></tr>
+  <tr><td>Inode cache</td><td>Inode structures — needed by anything that stats a file</td><td><code>slabtop</code> (<code>inode_cache</code>)</td></tr>
+  <tr><td>Buffer cache</td><td>Block device blocks. Since Linux 2.4 it lives inside the page cache, but the name survives in <code>free(1)</code></td><td><code>free -m</code> buffers</td></tr>
+  <tr><td>Second-level / device cache</td><td>e.g. ZFS L2ARC on flash, between RAM and disk</td><td>Filesystem-specific tools</td></tr>
+</table></div>
+<p>Write behaviour divides into <strong>write-back</strong> (the default: the write returns once it's in the cache, and a flusher thread puts it on disk later — fast, and loses data on a crash) and <strong>write-through</strong> (returns only once durable). <code>fsync()</code> forces the issue, and an application calling it per operation converts a fast cached workload into a synchronous disk-bound one. That is one of the most common causes of "the file system got slow after a config change".</p>
+
+<h3 id="ch8-tools">Tools, by question</h3>
+<p class="tname">file system tools <em>what you want to know, and what prints it</em></p>
+<div class="tw"><table>
+  <tr><th>Question</th><th>Tool</th><th>Notes</th></tr>
+  <tr class="hl"><td>What's the distribution of FS read/write latency?</td><td><code>ext4dist</code>, <code>xfsdist</code>, <code>btrfsdist</code>, <code>zfsdist</code></td><td>Histograms per operation type; the direct answer to "is the file system slow"</td></tr>
+  <tr class="hl"><td>Which operations were slower than <em>n</em> ms?</td><td><code>ext4slower</code>, <code>xfsslower</code>, <code>fileslower</code></td><td>Per-event, with the file name and PID — this is the outlier hunter</td></tr>
+  <tr><td>What is the page cache hit ratio?</td><td><code>cachestat</code></td><td>Hits, misses and ratio per second</td></tr>
+  <tr><td>Which files are hot?</td><td><code>filetop</code>, <code>fatrace</code></td><td>Top-style, by read/write bytes per file</td></tr>
+  <tr><td>Who is opening what?</td><td><code>opensnoop</code></td><td>Also <code>-x</code> for failures only, which finds missing-file and EMFILE problems</td></tr>
+  <tr><td>How much syscall time is file I/O?</td><td><code>strace -c</code>, <code>syscount</code>, <code>perf trace</code></td><td>Prefer the BPF ones; <code>strace</code>'s overhead is severe</td></tr>
+  <tr><td>What's mounted, and how?</td><td><code>mount</code>, <code>df -h</code>, <code>tune2fs -l</code></td><td>Static performance tuning — check this before anything else</td></tr>
+</table></div>
+<pre><code># Distribution of ext4 operation latency, 10 seconds
+# ext4dist 10 1
+operation = read
+     usecs        : count    distribution
+         0 -> 1   : 0        |                                |
+         2 -> 3   : 12       |                                |
+         4 -> 7   : 123341   |****************************************|
+         8 -> 15  : 5831     |*                               |
+      1024 -> 2047: 47       |                                |
+      2048 -> 4095: 21       |                                |</code></pre>
+<p>That shape is the healthy one: a dense mode at 4–7&nbsp;µs (page cache hits) and a thin tail in the milliseconds (the reads that actually went to disk). If the tail thickens, the cache hit ratio has fallen and the disks become your problem — in that order, which is the right order to establish it in.</p>
+
+<h3 id="ch8-workload">Workload characterisation and tuning</h3>
+<p>The questions to answer about the load: what is the operation rate and throughput, what is the read/write ratio, what is the <strong>sync</strong> write ratio, what are the I/O sizes, is access random or sequential, and which files are involved. "Random vs sequential" matters less than it used to on flash but still shapes prefetch effectiveness and merging, and it is cheap to find out.</p>
+<p>Tuning levers, roughly in order of how often they help: fix the application's access pattern (do fewer, larger, more sequential operations); give the cache more memory; mount options (<code>noatime</code> is nearly free and removes a metadata write on every read); record size or block size matched to the workload; and finally the file system itself — ext4, XFS, ZFS and btrfs make genuinely different trade-offs, and the book is clear that this is a last resort rather than a first move. One tuning method it recommends keeping in mind is <strong>workload separation</strong>: give a random-access workload and a sequential one their own devices rather than interleaving them.</p>
+
+<div class="chapnav"><a href="#ch7">← Previous: Chapter 7, Memory</a><a href="#ch9">Next: Chapter 9, Disks →</a></div>
+</article>
+
+<!-- ============ CHAPTER 9 ============ -->
+<article class="chapter" id="ch9">
+<div class="chap-head">
+  <div class="chap-num">Chapter 9 · Part III</div>
+  <h2 class="chap-title">Disks</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Be exact about <em>which</em> latency you mean: block I/O wait time, block I/O service time, disk service time. Tools disagree, and the words look alike.</li>
+    <li><code>%util</code> is busyness, not capacity — and on a virtual device backed by many disks it means almost nothing. <code>await</code> is the metric that matters.</li>
+    <li>Disk latency is <strong>bimodal</strong> (cache hit vs miss), so the average sits in a gap where nothing actually happens.</li>
+    <li>Queueing means latency degrades well before 100% utilisation.</li>
+    <li>For tracing: <code>biolatency</code> for the distribution, <code>biosnoop</code> for the individual slow ones, <code>biostacks</code> for who initiated them.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>There's a queue at the counter and then the person serving you. "How long did it take?" could mean the queue, the serving, or both — and three different people will give you three different numbers for the same visit. Say which one you mean, every time.</p>
+</div>
+
+<h3 id="ch9-time">The time terminology, drawn out</h3>
+<figure>
+<svg class="d" viewBox="0 0 680 310" role="img" aria-labelledby="f11t f11d">
+<title id="f11t">Disk I/O time terminology</title><desc id="f11d">A horizontal timeline for one I/O, divided into a kernel queueing segment and a device segment, which itself divides into on-disk queueing and on-disk service. Brackets beneath label block I/O wait time, block I/O service time, block I/O request time, disk wait time, disk service time and disk request time, showing which spans each term covers. A second shorter bar shows a cache hit returning before the device segment begins.</desc>
+<g class="neutral"><rect x="60" y="26" width="200" height="36" rx="4"/></g>
+<text class="ts" x="160" y="44" text-anchor="middle" dominant-baseline="central">kernel queues (block layer, driver)</text>
+<g class="warm"><rect x="264" y="26" width="150" height="36" rx="4"/></g>
+<text class="ts" x="339" y="44" text-anchor="middle" dominant-baseline="central">on-disk queue</text>
+<g class="warm"><rect x="418" y="26" width="196" height="36" rx="4"/></g>
+<text class="ts" x="516" y="44" text-anchor="middle" dominant-baseline="central">on-disk service</text>
+<line class="guide" x1="260" y1="20" x2="260" y2="250" stroke-dasharray="3 3"/>
+<line class="guide" x1="414" y1="20" x2="414" y2="200" stroke-dasharray="3 3"/>
+<text class="ts" x="262" y="16">issued to device</text>
+<path class="arr" d="M60 82 L256 82" />
+<text class="ts" x="158" y="98" text-anchor="middle">block I/O wait time</text>
+<path class="arr" d="M264 82 L614 82" />
+<text class="ts" x="439" y="98" text-anchor="middle">block I/O service time  =  disk request time</text>
+<path class="arr" d="M60 120 L614 120" />
+<text class="ts" x="337" y="136" text-anchor="middle">block I/O request time — the whole thing, and the only one an application feels</text>
+<path class="arr" d="M264 160 L410 160" />
+<text class="ts" x="337" y="176" text-anchor="middle">disk wait time</text>
+<path class="arr" d="M418 160 L614 160" />
+<text class="ts" x="516" y="176" text-anchor="middle">disk service time</text>
+<g class="cool"><rect x="60" y="206" width="150" height="30" rx="4"/></g>
+<text class="ts" x="135" y="221" text-anchor="middle" dominant-baseline="central">cache hit: &lt; 100 µs</text>
+<text class="ts" x="222" y="221" dominant-baseline="central">— returns here, never reaching the platter</text>
+<line class="guide" x1="20" y1="262" x2="656" y2="262"/>
+<text class="ts" x="20" y="278">iostat's await ≈ block I/O request time; older iostat showed block I/O service time.</text>
+<text class="ts" x="20" y="294">A hardware engineer saying "disk latency" usually means disk wait time.</text>
+</svg>
+<figcaption><b>Follows the book's I/O time terminology figures (Figures 9.4 and 9.5), redrawn as one timeline.</b> The reason to draw this out is that "disk latency" is three different spans depending on who is saying it, and the book's own advice is to always name the start and end events instead. The cache-hit bar at the bottom is the source of the bimodality: a disk returns two kinds of latency and an average of them is a fiction.</figcaption>
+</figure>
+<p class="tname">disk I/O latencies <em>Table 9.1 — scaled against an imaginary 1-second cache hit</em></p>
+<div class="tw"><table>
+  <tr><th>Event</th><th>Latency</th><th>Scaled</th></tr>
+  <tr class="hl"><td>On-disk cache hit</td><td>&lt; 100 µs (10–20 µs for NVMe)</td><td>1 s</td></tr>
+  <tr class="hl"><td>Flash memory read</td><td>~100–1,000 µs (small to large I/O)</td><td>1–10 s</td></tr>
+  <tr><td>Rotational disk, sequential read</td><td>~1 ms</td><td>10 s</td></tr>
+  <tr><td>Rotational disk, random read (7,200 rpm)</td><td>~8 ms</td><td>1.3 minutes</td></tr>
+  <tr><td>Rotational disk, random read with queueing</td><td>&gt; 10 ms</td><td>1.7 minutes</td></tr>
+  <tr><td>Rotational disk, dozens queued</td><td>&gt; 100 ms</td><td>17 minutes</td></tr>
+  <tr><td>Worst-case virtual disk I/O (RAID-5, queued, random)</td><td>&gt; 1,000 ms</td><td>2.8 hours</td></tr>
+</table></div>
+<p>The book adds a useful calibration from experience: in enterprise storage, any disk I/O over 10&nbsp;ms was treated as unusually slow; in cloud web services, where network latency to the browser already dominates, 50&nbsp;ms might be the threshold. The number that counts as "slow" is a property of your system's requirements, not of the disk.</p>
+
+<h3 id="ch9-iostat">Reading iostat</h3>
+<pre><code>$ iostat -sxz 1
+avg-cpu:  %user  %nice %system %iowait  %steal  %idle
+          15.82   0.00   10.71   31.63    1.53   40.31
+
+Device       tps     kB/s  rqm/s  await  aqu-sz  areq-sz  %util
+nvme0n1  1642.00  9064.00 664.00   0.44    0.00     5.52 100.00</code></pre>
+<div class="tw"><table>
+  <tr><th>Column</th><th>Means</th><th>How to read it</th></tr>
+  <tr class="hl"><td><code>await</code></td><td>Average I/O response time, including OS queueing — ms</td><td><strong>The most important column.</strong> 0.44&nbsp;ms here is fine for a database. It rises from queueing, larger I/O, random access on rotational media, and device errors</td></tr>
+  <tr><td><code>tps</code></td><td>Transactions (IOPS) issued per second</td><td>Workload characterisation; also the better capacity metric for virtual devices</td></tr>
+  <tr><td><code>kB/s</code></td><td>Throughput</td><td>Compare against the device's or controller's known limit</td></tr>
+  <tr><td><code>aqu-sz</code></td><td>Average requests waiting in the driver queue plus active on the device</td><td>Saturation. Sustained above 1 means queueing</td></tr>
+  <tr><td><code>areq-sz</code></td><td>Average request size, KB</td><td>Explains a lot of <code>await</code>. 5.5&nbsp;KB here is small-random-ish</td></tr>
+  <tr><td><code>rqm/s</code></td><td>Requests merged per second before being issued</td><td>Non-zero means the kernel found adjacent requests — a sign of a sequential workload</td></tr>
+  <tr class="hl"><td><code>%util</code></td><td>Percent of time the device was processing I/O</td><td>Busyness only. 100% here with <code>await</code> of 0.44&nbsp;ms is a <em>healthy</em> device doing a lot of work. On a virtual device backed by many disks, treat it as noise</td></tr>
+</table></div>
+<p>Note the 31.63% <code>%iowait</code> in that output. It means CPUs were idle while threads were blocked on disk — which is a disk indicator, but a confusing one: a system with plenty of other work to run will show low <code>%iowait</code> while still being disk-bound, because the CPUs aren't idle.</p>
+
+<h3 id="ch9-tracing">Tracing: the distribution, then the outliers</h3>
+<pre><code># biolatency 10 1
+Tracing block device I/O... Hit Ctrl-C to end.
+     usecs           : count  distribution
+       128 -> 255    : 1065  |*****************                       |
+       256 -> 511    : 2462  |****************************************|
+       512 -> 1023   : 1949  |*******************************         |
+      1024 -> 2047   : 373   |******                                  |
+      2048 -> 4095   : 1815  |*****************************           |
+      4096 -> 8191   : 591   |*********                               |
+      8192 -> 16383  : 397   |******                                  |
+     16384 -> 32767  : 50    |                                        |</code></pre>
+<p>Two modes: one at 128–1023&nbsp;µs and another at 2048–4095&nbsp;µs. An average over this reports roughly 1.5&nbsp;ms, a latency essentially nothing experienced. Knowing it is bimodal turns the next question into something answerable — <em>what distinguishes the slow mode?</em> — which <code>biolatency -F</code> (split by I/O flags), <code>biosnoop</code> (per-event, with PID, file and latency) and <code>biostacks</code> (with the initialising kernel stack) can each answer.</p>
+<p>Then the escalation ladder: <code>iostat</code> for counters → <code>biolatency</code> for the distribution → <code>biosnoop</code> for individual slow events → <code>biostacks</code> for who caused them → <code>blktrace</code> for the full per-event detail of the block layer. Each step costs more than the last, which is why you take them in that order.</p>
+
+<h3 id="ch9-tuning">Tuning and scaling</h3>
+<p>The <strong>I/O scheduler</strong> choice matters on rotational media (<code>bfq</code> for desktop responsiveness, <code>mq-deadline</code> or <code>none</code> for fast flash where the scheduler is pure overhead). Beyond that: match I/O size to the device, keep the queue depth high enough to exploit device parallelism but not so high that latency balloons, and remember that <strong>RAID</strong> geometry has a performance shape — RAID-5's read-modify-write makes small random writes expensive in a way that is invisible in the device statistics and very visible in <code>await</code>.</p>
+
+<div class="chapnav"><a href="#ch8">← Previous: Chapter 8, File Systems</a><a href="#ch10">Next: Chapter 10, Network →</a></div>
+</article>
+
+<!-- ============ CHAPTER 10 ============ -->
+<article class="chapter" id="ch10">
+<div class="chap-head">
+  <div class="chap-num">Chapter 10 · Part III</div>
+  <h2 class="chap-title">Network</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Split latency into its parts: <strong>name resolution</strong>, <strong>ping (round-trip)</strong>, <strong>connection establishment</strong>, <strong>first byte</strong>, and <strong>transfer</strong>. They have different causes and different fixes.</li>
+    <li><strong>Retransmits</strong> are the headline saturation signal; compare <code>TcpRetransSegs</code> against <code>TcpOutSegs</code> for a ratio rather than a raw count.</li>
+    <li>There are queues everywhere: NIC ring buffers, the backlog queues at <code>accept()</code>, socket send and receive buffers. Each has its own drop counter.</li>
+    <li>Network problems and application problems look the same from the application: a thread blocked on a socket could be waiting for data or <em>idle waiting for the next request</em>.</li>
+    <li>Reach for <code>tcpdump</code> last — counters and tracing answer most questions far more cheaply.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Sending a letter has several delays: looking up the address, the postman's walk, the handshake at the door, and then how long it takes to hand over a thick parcel. If post is slow, knowing <em>which</em> of those is slow is most of the answer.</p>
+</div>
+
+<h3 id="ch10-latency">Dividing up the latency</h3>
+<div class="tw"><table>
+  <tr><th>Component</th><th>What it measures</th><th>Check with</th></tr>
+  <tr><td>Name resolution</td><td>DNS lookup before any packet goes anywhere. Frequently the hidden cause</td><td><code>getaddrinfo</code> tracing; <code>gethostlatency</code></td></tr>
+  <tr class="hl"><td>Ping / round-trip</td><td>Base network path latency, mostly geography and physics</td><td><code>ping</code>; <code>sar -n DEV</code> for throughput alongside</td></tr>
+  <tr class="hl"><td>Connection latency</td><td>SYN to SYN-ACK — the TCP handshake. Includes SYN retransmits, which add whole seconds</td><td><code>tcpconnlat</code>; <code>ss -ti</code></td></tr>
+  <tr><td>First-byte latency</td><td>From connection established to the first byte of response — this is usually the <em>application's</em> time, not the network's</td><td>Application metrics; <code>tcprtt</code></td></tr>
+  <tr><td>Transfer time</td><td>Bytes ÷ effective throughput, shaped by the congestion window and loss</td><td><code>ss -ti</code> for cwnd; <code>iperf</code> for a limit</td></tr>
+</table></div>
+<p class="tname">ping latencies <em>Table 10.1 — scaled against an imaginary 1-second localhost ping</em></p>
+<div class="tw"><table>
+  <tr><th>From → to</th><th>Via</th><th>Latency</th><th>Scaled</th></tr>
+  <tr class="hl"><td>Localhost → localhost</td><td>Kernel</td><td>0.05 ms</td><td>1 s</td></tr>
+  <tr><td>Host → host, same subnet</td><td>10 GbE</td><td>0.2 ms</td><td>4 s</td></tr>
+  <tr><td>Host → host, same subnet</td><td>1 GbE</td><td>0.6 ms</td><td>12 s</td></tr>
+  <tr><td>Host → host, same subnet</td><td>Wi-Fi</td><td>3 ms</td><td>1 minute</td></tr>
+  <tr class="hl"><td>San Francisco → New York</td><td>Internet</td><td>40 ms</td><td>13 minutes</td></tr>
+  <tr><td>San Francisco → UK</td><td>Internet</td><td>81 ms</td><td>27 minutes</td></tr>
+  <tr><td>San Francisco → Australia</td><td>Internet</td><td>183 ms</td><td>1 hour</td></tr>
+</table></div>
+<p>Wi-Fi being five times a 1&nbsp;GbE hop, and a cross-country hop being sixty times that again, is why "move the service closer" and "do fewer round trips" beat almost any amount of per-request tuning.</p>
+
+<h3 id="ch10-queues">The queues, and where packets are dropped</h3>
+<figure>
+<svg class="d" viewBox="0 0 680 350" role="img" aria-labelledby="f12t f12d">
+<title id="f12t">TCP queues on the receive and send paths</title><desc id="f12d">Two paths. On the receive side, packets arrive at the NIC ring buffer, pass through the backlog queues for incomplete and established connections, then the socket receive buffer, before the application reads them. On the send side, the application writes into the socket send buffer, which feeds the queueing discipline and then the NIC transmit ring. Each queue is annotated with the counter that reports its drops.</desc>
+<defs><marker id="ah12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="20" y="16" dominant-baseline="central">Receive path</text>
+<g class="warm"><rect x="20" y="30" width="130" height="40" rx="6"/></g>
+<text class="ts" x="85" y="44" text-anchor="middle" dominant-baseline="central">NIC RX ring</text>
+<text class="ts" x="85" y="60" text-anchor="middle" dominant-baseline="central">buffer</text>
+<g class="neutral"><rect x="176" y="30" width="130" height="40" rx="6"/></g>
+<text class="ts" x="241" y="44" text-anchor="middle" dominant-baseline="central">SYN backlog</text>
+<text class="ts" x="241" y="60" text-anchor="middle" dominant-baseline="central">(half-open)</text>
+<g class="neutral"><rect x="332" y="30" width="130" height="40" rx="6"/></g>
+<text class="ts" x="397" y="44" text-anchor="middle" dominant-baseline="central">listen backlog</text>
+<text class="ts" x="397" y="60" text-anchor="middle" dominant-baseline="central">(established)</text>
+<g class="neutral"><rect x="488" y="30" width="130" height="40" rx="6"/></g>
+<text class="ts" x="553" y="44" text-anchor="middle" dominant-baseline="central">socket receive</text>
+<text class="ts" x="553" y="60" text-anchor="middle" dominant-baseline="central">buffer</text>
+<line class="arr" x1="150" y1="50" x2="170" y2="50" marker-end="url(#ah12)"/>
+<line class="arr" x1="306" y1="50" x2="326" y2="50" marker-end="url(#ah12)"/>
+<line class="arr" x1="462" y1="50" x2="482" y2="50" marker-end="url(#ah12)"/>
+<text class="ts" x="85" y="90" text-anchor="middle">sar -n EDEV</text>
+<text class="ts" x="85" y="106" text-anchor="middle">rxdrop/s</text>
+<text class="ts" x="241" y="90" text-anchor="middle">nstat</text>
+<text class="ts" x="241" y="106" text-anchor="middle">TcpExtListenDrops</text>
+<text class="ts" x="397" y="90" text-anchor="middle">ss -lmt</text>
+<text class="ts" x="397" y="106" text-anchor="middle">Recv-Q vs Send-Q</text>
+<text class="ts" x="553" y="90" text-anchor="middle">ss -tm</text>
+<text class="ts" x="553" y="106" text-anchor="middle">rcv_space</text>
+<g class="cool"><rect x="488" y="128" width="130" height="36" rx="6"/></g>
+<text class="ts" x="553" y="146" text-anchor="middle" dominant-baseline="central">Application read()</text>
+<line class="arr" x1="600" y1="70" x2="600" y2="122" marker-end="url(#ah12)"/>
+<line class="guide" x1="20" y1="184" x2="656" y2="184"/>
+<text class="th" x="20" y="206" dominant-baseline="central">Send path</text>
+<g class="cool"><rect x="20" y="220" width="130" height="40" rx="6"/></g>
+<text class="ts" x="85" y="240" text-anchor="middle" dominant-baseline="central">Application write()</text>
+<g class="neutral"><rect x="176" y="220" width="130" height="40" rx="6"/></g>
+<text class="ts" x="241" y="234" text-anchor="middle" dominant-baseline="central">socket send</text>
+<text class="ts" x="241" y="250" text-anchor="middle" dominant-baseline="central">buffer</text>
+<g class="neutral"><rect x="332" y="220" width="130" height="40" rx="6"/></g>
+<text class="ts" x="397" y="234" text-anchor="middle" dominant-baseline="central">queueing discipline</text>
+<text class="ts" x="397" y="250" text-anchor="middle" dominant-baseline="central">(qdisc) · BQL</text>
+<g class="warm"><rect x="488" y="220" width="130" height="40" rx="6"/></g>
+<text class="ts" x="553" y="240" text-anchor="middle" dominant-baseline="central">NIC TX ring</text>
+<line class="arr" x1="150" y1="240" x2="170" y2="240" marker-end="url(#ah12)"/>
+<line class="arr" x1="306" y1="240" x2="326" y2="240" marker-end="url(#ah12)"/>
+<line class="arr" x1="462" y1="240" x2="482" y2="240" marker-end="url(#ah12)"/>
+<text class="ts" x="241" y="280" text-anchor="middle">tcp_wmem</text>
+<text class="ts" x="397" y="280" text-anchor="middle">tc -s qdisc</text>
+<text class="ts" x="553" y="280" text-anchor="middle">sar -n EDEV txdrop/s</text>
+<text class="ts" x="20" y="320">Every box is a place packets can be dropped, and each has its own counter — so "the network</text>
+<text class="ts" x="20" y="338">is dropping packets" is never a complete finding. Find which queue.</text>
+</svg>
+<figcaption><b>Follows the book's TCP backlog-queue and send/receive-buffer figures (Figures 10.9 and 10.10), redrawn as one receive-and-send map with the drop counters attached.</b> The two backlog queues on the receive side are the ones that bite in production: a full listen backlog makes the kernel drop the SYN, the client waits for a timer-based retransmit, and the user sees a one-to-three-second pause on connect with nothing at all wrong on either machine's CPU or disk.</figcaption>
+</figure>
+
+<h3 id="ch10-counters">The counters</h3>
+<pre><code># nstat -s        # -s so the counters are NOT reset
+#kernel
+TcpActiveOpens     362997     0.0
+TcpPassiveOpens    9663983    0.0
+TcpInSegs          462181482  0.0
+TcpOutSegs         938958577  0.0
+TcpRetransSegs     129212     0.0
+TcpOutRsts         52362      0.0</code></pre>
+<p>Retransmits as a ratio: 129,212 / 938,958,577 ≈ 0.014%, which is unremarkable. A raw retransmit count tells you nothing without the segment count beside it. Note the useful trick built into the tool: without <code>-s</code>, <code>nstat</code> <em>resets</em> the counters, so you can run it, reproduce a problem, and run it again to see exactly which counters moved during that window. (<code>-rs</code> restores the since-boot values if you reset them by mistake.)</p>
+<div class="tw"><table>
+  <tr><th>Question</th><th>Tool</th></tr>
+  <tr class="hl"><td>Interface throughput and packet rates</td><td><code>sar -n DEV 1</code>; <code>ip -s link</code></td></tr>
+  <tr class="hl"><td>Drops and errors per interface</td><td><code>sar -n EDEV 1</code></td></tr>
+  <tr><td>TCP connection rates and retransmits</td><td><code>sar -n TCP,ETCP 1</code>; <code>nstat</code></td></tr>
+  <tr><td>Per-connection state, RTT, cwnd, buffers</td><td><code>ss -tiepm</code></td></tr>
+  <tr class="hl"><td>Which connections existed and for how long</td><td><code>tcplife</code> — connection lifespan with bytes, far cheaper than packet capture</td></tr>
+  <tr><td>Connection latency per attempt</td><td><code>tcpconnlat</code>, <code>tcpaccept</code>, <code>tcpconnect</code></td></tr>
+  <tr><td>Which retransmits, and to whom</td><td><code>tcpretrans</code></td></tr>
+  <tr><td>Last resort: the actual packets</td><td><code>tcpdump -w</code>, then Wireshark offline</td></tr>
+</table></div>
+
+<h3 id="ch10-tcp">TCP behaviours that become scalability limits</h3>
+<p><strong>Ephemeral port exhaustion with TIME_WAIT.</strong> When a server connects frequently to the same destination IP and port, the only thing distinguishing connections is the client's source port — a 16-bit value, further narrowed by the configured range. With a TIME_WAIT interval of up to 60 seconds, more than 65,536 connections in that window means a new SYN can collide with a socket still in TIME_WAIT and be rejected. The kernel tries hard to reuse and recycle, and usually succeeds; the structural fixes are connection pooling, more source IP addresses, or <code>SO_LINGER</code> with a low time.</p>
+<p>Others worth knowing: <strong>socket buffer sizing</strong> (<code>tcp_rmem</code>/<code>tcp_wmem</code>) caps throughput on high-bandwidth-delay-product paths — the window has to be large enough to keep the pipe full; <strong>congestion control</strong> choice (cubic versus BBR) materially changes behaviour on lossy or buffer-bloated paths; and the <strong>backlog</strong> settings (<code>somaxconn</code>, <code>tcp_max_syn_backlog</code>, and the application's own <code>listen()</code> argument) determine whether a connection burst is absorbed or dropped. For the last of these, it is worth saying plainly: the application's <code>listen()</code> backlog argument is capped by <code>somaxconn</code>, so raising one without the other does nothing.</p>
+
+<div class="chapnav"><a href="#ch9">← Previous: Chapter 9, Disks</a><a href="#ch11">Next: Chapter 11, Cloud Computing →</a></div>
+</article>
+
+<div class="part">Part IV · Virtual machines &amp; measurement</div>
+
+<!-- ============ CHAPTER 11 ============ -->
+<article class="chapter" id="ch11">
+<div class="chap-head">
+  <div class="chap-num">Chapter 11 · Part IV</div>
+  <h2 class="chap-title">Cloud Computing</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>In the cloud, the resource that limits you is usually a <strong>resource control</strong>, not hardware. Run USE against the controls.</li>
+    <li>Hardware virtualisation costs you <strong>guest exits</strong>; the overhead is the time spent outside the guest handling them. Modern designs (Nitro) push I/O to hardware and nearly eliminate it.</li>
+    <li>OS virtualisation (containers) has almost no runtime overhead but terrible observability from the inside — tools happily report the <em>host's</em> statistics.</li>
+    <li><strong>Noisy neighbours</strong> are real and mostly invisible from the guest; <code>%steal</code> is the one honest signal, and it doesn't cover cache contention.</li>
+    <li>CPU throttling in containers is a specific, diagnosable condition with its own counters.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You rent one desk in a shared office. Sometimes you're slow because your own work is hard, sometimes because the person next to you is playing the drums, and sometimes because the landlord only lets you use the desk for 40 minutes an hour. From your desk, all three feel identical.</p>
+</div>
+
+<h3 id="ch11-types">The three kinds of tenancy</h3>
+<div class="tw"><table>
+  <tr><th></th><th>Hardware virtualisation (VMs)</th><th>OS virtualisation (containers)</th><th>Lightweight (Firecracker, gVisor)</th></tr>
+  <tr><td>Isolation</td><td>Strong — separate kernel</td><td>Weakest — shared kernel, namespaces and cgroups</td><td>Strong — minimal VMM, separate kernel</td></tr>
+  <tr><td>Runtime overhead</td><td>Guest exits for privileged operations and I/O; near-zero with Nitro-style hardware offload</td><td>Essentially none — it's just processes</td><td>Low</td></tr>
+  <tr class="hl"><td>Boot time</td><td>~40 s</td><td>&lt; 1 s</td><td>~100 ms</td></tr>
+  <tr class="hl"><td>Observability from inside</td><td>Honest about your own kernel; blind to the host and neighbours</td><td>Actively misleading — host statistics leak through</td><td>Between the two</td></tr>
+  <tr><td>Resource controls</td><td>Instance type</td><td>cgroups: shares, quota, cpusets, memory limits</td><td>VMM configuration</td></tr>
+</table></div>
+<p>The overhead story for VMs is worth understanding in one line: a guest cannot execute privileged instructions, so it <strong>exits</strong> to the hypervisor. Exits that the host kernel can handle are cheaper than exits that must return to a userspace process (QEMU). The industry's answer has been to stop exiting at all for I/O — SR-IOV and dedicated hardware paths — which is what makes Nitro guests approach bare-metal performance.</p>
+
+<h3 id="ch11-container-obs">Container observability is a trap</h3>
+<p>You would expect tools run inside a container to show that container. Mostly they don't, because they read <code>/proc</code> and <code>/sys</code>, which are not namespaced for most statistics.</p>
+<pre><code>container# iostat -sxz 1
+avg-cpu:  %user  %nice %system %iowait  %steal  %idle
+           0.52   0.00    0.09    0.00    0.00   99.38
+
+Device       tps     kB/s  rqm/s  await  aqu-sz  areq-sz  %util
+nvme0n1   453.00  2367.00  44.00   0.59    0.00     5.23   84.00
+
+# This container is idle. Every one of those disk numbers belongs to
+# the HOST — other tenants' I/O, reported to you as if it were yours.</code></pre>
+<p>The practical rule: from inside a container, trust the <strong>cgroup</strong> files and little else. <code>/sys/fs/cgroup/.../cpu.stat</code>, <code>memory.stat</code>, <code>io.stat</code> and <code>/proc/PID/*</code> for your own processes are yours; <code>iostat</code>, <code>vmstat</code>, <code>mpstat</code> and <code>top</code> are the host's. And some problems simply cannot be analysed from the container at all — the Chapter 16 case study explicitly notes that having host access rather than only container access was what made it tractable.</p>
+
+<h3 id="ch11-throttling">Is this container being throttled?</h3>
+<pre><code># Read directly from the cgroup — this is yours, and it is the truth
+container# cat /sys/fs/cgroup/cpu,cpuacct/cpu.stat
+nr_periods 507
+nr_throttled 74
+throttled_time 3816445175      # nanoseconds — 3.8 seconds
+
+# Non-voluntary context switches: preemption, i.e. CPU contention
+container# grep nonvoluntary /proc/self/status
+nonvoluntary_ctxt_switches:    2341</code></pre>
+<figure>
+<svg class="d" viewBox="0 0 680 350" role="img" aria-labelledby="f13t f13d">
+<title id="f13t">Determining whether and how a container's CPUs are throttled</title><desc id="f13d">A decision flowchart. It first asks whether throttled time is increasing, which indicates bandwidth throttling. If not, it asks whether non-voluntary context switches are increasing; if they are, it asks whether the host has idle CPU and whether cpusets are fully busy, distinguishing cpuset throttling from shares throttling from ordinary host CPU contention.</desc>
+<defs><marker id="ah13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="20" y="16" width="260" height="40" rx="7"/></g>
+<text class="t" x="150" y="36" text-anchor="middle" dominant-baseline="central">throttled_time increasing?</text>
+<g class="warm"><rect x="396" y="16" width="260" height="40" rx="7"/></g>
+<text class="th" x="526" y="36" text-anchor="middle" dominant-baseline="central">Bandwidth throttled (quota)</text>
+<line class="arr" x1="280" y1="36" x2="390" y2="36" marker-end="url(#ah13)"/>
+<text class="ts" x="330" y="28" text-anchor="middle">yes</text>
+<g class="neutral"><rect x="20" y="86" width="260" height="40" rx="7"/></g>
+<text class="t" x="150" y="106" text-anchor="middle" dominant-baseline="central">nonvoluntary switches rising?</text>
+<line class="arr" x1="150" y1="56" x2="150" y2="80" marker-end="url(#ah13)"/>
+<text class="ts" x="162" y="74">no</text>
+<g class="cool"><rect x="396" y="86" width="260" height="40" rx="7"/></g>
+<text class="th" x="526" y="106" text-anchor="middle" dominant-baseline="central">Not throttled — look elsewhere</text>
+<line class="arr" x1="280" y1="106" x2="390" y2="106" marker-end="url(#ah13)"/>
+<text class="ts" x="330" y="98" text-anchor="middle">no</text>
+<g class="neutral"><rect x="20" y="156" width="260" height="40" rx="7"/></g>
+<text class="t" x="150" y="176" text-anchor="middle" dominant-baseline="central">host has idle CPU?</text>
+<line class="arr" x1="150" y1="126" x2="150" y2="150" marker-end="url(#ah13)"/>
+<text class="ts" x="162" y="144">yes</text>
+<g class="warm"><rect x="396" y="156" width="260" height="40" rx="7"/></g>
+<text class="th" x="526" y="176" text-anchor="middle" dominant-baseline="central">Host CPU contention</text>
+<line class="arr" x1="280" y1="176" x2="390" y2="176" marker-end="url(#ah13)"/>
+<text class="ts" x="330" y="168" text-anchor="middle">no</text>
+<g class="neutral"><rect x="20" y="226" width="260" height="40" rx="7"/></g>
+<text class="t" x="150" y="246" text-anchor="middle" dominant-baseline="central">cpuset CPUs 100% busy?</text>
+<line class="arr" x1="150" y1="196" x2="150" y2="220" marker-end="url(#ah13)"/>
+<text class="ts" x="162" y="214">yes</text>
+<g class="warm"><rect x="396" y="226" width="260" height="40" rx="7"/></g>
+<text class="th" x="526" y="246" text-anchor="middle" dominant-baseline="central">cpuset throttled</text>
+<line class="arr" x1="280" y1="246" x2="390" y2="246" marker-end="url(#ah13)"/>
+<text class="ts" x="330" y="238" text-anchor="middle">yes</text>
+<g class="warm"><rect x="396" y="282" width="260" height="40" rx="7"/></g>
+<text class="th" x="526" y="302" text-anchor="middle" dominant-baseline="central">Shares throttled</text>
+<path class="arr" d="M150 266 L150 302 L390 302" marker-end="url(#ah13)"/>
+<text class="ts" x="162" y="288">no</text>
+</svg>
+<figcaption><b>Follows the book's container CPU throttling analysis flowchart (Figure 11.13), redrawn.</b> Bandwidth throttling has a counter and is easy. Shares throttling has <em>no</em> statistic at all, which is why it needs a flowchart: you infer it by eliminating the alternatives, using non-voluntary context switches, host idle CPU, cpuset busyness and whether any other tenant is even active. This is the shape of cloud performance work generally — inference from indirect evidence, because the direct measurement isn't exposed.</figcaption>
+</figure>
+
+<h3 id="ch11-guest">What to do when you only have the guest</h3>
+<p>Check <code>%steal</code> first (<code>mpstat</code>, <code>iostat</code>): non-zero means the hypervisor gave your vCPU's time to someone else. Then check whether PMCs are available — some providers expose them, and IPC plus LLC hit ratio will tell you whether you are losing to cache contention from a neighbour, which <code>%steal</code> will never show. Then look at your own cgroup counters for throttling. If all three are clean and the thing is still slow, the problem is probably yours after all.</p>
+
+<div class="chapnav"><a href="#ch10">← Previous: Chapter 10, Network</a><a href="#ch12">Next: Chapter 12, Benchmarking →</a></div>
+</article>
+
+<!-- ============ CHAPTER 12 ============ -->
+<article class="chapter" id="ch12">
+<div class="chap-head">
+  <div class="chap-num">Chapter 12 · Part IV</div>
+  <h2 class="chap-title">Benchmarking</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The book's claim, stated flatly: <strong>benchmarking is error-prone, and most published results are wrong</strong> — not fraudulent, just not measuring what the label says.</li>
+    <li><strong>Passive benchmarking</strong> (run it, record the number) is an anti-methodology. <strong>Active benchmarking</strong> — analysing the system <em>while</em> the benchmark runs — is the fix.</li>
+    <li>Always <strong>sanity-check</strong> the result against physics before believing it.</li>
+    <li><strong>Ramping load</strong> reveals the knee; a single load point tells you almost nothing.</li>
+    <li>Micro-benchmarks measure a component, not your application. Know which you asked for.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Someone says their car does 300&nbsp;km/h. You should probably check whether they were going downhill, whether the speedometer is broken, and whether "the car" was actually a car. That checking is the whole job.</p>
+</div>
+
+<h3 id="ch12-active">Passive vs active</h3>
+<p>Passive benchmarking: pick a tool, run it with various options, make a slide deck, hand it to management. The results may be invalid because of bugs in the benchmark, because the benchmark is single-threaded and your system isn't, because something unrelated was the limiter (a congested network), because a performance feature wasn't enabled, because of perturbations you didn't see — or because it benchmarked something else entirely.</p>
+<p>Active benchmarking: while it runs, use observability tools to confirm what is actually being exercised and what the real limiter is. The book's worked example is the one to remember.</p>
+<pre><code># bonnie++   -- "program to test hard drive performance"
+Version 1.97    ------Sequential Output------ --Sequential Input- --Random-
+                -Per Chr- --Block-- -Rewrite- -Per Chr- --Block-- --Seeks--
+Machine   Size K/sec %CP K/sec %CP  K/sec %CP K/sec %CP   K/sec %CP /sec %CP
+ip-10-1-2   4G  739  99 549247 46 308024  37  1845  99 1156838 38 +++++ +++
+
+# Sanity check: 739 K/sec on the "Per Chr" sequential output test.
+# If that were really per-character disk I/O, the disk would be doing
+# 739,000 IOPS. Running iostat(1) during the test shows nothing of the
+# kind — the test is measuring the libc putc() path, not the drive.</code></pre>
+<p>The lesson generalises past this one tool: the result was not <em>wrong</em>, it was <em>mislabelled</em>, and nothing but running an observability tool during the run would have revealed it. If you take one habit from this chapter, take this: never report a benchmark number you did not watch being produced.</p>
+
+<h3 id="ch12-sins">The ways benchmarks mislead</h3>
+<div class="tw"><table>
+  <tr><th>Problem</th><th>What it looks like</th></tr>
+  <tr class="hl"><td>Casual benchmarking</td><td>Run it once, believe the number. The root of everything below</td></tr>
+  <tr><td>Blind faith in the tool</td><td>Assuming the benchmark tests what its name says. See bonnie++ above</td></tr>
+  <tr><td>Numbers without analysis</td><td>A result with no explanation of what limited it. If you can't say what the bottleneck was, you don't have a result</td></tr>
+  <tr><td>Ignoring errors</td><td>The workload failed half its operations and the throughput number looked great</td></tr>
+  <tr><td>Ignoring variance</td><td>One run. No confidence interval. Perturbations unaccounted for</td></tr>
+  <tr class="hl"><td>Ignoring perturbations</td><td>A cron job, another tenant, a background scrub — all land inside your measurement window</td></tr>
+  <tr><td>Changing multiple things</td><td>Three config changes, one measurement. No information about any of them</td></tr>
+  <tr><td>Misleading benchmarks</td><td>Benchmarking a cached working set and calling it disk performance</td></tr>
+  <tr><td>Friendly fire</td><td>Benchmarking your own system badly and acting on it. The book notes this does more damage than vendor benchmarketing</td></tr>
+</table></div>
+
+<h3 id="ch12-method">How to do it</h3>
+<ol>
+  <li><strong>Be clear what you're testing</strong> — a component (micro-benchmark) or the real application workload (macro). Micro-benchmarks are easy and reproducible and don't predict production; application benchmarks predict production and are hard to run cleanly.</li>
+  <li><strong>Ramp the load</strong> rather than testing a single point. Plot throughput and latency against offered load, and look for the knee — that is the capacity figure, and it sits well below the point where throughput plateaus.</li>
+  <li><strong>Sanity-check against limits</strong> you know: the device's rated IOPS, the link's bandwidth, the speed of light. If the result exceeds one, you measured a cache.</li>
+  <li><strong>Run it long enough</strong> to pass the warm-up: JIT compilation, cache fill, page cache population, SSD steady state. Short runs measure the warm-up.</li>
+  <li><strong>Apply USE and workload characterisation during the run.</strong> They are the same methodologies as every other chapter; the benchmark is just the load generator.</li>
+  <li><strong>Report variance</strong>, not a single figure, and state what the limiter was.</li>
+</ol>
+<p>The chapter closes with a list of questions to ask about anyone else's benchmark — what was the configuration, was the working set cached, what limited it, how many runs, what was the variance — and the honest observation that most published results cannot answer them.</p>
+
+<div class="chapnav"><a href="#ch11">← Previous: Chapter 11, Cloud Computing</a><a href="#ch13">Next: Chapter 13, perf →</a></div>
+</article>
+
+<div class="part">Part V · The tracers</div>
+
+<!-- ============ CHAPTER 13 ============ -->
+<article class="chapter" id="ch13">
+<div class="chap-head">
+  <div class="chap-num">Chapter 13 · Part V</div>
+  <h2 class="chap-title">perf</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><code>perf</code> is the kitchen sink: a profiler, a tracer, a PMC reader and a dozen analysis subcommands, all behind one command.</li>
+    <li>The workhorse cycle is <strong><code>record</code> then <code>report</code></strong>: capture samples to <code>perf.data</code>, then summarise.</li>
+    <li><code>perf stat</code> counts events and is how you get <strong>IPC</strong> and cache ratios — the only view inside a cycle.</li>
+    <li>Four event sources: hardware (PMCs), software (kernel counters), tracepoints, and dynamic probes you define yourself.</li>
+    <li>Its weakness is that it dumps events to a file for user-space processing — which is exactly what BPF fixed.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Imagine a camera that takes a photo of what the computer is doing a hundred times a second, then sorts the photos into piles by subject. The biggest pile is where the time went.</p>
+</div>
+
+<h3 id="ch13-subcommands">The subcommands worth knowing</h3>
+<div class="tw"><table>
+  <tr><th>Subcommand</th><th>Does</th></tr>
+  <tr class="hl"><td><code>record</code></td><td>Instrument events and write them to <code>perf.data</code></td></tr>
+  <tr class="hl"><td><code>report</code></td><td>Summarise <code>perf.data</code> as a sorted profile (interactive, or <code>--stdio</code>)</td></tr>
+  <tr class="hl"><td><code>stat</code></td><td>Count events and print a summary — PMCs, so IPC and cache behaviour</td></tr>
+  <tr><td><code>script</code></td><td>Dump the raw per-event records; the input to flame graph folding</td></tr>
+  <tr><td><code>top</code></td><td>Live profiling with a refreshing display</td></tr>
+  <tr><td><code>trace</code></td><td>A live tracer; system calls by default, a lower-overhead <code>strace</code></td></tr>
+  <tr><td><code>sched</code></td><td>Scheduler analysis — run-queue latency per event, with <code>latency</code> and <code>timehist</code></td></tr>
+  <tr><td><code>probe</code></td><td>Define dynamic tracepoints on kernel or user functions</td></tr>
+  <tr><td><code>c2c</code></td><td>Cache-line analysis — finds false sharing</td></tr>
+  <tr><td><code>list</code></td><td>List every event type available on this machine. Run it once per new machine</td></tr>
+  <tr><td><code>diff</code></td><td>Differential profile between two <code>perf.data</code> files — before and after a change</td></tr>
+</table></div>
+
+<h3 id="ch13-cycle">The record-and-report cycle</h3>
+<pre><code># Sample every CPU at 99 Hz for 30 seconds
+# perf record -F 99 -a -- sleep 30
+[ perf record: Woken up 193 times to write data ]
+[ perf record: Captured and wrote 48.916 MB perf.data (11880 samples) ]
+
+# perf report --stdio
+# Overhead  Command   Shared Object       Symbol
+   21.10%   swapper   [kernel.vmlinux]    [k] native_safe_halt
+    6.39%   mysqld    [kernel.vmlinux]    [k] _raw_spin_unlock_irqrestore
+    4.66%   mysqld    mysqld              [.] _Z8ut_delaym
+    2.64%   mysqld    [kernel.vmlinux]    [k] finish_task_switch</code></pre>
+<p>Reading this one: 21% in <code>native_safe_halt</code> under <code>swapper</code> is the idle thread — the system is only about 79% busy, and that fifth of the profile is noise you should mentally discard. <code>ut_delaym</code> is InnoDB's spin-wait, which is CPU burned waiting for a lock rather than doing work. So before looking at anything else, this profile is already saying "lock contention, not computation".</p>
+<p>Flags that matter: <code>-F 99</code> (sample frequency — avoid round numbers), <code>-a</code> (all CPUs), <code>-g</code> (capture call stacks), <code>--call-graph dwarf</code> (when the binary has no frame pointers), <code>-p PID</code> (one process). And the usual terminating trick, <code>-- sleep N</code>, which gives you a fixed duration without a separate timeout.</p>
+
+<h3 id="ch13-events">Event sources</h3>
+<div class="grid2">
+  <div class="card"><h5>Hardware events (PMCs)</h5><p><code>cycles</code>, <code>instructions</code>, <code>cache-misses</code>, <code>branch-misses</code>, plus a long tail of processor-specific ones. Limited in number — the CPU has a handful of counter registers, so asking for too many forces multiplexing and approximation. Often unavailable in cloud guests.</p></div>
+  <div class="card"><h5>Software events</h5><p><code>cpu-clock</code>, <code>context-switches</code>, <code>page-faults</code>, <code>cpu-migrations</code>. Kernel counters, always available, and the fallback when PMCs aren't there. <code>perf record -e page-faults -a -g</code> is the memory-growth profile from Chapter 7.</p></div>
+  <div class="card"><h5>Tracepoints</h5><p>The static kernel instrumentation: <code>block:block_rq_issue</code>, <code>sched:sched_switch</code>, <code>syscalls:sys_enter_*</code>. Named arguments, reasonably stable, and discoverable with <code>perf list</code>.</p></div>
+  <div class="card"><h5>Dynamic probes</h5><p><code>perf probe</code> places a kprobe or uprobe on a function you name, with arguments you specify. Reaches anywhere; breaks on kernel upgrade. The precursor to what bpftrace does more conveniently.</p></div>
+</div>
+
+<div class="callout"><p><strong>Where perf stops being the right tool.</strong> <code>perf record</code> writes every sample to a file and does the aggregation afterwards in user space. For sampling at 99&nbsp;Hz that is fine. For tracing something that happens a million times a second, the file write <em>becomes</em> the workload. That constraint is the reason Chapter 15 exists.</p></div>
+
+<div class="chapnav"><a href="#ch12">← Previous: Chapter 12, Benchmarking</a><a href="#ch14">Next: Chapter 14, Ftrace →</a></div>
+</article>
+
+<!-- ============ CHAPTER 14 ============ -->
+<article class="chapter" id="ch14">
+<div class="chap-head">
+  <div class="chap-num">Chapter 14 · Part V</div>
+  <h2 class="chap-title">Ftrace</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Ftrace is the kernel's built-in tracer, driven entirely through files in <strong>tracefs</strong> — no tools to install, which is why it's the one that works on the broken machine.</li>
+    <li>The <strong>function profiler</strong> counts and times every kernel function matching a filter, cheaply. It's the right first step into unfamiliar kernel code.</li>
+    <li><strong><code>function_graph</code></strong> shows the kernel call tree with per-function timings — a flame-graph-like view of one code path.</li>
+    <li><strong>Hist triggers</strong> build in-kernel histograms, the capability that overlaps most with BPF.</li>
+    <li><code>perf-tools</code> and <code>trace-cmd</code> wrap the file interface so you don't have to drive it by hand.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>The kernel comes with a tape recorder already built in. You turn it on by writing into special files, and read the tape out of another file. Nothing to install, which matters when the machine is on fire.</p>
+</div>
+
+<h3 id="ch14-tracefs">Driving it by hand</h3>
+<pre><code># cd /sys/kernel/debug/tracing
+
+# What can this kernel do?
+# cat available_tracers
+hwlat blk mmiotrace function_graph wakeup_dl wakeup_rt wakeup function nop
+
+# Profile every kernel function starting with "tcp", for ~10 seconds
+# echo 'tcp*' &gt; set_ftrace_filter
+# echo 1 &gt; function_profile_enabled
+# sleep 10
+# echo 0 &gt; function_profile_enabled
+# echo &gt; set_ftrace_filter
+
+# head trace_stat/function0
+  Function              Hit      Time          Avg       s^2
+  --------              ---      ----          ---       ---
+  tcp_sendmsg           955912   2788479 us    2.917 us  3734541 us
+  tcp_sendmsg_locked    955912   2248025 us    2.351 us  2600545 us
+  tcp_push              955912   852421.5 us   0.891 us  1057342 us
+  tcp_write_xmit        926777   674611.1 us   0.727 us  1386620 us</code></pre>
+<p>Note the <code>s^2</code> column — variance — which is unusual and useful: <code>tcp_sendmsg</code> averages 2.9&nbsp;µs but with enormous variance, so there is a tail worth chasing. And note the shell gotcha the book flags explicitly: <code>echo 0 &gt; file</code> and <code>echo 0&gt; file</code> are not the same thing; the second is a redirection of file descriptor 0 and does something else entirely. Same for <code>1&gt;</code>.</p>
+<p>The profiler works by compiling a call to <code>__fentry__</code> into the start of every kernel function. When not in use, those are patched to <code>nop</code> instructions, which is why having instrumentation points everywhere costs nothing until you switch them on.</p>
+
+<h3 id="ch14-capabilities">What's in the box</h3>
+<div class="tw"><table>
+  <tr><th>Facility</th><th>Use it for</th></tr>
+  <tr class="hl"><td>Function profiler</td><td>Counts and total/average/variance timing per kernel function. Cheap. Start here when exploring</td></tr>
+  <tr><td>Function tracer</td><td>Per-event trace of function entries, filtered</td></tr>
+  <tr class="hl"><td><code>function_graph</code></td><td>The nested call tree with durations — shows you <em>why</em> a function was slow by showing what it called</td></tr>
+  <tr><td>Tracepoints</td><td>Same static instrumentation perf uses, via <code>events/</code></td></tr>
+  <tr><td>kprobes / uprobes</td><td>Dynamic probes via <code>kprobe_events</code> / <code>uprobe_events</code></td></tr>
+  <tr class="hl"><td>Hist triggers</td><td>In-kernel histograms and aggregations — the low-overhead summarising path</td></tr>
+  <tr><td><code>hwlat</code></td><td>Hardware latency detector: finds external perturbations (SMIs, hypervisor interference) that steal CPU time invisibly</td></tr>
+  <tr><td><code>wakeup</code>, <code>irqsoff</code>, <code>preemptoff</code></td><td>Latency tracers for real-time work — maximum scheduling latency, maximum interrupts-disabled duration</td></tr>
+  <tr><td><code>blk</code></td><td>The block I/O tracer that <code>blktrace</code> drives</td></tr>
+</table></div>
+<p>The front ends: <strong><code>trace-cmd</code></strong> (a general CLI with a <code>record</code>/<code>report</code> model and KernelShark for a GUI), <strong><code>perf ftrace</code></strong>, and <strong><code>perf-tools</code></strong> — a set of shell scripts (<code>funcgraph</code>, <code>funccount</code>, <code>funcslower</code>, <code>iosnoop</code>, <code>tcpretrans</code>) that wrap common patterns. Their advantage over the BPF equivalents is that they are shell scripts on top of a facility present in every kernel since 2.6, so they run where nothing else will.</p>
+
+<div class="chapnav"><a href="#ch13">← Previous: Chapter 13, perf</a><a href="#ch15">Next: Chapter 15, BPF →</a></div>
+</article>
+
+<!-- ============ CHAPTER 15 ============ -->
+<article class="chapter" id="ch15">
+<div class="chap-head">
+  <div class="chap-num">Chapter 15 · Part V</div>
+  <h2 class="chap-title">BPF</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>BPF runs a small verified program <em>inside the kernel</em> on each event, so aggregation happens there and only summaries cross to user space. That is what makes per-event tracing affordable.</li>
+    <li>Two front ends: <strong>BCC</strong> ships ready-made tools; <strong>bpftrace</strong> is a one-liner language for questions nobody wrote a tool for.</li>
+    <li>The tools are named by subsystem and you can guess most of them: <code>biolatency</code>, <code>ext4slower</code>, <code>runqlat</code>, <code>tcplife</code>, <code>opensnoop</code>.</li>
+    <li>The bpftrace program model is <strong>probe / filter / action</strong>, with maps (<code>@name</code>) for aggregation and built-ins like <code>hist()</code> and <code>count()</code>.</li>
+    <li>Use it last in the sequence, not first — it answers narrow questions, and you need the narrow question first.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Instead of writing down every single thing that happens and counting it all up later, you give the kernel a tiny tally sheet and ask it to keep score itself. You just read the score at the end.</p>
+</div>
+
+<h3 id="ch15-bcc">BCC: the tools somebody already wrote</h3>
+<p class="tname">BCC tools by subsystem <em>a working subset — the names tell you the layer</em></p>
+<div class="tw"><table>
+  <tr><th>Area</th><th>Tools</th></tr>
+  <tr class="hl"><td>CPU / scheduler</td><td><code>runqlat</code> (run-queue latency histogram), <code>runqlen</code>, <code>cpudist</code>, <code>profile</code>, <code>offcputime</code>, <code>offwaketime</code></td></tr>
+  <tr><td>Memory</td><td><code>memleak</code>, <code>oomkill</code>, <code>shmsnoop</code>, <code>drsnoop</code></td></tr>
+  <tr class="hl"><td>File systems</td><td><code>ext4dist</code>/<code>xfsdist</code>/<code>zfsdist</code>, <code>ext4slower</code>/<code>xfsslower</code>, <code>filetop</code>, <code>cachestat</code>, <code>opensnoop</code>, <code>dcstat</code></td></tr>
+  <tr class="hl"><td>Disks</td><td><code>biolatency</code>, <code>biosnoop</code>, <code>biotop</code>, <code>biostacks</code>, <code>bioerr</code></td></tr>
+  <tr><td>Network</td><td><code>tcplife</code>, <code>tcpconnect</code>, <code>tcpaccept</code>, <code>tcpretrans</code>, <code>tcpconnlat</code>, <code>tcprtt</code>, <code>gethostlatency</code></td></tr>
+  <tr><td>Syscalls &amp; applications</td><td><code>syscount</code>, <code>execsnoop</code>, <code>killsnoop</code>, <code>funccount</code>, <code>funclatency</code>, <code>argdist</code>, <code>trace</code></td></tr>
+</table></div>
+<p>The naming convention does a lot of work. A <code>-dist</code> suffix gives a latency histogram; a <code>-slower</code> suffix traces operations above a threshold with per-event details; a <code>-snoop</code> suffix traces every event of a type; a <code>-top</code> suffix is a refreshing summary. Given a subsystem and a question shape, you can usually guess the tool name and be right.</p>
+
+<h3 id="ch15-bpftrace">bpftrace: the questions nobody wrote a tool for</h3>
+<p>The program model is three parts: a <strong>probe</strong> (which events), an optional <strong>filter</strong> in slashes (which of them), and an <strong>action</strong> in braces (what to do).</p>
+<pre><code># Count syscalls by process
+# bpftrace -e 't:raw_syscalls:sys_enter { @[pid, comm] = count(); }'
+
+# Distribution of bytes requested by recvfrom(), as a power-of-2 histogram
+# bpftrace -e 't:syscalls:sys_enter_recvfrom { @bytes = hist(args-&gt;size); }'
+@bytes:
+[4, 8)        5  |@@@                                      |
+[8, 16)       0  |                                         |
+[16, 32)     88  |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[1K, 2K)     23  |@@@@@@@@@@                               |
+
+# Sample user stacks at 49 Hz for one process only
+# bpftrace -e 'profile:hz:49 /comm == "mysqld"/ { @[ustack] = count(); }'
+
+# Block I/O sizes, from the block layer tracepoint
+# bpftrace -e 't:block:block_rq_issue { @ = hist(args-&gt;bytes); }'</code></pre>
+<p>What makes this cheap is the <code>@</code> map: <code>count()</code> and <code>hist()</code> accumulate in a kernel-side BPF map, and the whole map is read once when the program exits. Compare with <code>perf record</code>, which would have written every one of those events to disk. The practical difference is the difference between tracing a million events a second and not.</p>
+<p>Useful built-ins beyond those: <code>nsecs</code> (timestamp, for measuring durations across a pair of probes), <code>kstack</code>/<code>ustack</code>, <code>comm</code>, <code>pid</code>, <code>args-&gt;field</code> for tracepoint arguments, <code>printf()</code>, and <code>lhist()</code> for linear histograms. The standard latency pattern — timestamp in a map keyed on thread ID at the entry probe, subtract at the return probe — covers a surprising share of real questions.</p>
+
+<div class="callout"><p><strong>Where this sits in the sequence.</strong> BPF tooling is the most powerful thing in the book and the last thing you should reach for. It answers narrow, specific questions extremely well, and you only have a narrow specific question after counters and profiling have told you which subsystem and which code path to ask about. Starting here means instrumenting the wrong thing with great precision.</p></div>
+
+<div class="chapnav"><a href="#ch14">← Previous: Chapter 14, Ftrace</a><a href="#ch16">Next: Chapter 16, Case Study →</a></div>
+</article>
+
+<!-- ============ CHAPTER 16 ============ -->
+<article class="chapter" id="ch16">
+<div class="chap-head">
+  <div class="chap-num">Chapter 16 · Part V</div>
+  <h2 class="chap-title">Case Study: An Unexplained Win</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A Netflix microservice ran 3–4× faster on containers than on VMs. The job was to explain it — a performance <em>win</em> as a bug report.</li>
+    <li>Method: the 60-second checklist, then USE, then drill-down. Exactly the book's own prescription, in order.</li>
+    <li>The answer was three things at once: an idle container host, a smaller LLC with a worse hit ratio, and far higher CPU load.</li>
+    <li>IPC was 2.6× lower on the VM; LLC hit ratio was 30% versus 90%.</li>
+    <li>Conclusion: the win was mostly an artefact of the test and would largely vanish once neighbours moved in.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Your homework went much faster at the library than at home, so you wanted to move to the library. It turned out the library just happened to be empty that day. Once other people came back, it was the same as home.</p>
+</div>
+
+<h3 id="ch16-setup">The setup</h3>
+<p>A Java microservice computing recommendations, split into two components. One was being tested on Netflix's container platform while the other stayed on EC2 VMs, and the containerised component's request latency fell from three or four seconds to one. Too good to be true, and worth explaining before the team made a permanent decision on it.</p>
+<p>The analysis was made easy by one structural advantage worth copying: traffic was split by a load balancer between the VM and the container, so the <em>same</em> command could be run on both at the same moment, under the same traffic mix, and the output compared directly. That is as close to a controlled experiment as production gets. The other advantage was access to the container <em>host</em>, not just the container — which, per Chapter 11, is often the difference between measurable and merely inferable.</p>
+
+<h3 id="ch16-trail">Following the trail</h3>
+<pre><code>serverA# uptime     # the VM
+ 22:07:23 up 15 days,  5:01,  1 user,  load average: 85.09, 89.25, 91.26
+
+serverB# uptime     # the container host
+ 22:06:24 up 91 days, 23:52,  1 user,  load average: 17.94, 16.92, 16.62
+
+serverA# mpstat 10  # the VM, 48 CPUs
+%usr  %nice  %sys  %iowait  %irq  %soft  %steal  %guest  %gnice  %idle
+89.72  0.00  7.84     0.00  0.00   0.04    0.00    0.00    0.00    2.40</code></pre>
+<p>Steady load on both (the 1-, 5- and 15-minute averages agree), so this is not a transient. But a load average of 85 on a 48-CPU VM against 17.9 on the container host is a very different amount of work per CPU. Checking the trend first is a habit the book stresses: in a cloud environment, load can be migrated away from an unhealthy instance, and more than once a "problem" instance turns out to be idle by the time you log in.</p>
+<p>From there the drill-down went through PMCs and tracing, and each step narrowed the list.</p>
+<div class="tw"><table>
+  <tr><th>Measurement</th><th>VM</th><th>Container</th><th>What it told them</th></tr>
+  <tr><td>Load average (1 min)</td><td>85.09 on 48 CPUs</td><td>17.94</td><td>The VM is CPU-saturated; queueing, so run-queue latency</td></tr>
+  <tr class="hl"><td>IPC</td><td>low</td><td>2.6× higher</td><td>The VM's CPUs are stalling, not computing — 2.6× of the gap right there</td></tr>
+  <tr class="hl"><td>LLC hit ratio</td><td>30%</td><td>90%</td><td>The cause of the stalls</td></tr>
+  <tr><td>LLC size</td><td>33 MB</td><td>45 MB</td><td>Partly hardware: different instance, smaller cache</td></tr>
+  <tr><td>Context switches</td><td>~2 million/s</td><td>far fewer</td><td>Threads evicted constantly — caches never warm up</td></tr>
+  <tr class="hl"><td>On-CPU duration</td><td>often &lt; 10 µs</td><td>2–4 ms</td><td>The mechanism: 10 µs on-CPU is not enough time to fill a cache</td></tr>
+  <tr><td>Neighbours on the host</td><td>busy, &gt;50% utilised, hyperthread contention</td><td>none — host otherwise idle</td><td>The finding that reframes everything</td></tr>
+</table></div>
+
+<h3 id="ch16-conclusion">The conclusion, and why it's the interesting part</h3>
+<p>Three contributing causes, none of them sufficient alone:</p>
+<ol>
+  <li><strong>No container neighbours.</strong> The container host was running nothing but this one container, so it had the whole LLC to itself and no CPU contention. That is a property of the <em>test</em>, not of the platform, and would disappear in production.</li>
+  <li><strong>LLC size and workload difference.</strong> The 30% versus 90% hit ratio had three probable causes stacked up: a smaller LLC on the VM (33 vs 45&nbsp;MB), a more complex workload on the VM (the full application rather than one component, so more instruction text and data), and the context-switch rate preventing any cache warm-up.</li>
+  <li><strong>CPU load difference.</strong> A CPU-based load average of 85 on 48 CPUs drove the saturation, the ~2 million context switches per second, and the run-queue latency — implying roughly 4× slower on its own.</li>
+</ol>
+<p>Note what the honest answer looks like: not a single root cause but several contributing factors, and a recommendation that <em>contradicts</em> what the team was hoping to hear. "The microservice may find that the 3–4× win vanishes when other tenants move in" is a much more useful sentence than a confirmed win would have been.</p>
+<div class="callout"><p><strong>What to take from this chapter.</strong> Three things. The methodology order held — 60-second checklist, USE, drill-down, and each step narrowed the next. Every tool type contributed: counters, static configuration, PMCs, software events and tracing, and no single one of them would have produced the answer. And a performance <em>improvement</em> deserves the same scepticism as a regression; an unexplained win is an unexplained system.</p></div>
+
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../ddia/">Also read: Designing Data-Intensive Applications notes →</a></div>
+</article>
+
+<footer>
+These are personal study notes written in my own words. All the ideas come from <em>Systems Performance: Enterprise and the Cloud</em>, second edition, by Brendan Gregg (Addison-Wesley, December 2020). The diagrams are my own redrawings of the book's worked examples, not reproductions of its illustrations. If you find these useful, please read the book itself; it is far more precise, covers every tool in detail, and cites its sources throughout.
+</footer>
+</main>
+</div>
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc > ol > li > a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
