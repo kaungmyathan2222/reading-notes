@@ -167,6 +167,7 @@ nav.toc a.cur .num{color:inherit}
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:30px 0 10px}
 .book{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-decoration:none;color:var(--fg);transition:border-color .15s}
 .book:hover{border-color:var(--accent-line)}
+.book .cover{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:4px}
 .book .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
 .book h3{margin:0;font-size:24px}
 .book .by{font-size:14px;color:var(--faint)}
@@ -190,6 +191,7 @@ nav.toc a.cur .num{color:inherit}
 
   <div class="shelf">
     <a class="book" href="swe-at-google/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--neutral-bg)"/><line x1="40" y1="92" x2="276" y2="92" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M268 85L278 92L268 99" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="68" width="26" height="16" rx="3" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="108" y="56" width="26" height="28" rx="3" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="160" y="42" width="26" height="42" rx="3" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="26" width="26" height="58" rx="3" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Engineering practice</span>
       <h3>Software Engineering at Google</h3>
       <span class="by">Winters, Manshreck &amp; Wright · 2020</span>
@@ -199,6 +201,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes →</span>
     </a>
     <a class="book" href="ddia/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><rect x="92" y="18" width="136" height="24" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="56" width="200" height="24" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="92" y="94" width="136" height="12" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 44L160 52M154 48L160 54L166 48" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 82L160 90M154 86L160 92L166 86" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Distributed systems</span>
       <h3>Designing Data-Intensive Applications</h3>
       <span class="by">Martin Kleppmann · 2017</span>
@@ -208,6 +211,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes →</span>
     </a>
     <a class="book" href="database-internals/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><rect x="124" y="20" width="72" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="140" y1="42" x2="78" y2="76" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="160" y1="42" x2="160" y2="76" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="180" y1="42" x2="242" y2="76" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="50" y="76" width="56" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="132" y="76" width="56" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="214" y="76" width="56" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Distributed systems</span>
       <h3>Database Internals</h3>
       <span class="by">Alex Petrov · 2019</span>
@@ -217,6 +221,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="understanding-distributed-systems/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><line x1="70" y1="38" x2="160" y2="22" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="160" y1="22" x2="250" y2="44" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="70" y1="38" x2="108" y2="92" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="108" y1="92" x2="214" y2="90" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="214" y1="90" x2="250" y2="44" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="160" y1="22" x2="108" y2="92" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="160" y1="22" x2="214" y2="90" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="38" r="10" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/><circle cx="160" cy="22" r="10" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/><circle cx="250" cy="44" r="10" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/><circle cx="108" cy="92" r="10" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/><circle cx="214" cy="90" r="10" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/></svg>
       <span class="tag">Distributed systems</span>
       <h3>Understanding Distributed Systems</h3>
       <span class="by">Roberto Vitillo · 2021</span>
@@ -226,6 +231,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="building-microservices/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><rect x="52" y="26" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="26" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="204" y="26" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="74" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="74" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="204" y="74" width="52" height="34" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Microservices</span>
       <h3>Building Microservices</h3>
       <span class="by">Sam Newman · 2021 (2nd ed.)</span>
@@ -235,6 +241,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="monolith-to-microservices/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><rect x="28" y="26" width="76" height="68" rx="6" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M122 60L158 60M150 53L160 60L150 67" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="180" y="28" width="48" height="28" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="240" y="28" width="48" height="28" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="180" y="66" width="48" height="28" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="240" y="66" width="48" height="28" rx="5" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Microservices</span>
       <h3>Monolith to Microservices</h3>
       <span class="by">Sam Newman · 2019</span>
@@ -244,6 +251,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="microservices-patterns/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><circle cx="110" cy="28" r="11" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="166" y="17" width="24" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="246" cy="28" r="11" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="98" y="49" width="24" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="178" cy="60" r="11" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="234" y="49" width="24" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="110" cy="92" r="11" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="166" y="81" width="24" height="22" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="246" cy="92" r="11" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Microservices</span>
       <h3>Microservices Patterns</h3>
       <span class="by">Chris Richardson · 2018</span>
@@ -253,6 +261,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="fundamentals-of-software-architecture/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--neutral-bg)"/><rect x="56" y="22" width="208" height="16" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="46" width="168" height="16" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="70" width="128" height="16" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="94" width="88" height="16" rx="4" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="tag">Architecture</span>
       <h3>Fundamentals of Software Architecture</h3>
       <span class="by">Richards &amp; Ford · 2020</span>
@@ -262,6 +271,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="systems-performance/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--warm-bg)"/><rect x="40" y="96" width="240" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="40" y="74" width="104" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="152" y="74" width="128" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="56" y="52" width="72" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="168" y="52" width="56" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="232" y="52" width="44" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="64" y="30" width="40" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/><rect x="176" y="30" width="32" height="16" rx="3" fill="none" stroke="var(--warm-line)" stroke-width="2.5" stroke-linejoin="round"/></svg>
       <span class="tag">Performance</span>
       <h3>Systems Performance</h3>
       <span class="by">Brendan Gregg · 2020 (2nd ed.)</span>
@@ -271,6 +281,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="streaming-systems/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--accent-bg)"/><line x1="40" y1="96" x2="280" y2="96" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 88L52 104M124 88L124 104" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/><path d="M172 88L172 104M268 88L268 104" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/><path d="M52 24L52 18L124 18L124 24" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 24L172 18L268 18L268 24" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="66" cy="72" r="6" fill="var(--accent-line)" stroke="none"/><circle cx="104" cy="50" r="6" fill="var(--accent-line)" stroke="none"/><circle cx="142" cy="66" r="6" fill="var(--accent-line)" stroke="none"/><circle cx="196" cy="42" r="6" fill="var(--accent-line)" stroke="none"/><circle cx="232" cy="62" r="6" fill="var(--accent-line)" stroke="none"/><circle cx="268" cy="50" r="6" fill="var(--accent-line)" stroke="none"/></svg>
       <span class="tag">Data engineering</span>
       <h3>Streaming Systems</h3>
       <span class="by">Akidau, Chernyak &amp; Lax · 2018</span>
@@ -280,6 +291,7 @@ nav.toc a.cur .num{color:inherit}
       <span class="go">Read notes &#8594;</span>
     </a>
     <a class="book" href="staff-engineer/">
+      <svg class="cover" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="320" height="120" rx="10" fill="var(--neutral-bg)"/><path d="M44 100L108 100L108 76L172 76L172 52L236 52L236 28L276 28" fill="none" stroke="var(--accent-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="276" cy="28" r="9" fill="var(--card)" stroke="var(--accent-line)" stroke-width="2.5"/></svg>
       <span class="tag">Career &amp; leadership</span>
       <h3>Staff Engineer</h3>
       <span class="by">Will Larson · 2021</span>
