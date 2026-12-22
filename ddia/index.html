@@ -150,6 +150,18 @@ nav.toc a.cur .num{color:inherit}
 table.matrix td.y{color:var(--accent);font-weight:600}
 table.matrix td.n{color:var(--warm-line);font-weight:600}
 table.matrix td.m{color:var(--muted)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0 22px;overflow-x:auto;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;font-size:14px}
+/* example data tables in the puzzles appendix */
+#puzzles .tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);margin:10px 0 20px}
+#puzzles .tw table{margin:0;font-size:14px;line-height:1.45}
+#puzzles .tw th{background:var(--neutral-bg);padding:8px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+#puzzles .tw td{padding:8px 11px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#puzzles .tw tr:last-child td{border-bottom:0}
+#puzzles .tw tr.hl td{background:var(--accent-bg);color:var(--accent-fg)}
+#puzzles .tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);margin:20px 0 0}
+#puzzles .tname em{font-family:var(--sans);font-style:normal;font-weight:400;color:var(--faint);margin-left:8px}
+#puzzles .grid2{align-items:start}
 </style>
 </head>
 <body>
@@ -187,6 +199,20 @@ table.matrix td.m{color:var(--muted)}
     <li><a href="#ch10"><span class="num">10</span>Batch Processing</a></li>
     <li><a href="#ch11"><span class="num">11</span>Stream Processing</a></li>
     <li><a href="#ch12"><span class="num">12</span>The Future of Data Systems</a></li>
+  </ol>
+  <h2>Appendix</h2>
+  <ol>
+    <li><a href="#puzzles"><span class="num">24</span>Worked puzzles</a>
+      <ol class="sub">
+        <li><a href="#pz-replication">Replication</a></li>
+        <li><a href="#pz-partitioning">Partitioning</a></li>
+        <li><a href="#pz-transactions">Transactions</a></li>
+        <li><a href="#pz-faults">Clocks and pauses</a></li>
+        <li><a href="#pz-consensus">Consensus</a></li>
+        <li><a href="#pz-streams">Streams</a></li>
+        <li><a href="#pz-caching">Caching</a></li>
+      </ol>
+    </li>
   </ol>
 </nav>
 
@@ -1037,6 +1063,397 @@ table.matrix td.m{color:var(--muted)}
 <h3>Doing the right thing</h3>
 <p>Data systems affect people. Predictive models can lock people out of jobs, loans or insurance with no explanation or appeal, and they amplify existing bias through feedback loops. Pervasive tracking turns into <strong>surveillance</strong>; one suggested thought experiment is to replace the word "data" with "surveillance" in a sentence and see how it sounds. Consent is rarely meaningful, and data is also a liability when it leaks. Engineers share responsibility for building systems that treat people with humanity and respect.</p>
 <div class="callout"><p><strong>Interview angle:</strong> for "design a system that keeps X, Y and Z in sync", the strongest answer is often one source of truth, CDC or an event log, and idempotent consumers with request IDs, rather than dual writes or distributed transactions.</p></div>
+</article>
+
+<div class="part">Appendix · Worked puzzles</div>
+<!-- ============ PUZZLES APPENDIX ============ -->
+<article class="chapter" id="puzzles">
+<div class="chap-head">
+  <div class="chap-num">Appendix · From a study session</div>
+  <h2 class="chap-title">Twenty-Four Puzzles, With Example Tables</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Almost every bug below is <strong>two requests racing</strong>, <strong>a copy running behind</strong>, or <strong>a message arriving twice</strong>.</li>
+    <li>Each puzzle gives the scenario, what breaks, and the fix real systems use.</li>
+    <li>Where it helps, there are <strong>example tables</strong> so the shape of the data is concrete. The sample rows are made up for illustration.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Three friends copy your homework, but one is slow. Two people reach for the last cookie at the same time. A letter arrives twice because the postman forgot he already delivered it. Every puzzle here is one of those three things wearing a different costume.</p>
+</div>
+
+<h3 id="pz-replication">Replication: a replica can run a step behind the leader</h3>
+<p class="note">Chapter 5. Writes go to the leader; replicas copy them a moment later, and that gap is replication lag. MySQL and Postgres copy the data for you, but deciding <em>where reads go</em> is on you: two connection pools, or a proxy such as ProxySQL or Pgpool.</p>
+
+<h4>1 · Read your own writes</h4>
+<p><strong>Puzzle.</strong> You post a comment, refresh, and it's gone.</p>
+<p><strong>What breaks.</strong> The write went to the leader, but the refresh read from a replica that hasn't caught up.</p>
+<p><strong>Fix.</strong> Note when each user last wrote (session or Redis). For a few seconds after that, send their reads to the leader. Returning the created object in the API response covers the first render only; a refresh, or another device, is a fresh read.</p>
+
+<h4>2 · Monotonic reads</h4>
+<p><strong>Puzzle.</strong> Refresh twice. The first read shows a new comment; the second doesn't.</p>
+<p><strong>What breaks.</strong> The second read hit a slower replica, so time seemed to run backwards.</p>
+<p><strong>Fix.</strong> Stick each user to one replica, for example by hashing their user ID.</p>
+
+<h4>3 · Consistent prefix reads</h4>
+<p><strong>Puzzle.</strong> A reader sees "Three o'clock" before "What time's the meeting?".</p>
+<p><strong>What breaks.</strong> The question and the answer sit on different partitions that replicate at different speeds, so an effect shows up before its cause.</p>
+<p><strong>Fix.</strong> Keep causally related writes on one partition, such as a whole chat thread by conversation ID. Version vectors also work but are heavier. A single-leader database with no partitions gives you this for free.</p>
+
+<h3 id="pz-partitioning">Partitioning: split the data so writes scale out</h3>
+<p class="note">Chapter 6. Each partition has its own leader and replicas, and one node can lead some partitions while following others. Partitions only help once they are spread across machines.</p>
+
+<h4>4 · Choosing the partition key</h4>
+<p><strong>Puzzle.</strong> Which key should a chat app partition messages by?</p>
+<p><strong>Fix.</strong> Conversation ID: a whole chat stays on one partition, in order, and there are enough conversations to spread the load.</p>
+<p><strong>Watch for.</strong> Hot spots, like one group chat with 10,000 members. Discord keys by channel ID plus a 10-day time bucket and sorts by Snowflake message IDs, which carry the time. Old buckets never move, and scrolling back reads the newest bucket, then the one before it.</p>
+
+<h4>5 · Rebalancing without moving everything</h4>
+<p><strong>Puzzle.</strong> Keys go to <code>hash(key) mod 3</code> nodes. You add a fourth node.</p>
+<p><strong>What breaks.</strong> <code>mod 4</code> gives a new answer for almost every key, so nearly all the data has to move.</p>
+<p><strong>Fix.</strong> Create far more partitions than nodes up front, say 1,000. A key always maps to the same partition, and a new node simply takes over some whole partitions.</p>
+
+<h4>6 · Request routing</h4>
+<p><strong>Puzzle.</strong> When nodes come and go, how does the app know where partition 42 lives?</p>
+<p><strong>Fix.</strong> The app never names a machine. Any node forwards the request, a routing tier does it, or a partition-aware client does. The map lives in ZooKeeper or etcd: nodes register on start and send heartbeats, and a node that goes quiet drops out. It works like DNS, and Kubernetes endpoints follow the same idea.</p>
+
+<h4>7 · Global secondary index</h4>
+<p><strong>Puzzle.</strong> Messages are partitioned by conversation. Now show every message user 42 has ever sent.</p>
+<p><strong>What breaks.</strong> Scatter-gather: ask every node, wait for the slowest, then merge.</p>
+<p><strong>Fix.</strong> A second table partitioned by user ID, holding each user's message IDs. Looking up user 42 is one read on one node. The cost is that every new message writes to two places, and the index is usually updated a moment later.</p>
+<div class="grid2">
+  <div>
+    <p class="tname">messages <em>partitioned by conversation</em></p>
+    <div class="tw"><table>
+      <tr><th>Node</th><th>Partition</th><th>Rows</th></tr>
+      <tr><td>1</td><td>chat A</td><td><code>m981 u42</code>, <code>m982 u7</code></td></tr>
+      <tr><td>2</td><td>chat B</td><td><code>m455 u9</code>, <code>m460 u42</code></td></tr>
+      <tr><td>3</td><td>chat C</td><td><code>m120 u42</code>, <code>m121 u3</code></td></tr>
+    </table></div>
+    <p class="note">User 42's messages are on all three nodes.</p>
+  </div>
+  <div>
+    <p class="tname">messages_by_user <em>partitioned by user ID</em></p>
+    <div class="tw"><table>
+      <tr><th>Index node</th><th>User</th><th>Message IDs</th></tr>
+      <tr><td>1</td><td><code>u42</code></td><td><code>m981 m460 m120</code></td></tr>
+      <tr><td>1</td><td><code>u3</code></td><td><code>m121</code></td></tr>
+      <tr><td>2</td><td><code>u7</code></td><td><code>m982</code></td></tr>
+      <tr><td>2</td><td><code>u9</code></td><td><code>m455</code></td></tr>
+    </table></div>
+    <p class="note">One node, one read.</p>
+  </div>
+</div>
+
+<h3 id="pz-transactions">Transactions: read-then-write races slip past a plain transaction</h3>
+<p class="note">Chapter 7. Most databases default to read committed, which lets all three of these through. Wrapping code in <code>BEGIN</code> and <code>COMMIT</code> is not enough on its own.</p>
+
+<h4>8 · Lost update</h4>
+<p><strong>Puzzle.</strong> A post has 10 likes. Two people like it at once; both read 10 and both write 11.</p>
+<p><strong>Fix.</strong> Let the database do it atomically (<code>SET likes = likes + 1</code>), lock the row with <code>SELECT … FOR UPDATE</code>, or use optimistic locking:</p>
+<ul>
+  <li><code>UPDATE … SET version = 6 WHERE version = 5</code>. Zero rows updated means someone beat you: reload and retry.</li>
+  <li>Retry 3 to 5 times with doubling, slightly random waits (about 50, 100, 200 ms), then return an error. Many retries mean the row is too hot.</li>
+  <li>Mongoose does this with the <code>__v</code> field; Postgres at <code>SERIALIZABLE</code> aborts one transaction for you.</li>
+</ul>
+
+<h4>9 · Write skew</h4>
+<p><strong>Puzzle.</strong> At least one doctor must be on call. Alice and Bob both are, both feel ill, and both check "is someone else on call?" at the same moment. Both see yes and both leave.</p>
+<p><strong>What breaks.</strong> Each changed only their own row, so no version check fires. Two good decisions, made on a picture that was already out of date.</p>
+<p><strong>Fix.</strong> Lock the rows you read (<code>FOR UPDATE</code> on all on-call doctors) or use <code>SERIALIZABLE</code>.</p>
+
+<h4>10 · Phantoms</h4>
+<p><strong>Puzzle.</strong> Two people check "any booking for room 1 at noon?", both see none, and both insert. Double booked.</p>
+<p><strong>What breaks.</strong> There's no row to lock yet: the missing row is the phantom.</p>
+<p><strong>Fix.</strong> A unique constraint on (room, time slot) is cleanest when the rule is "no duplicates"; or pre-create a row per slot and lock it; or <code>SERIALIZABLE</code>. For an "at least one" rule like the doctors, use a lock or <code>SERIALIZABLE</code>.</p>
+
+<h3 id="pz-faults">Clocks and pauses: design as if both will go wrong</h3>
+<p class="note">Chapter 8. Clocks drift, networks drop messages and processes freeze. Nothing errors; the system just quietly does the wrong thing.</p>
+
+<h4>11 · The zombie lock holder</h4>
+<p><strong>Puzzle.</strong> Server A holds a lock with a 30-second lease, then freezes for 40 seconds in garbage collection. The lease expires and B takes the lock. A wakes up, still believes it holds the lock, and writes too.</p>
+<p><strong>Fix.</strong> A fencing token: each grant of the lock comes with a number that only goes up (A gets 33, B gets 34). Storage remembers the highest number it has seen and rejects 33. It's like a hotel key card after the room has been given to the next guest.</p>
+<ul>
+  <li>etcd revisions and ZooKeeper give you these numbers; Redis Redlock does not.</li>
+  <li>Raft's term and Kafka's epoch are the same idea for leaders.</li>
+  <li>For "do this exactly once", an idempotency key such as the order ID is often enough.</li>
+</ul>
+
+<h4>12 · Last write wins, by the wrong clock</h4>
+<p><strong>Puzzle.</strong> Server A's clock is 2 seconds fast. A user sets their name to "Eric" through A at real 10:00:03, stamped 10:00:05. One second later they set "Kaung" through B, stamped 10:00:04.</p>
+<p><strong>What breaks.</strong> In a multi-leader or leaderless store like Cassandra, replicas keep the highest timestamp. "Eric" wins everywhere and the newer "Kaung" vanishes without an error.</p>
+<p><strong>Fix.</strong> Don't order writes by clocks. Give each record one home leader (hash the user ID) and add a version check. Use version vectors to detect true conflicts, Cassandra lightweight transactions (<code>IF version = 5</code>) where it matters, and quorum reads and writes to stop values flipping. Spanner's TrueTime waits out clock uncertainty with GPS and atomic clocks.</p>
+
+<h3 id="pz-consensus">Consensus: a majority decides, and a crash mid-commit blocks everyone</h3>
+<p class="note">Chapter 9.</p>
+
+<h4>13 · Split brain</h4>
+<p><strong>Puzzle.</strong> The network between a leader and its follower is cut. The follower takes over while the old leader keeps going. Two leaders accept writes.</p>
+<p><strong>Fix.</strong> Run an odd number of nodes, 3 or 5, and require a majority. A follower that stops hearing heartbeats asks for votes under a new, higher term, and each node votes once per term. Only the side with a majority can elect a leader. A cut-off old leader can't get a majority, so it stops taking writes and steps down when it sees the higher term.</p>
+
+<h4>14 · Two-phase commit versus a saga</h4>
+<p><strong>Puzzle.</strong> An order must take the money in one database and reserve stock in another. The coordinator asks both "can you commit?", both say yes, and the coordinator crashes before saying "go ahead".</p>
+<p><strong>What breaks.</strong> Both databases are in doubt. They promised to commit, so neither can back out alone, and they hold their locks until the coordinator returns.</p>
+<p><strong>Fix.</strong> A saga: commit each step on its own, and undo earlier steps with a compensating action if a later one fails. The trade-off is a moment where the money is taken but the stock isn't reserved yet.</p>
+<div class="grid2">
+  <div>
+    <h4>Two-phase commit</h4>
+    <ol>
+      <li>Coordinator asks both databases to prepare.</li>
+      <li>Payments DB and stock DB vote yes and lock rows.</li>
+      <li>Coordinator crashes before the go-ahead.</li>
+      <li>Both wait in doubt, rows blocked.</li>
+    </ol>
+  </div>
+  <div>
+    <h4>Saga</h4>
+    <ol>
+      <li>Charge 500 baht, committed right away.</li>
+      <li>Reserve stock fails: out of stock.</li>
+      <li>Refund 500 baht, the compensating action.</li>
+    </ol>
+  </div>
+</div>
+<pre><code>// Problem: two-phase commit
+function placeOrder(order) {
+  const payOk   = paymentsDB.prepare(order); // locks rows, promises it CAN commit
+  const stockOk = stockDB.prepare(order);
+  if (payOk &amp;&amp; stockOk) {
+    log("decision: COMMIT");
+    // &lt;-- coordinator crashes here
+    paymentsDB.commit(order); // never sent
+    stockDB.commit(order);    // never sent
+  } else {
+    paymentsDB.abort(order);
+    stockDB.abort(order);
+  }
+}
+// Each database after voting yes: keeps its locks and waits for the decision
+
+// Solution: saga
+function placeOrder(order) {
+  const saga = sagaLog.start(order.id);      // saved, so a crash can resume
+  payments.charge(order.id, order.amount);   // idempotent, key = order.id
+  saga.mark("CHARGED");
+  try {
+    stock.reserve(order.id, order.items);    // idempotent, key = order.id
+    saga.mark("DONE");
+  } catch (err) {
+    payments.refund(order.id);               // compensating action
+    saga.mark("COMPENSATED");
+  }
+}</code></pre>
+<h4>Example tables</h4>
+<div class="grid2">
+  <div>
+    <p class="tname">saga_log <em>one row per step</em></p>
+    <div class="tw"><table>
+      <tr><th>order_id</th><th>step</th><th>at</th></tr>
+      <tr class="hl"><td>1001</td><td>STARTED</td><td>10:00:00</td></tr>
+      <tr class="hl"><td>1001</td><td>CHARGED</td><td>10:00:01</td></tr>
+      <tr class="hl"><td>1001</td><td>COMPENSATED</td><td>10:00:02</td></tr>
+      <tr><td>1002</td><td>STARTED</td><td>10:05:00</td></tr>
+      <tr><td>1002</td><td>CHARGED</td><td>10:05:01</td></tr>
+      <tr><td>1002</td><td>DONE</td><td>10:05:02</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <p class="tname">payments <em>unique (order_id, type)</em></p>
+    <div class="tw"><table>
+      <tr><th>id</th><th>order_id</th><th>type</th><th>amount</th></tr>
+      <tr class="hl"><td>p1</td><td>1001</td><td>charge</td><td>500</td></tr>
+      <tr class="hl"><td>p2</td><td>1001</td><td>refund</td><td>−500</td></tr>
+      <tr><td>p3</td><td>1002</td><td>charge</td><td>300</td></tr>
+    </table></div>
+    <p class="tname">inventory <em>the stock service's own database</em></p>
+    <div class="tw"><table>
+      <tr><th>item</th><th>available</th><th>reserved</th></tr>
+      <tr class="hl"><td>Bag</td><td>0</td><td>0</td></tr>
+      <tr><td>Shoes</td><td>3</td><td>1</td></tr>
+    </table></div>
+  </div>
+</div>
+<p class="note">Highlighted: order 1001 failed on the out-of-stock bag and was refunded. Order 1002 went through.</p>
+
+<h3 id="pz-streams">Streams: deliver at least once, then make repeats harmless</h3>
+<p class="note">Chapter 11. Queues redeliver after a crash, so every consumer should be safe to run twice, usually with an idempotency key such as the order ID.</p>
+
+<h4>15 · Crash after charging</h4>
+<p><strong>Puzzle.</strong> A worker takes "charge order 123", charges the card, then crashes before telling the queue it's done.</p>
+<p><strong>What breaks.</strong> The queue hands the job out again and the customer is charged twice. That's at-least-once delivery.</p>
+<p><strong>Fix.</strong> Use the order ID as an idempotency key: check "already charged order 123?" and skip if so. Stripe accepts the key with the payment request.</p>
+
+<h4>16 · When to commit the offset</h4>
+<p><strong>Puzzle.</strong> A consumer commits its offset (its bookmark) first, then starts sending a welcome email and crashes.</p>
+<p><strong>What breaks.</strong> On restart it starts after the bookmark, so the email is never sent. That's at-most-once.</p>
+<p><strong>Fix.</strong> Do the work, then commit the offset. A crash now means the job runs again, so add the idempotency check.</p>
+
+<h4>17 · Search index out of sync</h4>
+<p><strong>Puzzle.</strong> The app writes each product to Postgres, then to Elasticsearch. Two admins set the price to 100 and 200 at once, and the Elasticsearch writes arrive in the opposite order.</p>
+<p><strong>What breaks.</strong> Postgres says 200, search says 100, for good.</p>
+<p><strong>Fix.</strong> Send a version with each Elasticsearch write so older ones are ignored. Better still, write only to Postgres and let change data capture (Debezium reading the WAL, through Kafka) update Elasticsearch in commit order.</p>
+
+<h4>18 · Saving and publishing: the outbox pattern</h4>
+<p><strong>Puzzle.</strong> The app saves an order, then publishes "order created" to Kafka for the receipt email. It crashes in between.</p>
+<p><strong>What breaks.</strong> The order exists but no receipt is sent. Swap the order of the steps and you can email a receipt for an order that was rolled back. Publishing inside the transaction doesn't help: Kafka can succeed and the commit still fail.</p>
+<p><strong>Fix.</strong> In one database transaction, insert the order and an outbox row with status "pending". A separate worker publishes pending rows to Kafka and marks them "sent": a polling loop (in Postgres, <code>FOR UPDATE SKIP LOCKED</code> so two workers never take the same row) or change data capture (Debezium reads the WAL; MongoDB has change streams). It may publish twice, so the email service skips duplicate order IDs.</p>
+<pre><code>// MongoDB change stream: publish each new outbox row to Kafka
+const { MongoClient } = require("mongodb");
+const { Kafka } = require("kafkajs");
+
+const mongo = new MongoClient(process.env.MONGO_URL);
+const producer = new Kafka({ brokers: ["localhost:9092"] }).producer();
+
+async function run() {
+  await mongo.connect();
+  await producer.connect();
+  const outbox = mongo.db("shop").collection("outbox");
+
+  const stream = outbox.watch([{ $match: { operationType: "insert" } }]);
+  stream.on("change", async (change) =&gt; {
+    const event = change.fullDocument;
+    await producer.send({
+      topic: "order-created",
+      messages: [{ key: event.orderId, value: JSON.stringify(event) }],
+    });
+    await outbox.updateOne({ _id: event._id }, { $set: { status: "sent" } });
+  });
+}
+
+run();
+// In production, save the stream's resume token so a restart doesn't miss inserts.</code></pre>
+
+<h4>19 · Order per account</h4>
+<p><strong>Puzzle.</strong> A user deposits 100 then withdraws 50. The events go to Kafka with no key.</p>
+<p><strong>What breaks.</strong> They land on different partitions, so the withdrawal can be read first and wrongly rejected. Kafka only keeps order inside one partition.</p>
+<p><strong>Fix.</strong> Use the account ID as the message key: same account, same partition, first in first out. The idempotent producer (on by default in newer Kafka) keeps order across retries. Adding partitions later remaps keys, so create enough up front.</p>
+<div class="tw"><table>
+  <tr><th>Partition</th><th>No key</th><th>Key = account ID</th></tr>
+  <tr><td>P0</td><td>1. Deposit 100</td><td>—</td></tr>
+  <tr><td>P1</td><td>—</td><td>1. Deposit 100 → 2. Withdraw 50</td></tr>
+  <tr><td>P2</td><td>2. Withdraw 50</td><td>—</td></tr>
+</table></div>
+
+<h4>20 · More consumers than partitions</h4>
+<p><strong>Puzzle.</strong> A topic has 3 partitions. You scale the consumer group to 4.</p>
+<p><strong>What breaks.</strong> Each partition goes to one consumer in a group, so the fourth sits idle.</p>
+<p><strong>Fix.</strong> Create more partitions than you have consumers, such as 12 or 30, so scaling up just shares them out. KEDA can scale consumers on Kubernetes by lag.</p>
+<div class="tw"><table>
+  <tr><th>Consumer</th><th>3 partitions, 4 consumers</th><th>6 partitions, 4 consumers</th></tr>
+  <tr><td>1</td><td>P0</td><td>P0, P1</td></tr>
+  <tr><td>2</td><td>P1</td><td>P2, P3</td></tr>
+  <tr><td>3</td><td>P2</td><td>P4</td></tr>
+  <tr class="hl"><td>4</td><td>idle</td><td>P5</td></tr>
+</table></div>
+
+<h4>21 · Backpressure</h4>
+<p><strong>Puzzle.</strong> A producer sends 10,000 events a second; the consumer handles 2,000.</p>
+<p><strong>What breaks.</strong> The backlog grows by 8,000 a second: 480,000 after a minute, about 28.8 million after an hour, until memory runs out.</p>
+<p><strong>Fix.</strong> Scale consumers on queue length (five at 2,000 a second keep up). Or apply backpressure: a bounded queue makes the producer wait, or an API answers 429 with <code>Retry-After</code>. Or drop low-value events such as analytics.</p>
+<div class="tw"><table>
+  <tr><th>Events waiting</th><th>No backpressure</th><th>Queue capped at 40,000</th></tr>
+  <tr><td>After 10 s</td><td>80,000</td><td>40,000</td></tr>
+  <tr><td>After 30 s</td><td>240,000</td><td>40,000</td></tr>
+  <tr><td>After 60 s</td><td>480,000</td><td>40,000</td></tr>
+</table></div>
+<p class="note">The bounded queue is full after 5 seconds, then flat: about 20 seconds of work waiting, no matter how long the surge lasts.</p>
+<pre><code>class BoundedQueue {
+  constructor(capacity) {
+    this.capacity = capacity;
+    this.items = [];
+    this.waitingProducers = [];
+    this.waitingConsumers = [];
+  }
+  async push(item) {                      // backpressure: wait while full
+    while (this.items.length &gt;= this.capacity) {
+      await new Promise((r) =&gt; this.waitingProducers.push(r));
+    }
+    this.items.push(item);
+    this.waitingConsumers.shift()?.();
+  }
+  async pop() {
+    while (this.items.length === 0) {
+      await new Promise((r) =&gt; this.waitingConsumers.push(r));
+    }
+    const item = this.items.shift();
+    this.waitingProducers.shift()?.();    // a slot freed up
+    return item;
+  }
+  tryPush(item) {                         // for APIs: refuse instead of waiting
+    if (this.items.length &gt;= this.capacity) return false;
+    this.items.push(item);
+    this.waitingConsumers.shift()?.();
+    return true;
+  }
+}
+
+const queue = new BoundedQueue(5);
+
+app.post("/events", (req, res) =&gt; {
+  if (!queue.tryPush(req.body)) {
+    res.set("Retry-After", "1");
+    return res.status(429).json({ error: "Too many requests, try again later" });
+  }
+  res.status(202).json({ accepted: true });
+});</code></pre>
+
+<h4>22 · Event sourcing</h4>
+<p><strong>Puzzle.</strong> A bank stores one balance per account. A customer asks what happened last Tuesday.</p>
+<p><strong>Fix.</strong> Store every event and never update or delete them; the balance is their sum. Replaying events up to Tuesday shows exactly what happened. For fast reads keep a projection (a balance table updated with each event), and save snapshots so rebuilding starts from the last one instead of from zero.</p>
+<div class="grid2">
+  <div>
+    <p class="tname">events <em>append-only</em></p>
+    <div class="tw"><table>
+      <tr><th>seq</th><th>type</th><th>amount</th><th>at</th></tr>
+      <tr><td>1</td><td>deposit</td><td>+1,000</td><td>Mon 09:00</td></tr>
+      <tr class="hl"><td>2</td><td>withdraw</td><td>−200</td><td>Tue 10:15</td></tr>
+      <tr class="hl"><td>3</td><td>deposit</td><td>+500</td><td>Tue 14:30</td></tr>
+      <tr><td>4</td><td>withdraw</td><td>−50</td><td>Wed 08:05</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <p class="tname">snapshots <em>every N events</em></p>
+    <div class="tw"><table>
+      <tr><th>account</th><th>at_seq</th><th>balance</th></tr>
+      <tr><td>42</td><td>3</td><td>1,300</td></tr>
+    </table></div>
+    <p class="tname">balances <em>projection</em></p>
+    <div class="tw"><table>
+      <tr><th>account</th><th>balance</th><th>last_seq</th></tr>
+      <tr><td>42</td><td>1,250</td><td>4</td></tr>
+    </table></div>
+  </div>
+</div>
+<p class="note">Account 42. Tuesday is the two highlighted rows, so "what happened last Tuesday" is a replay of just those.</p>
+
+<h3 id="pz-caching">Caching: the cache can quietly keep an old value</h3>
+<p class="note">Cache-aside: read Redis first; on a miss, read the database and store a copy. On update, write the database first, then delete the cached copy.</p>
+
+<h4>23 · The slow reader</h4>
+<p><strong>Puzzle.</strong> Redis is empty. A reader fetches the name from the database but is slow to store it. Meanwhile a writer changes the name and clears Redis.</p>
+<p><strong>What breaks.</strong> The reader's late write puts the old name into Redis, after the delete, and nothing clears it.</p>
+<p><strong>Fix.</strong> Give every cache entry a TTL so a wrong value only lasts minutes (short for data that must be fresh, or skip caching it). A delayed double delete, clearing the key again shortly after the update, catches most late writes. Deleting <em>before</em> updating the database is worse: a reader can slip in between.</p>
+<div class="tw"><table>
+  <tr><th>Time</th><th>Who</th><th>Action</th><th>Database</th><th>Redis</th></tr>
+  <tr><td>1 s</td><td>Reader</td><td>Cache miss, reads "Eric"</td><td>Eric</td><td>empty</td></tr>
+  <tr><td>2 s</td><td>Writer</td><td>Updates the name</td><td>Kaung</td><td>empty</td></tr>
+  <tr><td>3 s</td><td>Writer</td><td>Deletes the key</td><td>Kaung</td><td>empty</td></tr>
+  <tr class="hl"><td>4 s</td><td>Reader</td><td>Stores "Eric", too late</td><td>Kaung</td><td>Eric</td></tr>
+</table></div>
+
+<h4>24 · Cache stampede</h4>
+<p><strong>Puzzle.</strong> The home page is cached with a 5-minute TTL and read 10,000 times a second. When it expires, every request misses at once.</p>
+<p><strong>What breaks.</strong> 10,000 identical queries hit the database in the same second and can knock it over.</p>
+<p><strong>Fix.</strong> Let only one request rebuild it, with a short lock in Redis, while the others wait or get the old copy (request coalescing, or single flight). Refresh before expiry: for one hot key, a scheduled job every 4 minutes; for many keys, refresh on read when under 30 seconds remain. When thousands of keys are cached at once, add random jitter to their TTLs so they don't all expire together.</p>
+
+<div class="callout"><p><strong>The thread through all 24:</strong> assume lag, assume the clock is wrong, assume the message arrives twice. Then the fixes repeat too — a version check, one home partition for causally related data, and an idempotency key.</p></div>
+
+<div class="chapnav"><a href="#ch1">↑ Back to Chapter 1</a><a href="#top">Back to top →</a></div>
 </article>
 
 <div class="chapnav"><a href="#top">↑ Back to top</a><a href="../swe-at-google/">Also read: Software Engineering at Google notes →</a></div>
