@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monolith to Microservices — Reading Notes</title>
+<meta name="description" content="Chapter-by-chapter reading notes on Monolith to Microservices by Sam Newman: strangler fig, branch by abstraction, parallel run, change data capture, database decomposition patterns and sagas.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);margin:12px 0 22px}
+.tw table{margin:0;font-size:14px;line-height:1.45}
+.tw th{background:var(--neutral-bg);padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw td{padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw tr:last-child td{border-bottom:0}
+.tw tr.hl td{background:var(--accent-bg);color:var(--accent-fg)}
+.tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);margin:20px 0 0}
+.tname em{font-family:var(--sans);font-style:normal;font-weight:400;color:var(--faint);margin-left:8px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0 22px;overflow-x:auto;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Monolith to Microservices</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Chapters">
+  <h2>Before you start</h2>
+  <ol>
+    <li><a href="#ch1"><span class="num">1</span>Just Enough Microservices</a></li>
+    <li class="sub"><a href="#ch1-coupling">Four kinds of coupling</a></li>
+    <li class="sub"><a href="#ch1-pick">The Pick Instruction</a></li>
+    <li><a href="#ch2"><span class="num">2</span>Planning a Migration</a></li>
+    <li class="sub"><a href="#ch2-sliders">Trade-off sliders</a></li>
+    <li class="sub"><a href="#ch2-where">Where to start</a></li>
+  </ol>
+  <h2>The patterns</h2>
+  <ol>
+    <li><a href="#ch3"><span class="num">3</span>Splitting the Monolith</a></li>
+    <li class="sub"><a href="#ch3-strangler">Strangler fig</a></li>
+    <li class="sub"><a href="#ch3-branch">Branch by abstraction</a></li>
+    <li class="sub"><a href="#ch3-parallel">Parallel run</a></li>
+    <li class="sub"><a href="#ch3-cdc">Change data capture</a></li>
+    <li><a href="#ch4"><span class="num">4</span>Decomposing the Database</a></li>
+    <li class="sub"><a href="#ch4-sync">Data synchronisation</a></li>
+    <li class="sub"><a href="#ch4-splittable">Split table</a></li>
+    <li class="sub"><a href="#ch4-sagas">Sagas</a></li>
+  </ol>
+  <h2>After the split</h2>
+  <ol>
+    <li><a href="#ch5"><span class="num">5</span>Growing Pains</a></li>
+    <li class="sub"><a href="#ch5-summary">Pain by service count</a></li>
+    <li><a href="#ch6"><span class="num">6</span>Closing Words</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Monolith to Microservices</h1>
+  <p class="lede">Chapter-by-chapter notes on Sam Newman's 2019 book, rewritten in my own words. This is the <em>how</em>, not the <em>whether</em>: a catalogue of patterns for moving functionality and data out of a running system, one reversible step at a time, without ever stopping to rewrite. Every chapter starts with an "Explain like I'm 5" box.</p>
+  <p class="meta">Notes by Kaung Myat Han · Based on the 1st edition (O'Reilly, 2019) · <a href="https://kaungmyathan.netlify.app/blog">Engineering blog</a></p>
+</header>
+
+<div class="callout"><p><strong>How it sits next to the other books here.</strong> <a href="../building-microservices/">Building Microservices</a> argues the case and defines the terms; this book assumes you are already convinced and already stuck with a system that works. Chapter 1 is a deliberately thin recap of that book, so I keep it thin here too and link across. Where Newman reaches transactions, two-phase commit and eventual consistency in Chapter 4, he is standing on ground <a href="../ddia/">DDIA</a> covers properly — I link there rather than restate it, and keep these notes on the migration mechanics that are this book's own.</p></div>
+
+<div class="callout"><p><strong>On the grouping.</strong> The book has six chapters and no parts. The three headings here are mine, because the chapters really do fall into "work out what you want", "move the code and the data", and "live with what you built".</p></div>
+
+<div class="part">Before you start</div>
+
+<!-- ============ CHAPTER 1 ============ -->
+<article class="chapter" id="ch1">
+<div class="chap-head">
+  <div class="chap-num">Chapter 1 · Before you start</div>
+  <h2 class="chap-title">Just Enough Microservices</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>Independent deployability</strong> is the whole idea. If you can't ship one service without shipping anything else, you have paid for microservices and bought nothing.</li>
+    <li>Services <strong>own their own data</strong>. A shared database is the single most effective way to lose independent deployability.</li>
+    <li>"Monolith" names a <strong>unit of deployment</strong>, not a failure. The single-process monolith is a legitimate choice, and sometimes the right one.</li>
+    <li>Four kinds of coupling — <strong>implementation, temporal, deployment, domain</strong> — and only the last one is unavoidable.</li>
+    <li>Domain-driven design supplies the vocabulary: <strong>aggregates</strong> and <strong>bounded contexts</strong>. Start services at bounded contexts, not at aggregates.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A monolith is one enormous kitchen where every cook shares one worktop: when anyone wants to rearrange their corner, everybody has to stop and agree. Microservices give each cook their own small kitchen with a serving hatch. More washing-up, more walking between kitchens — but nobody has to ask permission to move their own chopping board.</p>
+</div>
+
+<h3 id="ch1-indep">The one sentence worth keeping</h3>
+<p>Newman is unusually blunt about which idea matters: get into the habit of putting a change to a single service into production without deploying anything else. Everything the rest of the book does — every pattern, every awkward database manoeuvre — is in service of that one property.</p>
+<p>It follows that you need <strong>explicit, well-defined, stable contracts</strong> between services, because a contract that keeps moving forces consumers to move with it. A useful discipline here is <em>outside-in</em> interface design: treat the interface your service exposes as a user interface, and design it with the people who will actually call it, rather than publishing whatever shape your internal data model happens to have.</p>
+
+<h3 id="ch1-domain">Modelled around a business domain</h3>
+<p>The classic three-tier split — web tier, backend, database — is not stupid; it is Conway's law showing through. We grouped people by technical specialism, so we built assets shaped like those groups. The result has high cohesion of <em>technology</em> and low cohesion of <em>business functionality</em>, and business functionality is what actually changes.</p>
+<p>The book's example is small on purpose: let a customer record a favourite music genre. In the layered architecture that is a change in three places, owned by three teams, deployed in a particular order. In a domain-sliced architecture it lands inside one service that happens to contain a sliver of all three layers.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 240" role="img" aria-labelledby="f1t f1d">
+<title id="f1t">One feature across three tiers versus inside one service</title><desc id="f1d">On the left, three stacked boxes for the web UI, backend and database, each owned by a different team, with a single arrow running down through all three to show one feature change touching all of them. On the right, a single Customer service box containing three thin bands for its own UI, logic and data, so the same change is contained.</desc>
+<defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="170" y="20" text-anchor="middle">Grouped by technology</text>
+<g class="warm"><rect x="55" y="36" width="230" height="46" rx="8"/><text class="th" x="170" y="52" text-anchor="middle" dominant-baseline="central">Web UI · frontend team</text><text class="ts" x="170" y="70" text-anchor="middle" dominant-baseline="central">add the genre picker</text></g>
+<g class="warm"><rect x="55" y="92" width="230" height="46" rx="8"/><text class="th" x="170" y="108" text-anchor="middle" dominant-baseline="central">Backend · server team</text><text class="ts" x="170" y="126" text-anchor="middle" dominant-baseline="central">read and write the genre</text></g>
+<g class="warm"><rect x="55" y="148" width="230" height="46" rx="8"/><text class="th" x="170" y="164" text-anchor="middle" dominant-baseline="central">Database · DBA team</text><text class="ts" x="170" y="182" text-anchor="middle" dominant-baseline="central">add a genre column</text></g>
+<line class="arr" x1="302" y1="40" x2="302" y2="190" marker-end="url(#ah1)"/>
+<text class="ts" x="170" y="216" text-anchor="middle">one feature · three teams · three deploys, in order</text>
+<text class="th" x="510" y="20" text-anchor="middle">Grouped by business domain</text>
+<g class="cool"><rect x="375" y="36" width="270" height="158" rx="8"/>
+<text class="th" x="510" y="56" text-anchor="middle" dominant-baseline="central">Customer service</text>
+<rect class="neutral" x="395" y="72" width="230" height="32" rx="6"/><text class="ts" x="510" y="88" text-anchor="middle" dominant-baseline="central">its own slice of UI</text>
+<rect class="neutral" x="395" y="110" width="230" height="32" rx="6"/><text class="ts" x="510" y="126" text-anchor="middle" dominant-baseline="central">its own application logic</text>
+<rect class="neutral" x="395" y="148" width="230" height="32" rx="6"/><text class="ts" x="510" y="164" text-anchor="middle" dominant-baseline="central">its own data storage</text>
+</g>
+<text class="ts" x="510" y="216" text-anchor="middle">one feature · one team · one deploy</text>
+</svg>
+<figcaption><b>My own drawing of the book's favourite-genre example.</b> The right-hand service still needs the list of available genres from a Catalog service, and a Recommendation service may later read the chosen genre — but neither of those blocks the change, because neither owns part of it. The point isn't that layers vanish; it's that each service contains a thin vertical slice of all of them.</figcaption>
+</figure>
+
+<h3 id="ch1-data">Own their own data</h3>
+<p>If one service wants data another service holds, it asks that service. This is the rule people fight hardest, and it is the one that buys the most: hiding the database behind an interface lets the owner change its schema, its SQL dialect, even its engine, without breaking anybody. The alternative — reaching into someone else's tables — couples you to decisions that were arbitrary when they were made and will be revisited.</p>
+<p>Chapter 4 is entirely about climbing out of this hole, which tells you how often people are in it.</p>
+
+<h3 id="ch1-monolith">What "monolith" actually means here</h3>
+<div class="tw"><table>
+  <tr><th>Kind</th><th>What it is</th><th>Why it matters for migration</th></tr>
+  <tr><td>Single-process monolith</td><td>All code in one process, usually one database</td><td>The default target of this book. Simple to run and reason about — genuinely a valid choice.</td></tr>
+  <tr><td>Modular monolith</td><td>One process, but internally decomposed into modules</td><td>The most underrated option: much of the benefit, almost none of the distributed-systems cost. Often the right answer.</td></tr>
+  <tr><td>Distributed monolith</td><td>Many services that must be deployed together</td><td>The worst of both. All the operational cost of distribution, none of the independence.</td></tr>
+  <tr><td>Third-party black box</td><td>Payroll, CRM, HR, SaaS — code you cannot change</td><td>Most patterns here still work, because most of them never touch the monolith's source.</td></tr>
+</table></div>
+<p>Monoliths have real advantages: one deployment topology, simple monitoring and troubleshooting, end-to-end tests that are actually feasible, and code reuse that needs no decision at all — the code is right there. What they are prone to is <strong>delivery contention</strong>: more people in one place, getting in each other's way, with no obvious line saying who decides what.</p>
+
+<h3 id="ch1-coupling">Four kinds of coupling</h3>
+<p>Constantine's law — a structure is stable when cohesion is high and coupling is low — is the frame. Newman's own taxonomy of coupling is more useful than the classic one, because each kind has a different fix.</p>
+<div class="tw"><table>
+  <tr><th>Coupling</th><th>A depends on…</th><th>Fix</th></tr>
+  <tr class="hl"><td>Implementation</td><td>…how B is built (its schema, its dialect, its row contents)</td><td>Hide it. An API call, or a separately published dataset shaped for consumers.</td></tr>
+  <tr><td>Temporal</td><td>…B being up and reachable <em>right now</em></td><td>Cache, or send the message asynchronously so it is handled when B returns.</td></tr>
+  <tr><td>Deployment</td><td>…B being deployed at the same moment</td><td>Smaller deployable units. Note that release trains impose this by choice, not by necessity.</td></tr>
+  <tr><td>Domain</td><td>…B knowing something about the business</td><td>Unavoidable, but shrinkable: share the minimum concept rather than the whole record.</td></tr>
+</table></div>
+<p>Implementation coupling is the common one and usually the cheapest to remove. Temporal coupling is the quiet one: three synchronous hops means three services must all be alive for one operation to succeed, which is a robustness story as much as a coupling story.</p>
+
+<h3 id="ch1-pick">Shrinking domain coupling: the Pick Instruction</h3>
+<p>The warehouse has to know <em>something</em> about an order to pack it. That much is domain coupling and it isn't going away. But the naive version hands the warehouse the entire order, which drags along the price, the payment details and everything else it has no business seeing, and then still leaves it calling the Customer service for the delivery address.</p>
+<p>The book's move is to invent a new domain concept — a <strong>Pick Instruction</strong> — containing exactly what the warehouse needs and nothing more. Push the delivery address into it too, and the second service call disappears: Order Processing already had to look the customer up to build the instruction.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 256" role="img" aria-labelledby="f2t f2d">
+<title id="f2t">Sending the whole order versus sending a Pick Instruction</title><desc id="f2d">Top row: Order Processing sends the whole order to the Warehouse service, which then makes a second call to the Customer service for the delivery address. Bottom row: Order Processing sends a smaller Pick Instruction that already contains the address, and the Warehouse service makes no further call.</desc>
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="25" y="40" width="150" height="52" rx="8"/><text class="th" x="100" y="58" text-anchor="middle" dominant-baseline="central">Order Processing</text><text class="ts" x="100" y="77" text-anchor="middle" dominant-baseline="central">owns the order</text></g>
+<text class="ts" x="220" y="54" text-anchor="middle">whole order</text>
+<line class="arr" x1="177" y1="66" x2="263" y2="66" marker-end="url(#ah2)"/>
+<g class="neutral"><rect x="265" y="40" width="150" height="52" rx="8"/><text class="th" x="340" y="58" text-anchor="middle" dominant-baseline="central">Warehouse</text><text class="ts" x="340" y="77" text-anchor="middle" dominant-baseline="central">packs and ships</text></g>
+<text class="ts" x="460" y="54" text-anchor="middle">who is this?</text>
+<line class="arr" x1="417" y1="66" x2="503" y2="66" marker-end="url(#ah2)"/>
+<g class="warm"><rect x="505" y="40" width="150" height="52" rx="8"/><text class="th" x="580" y="58" text-anchor="middle" dominant-baseline="central">Customer</text><text class="ts" x="580" y="77" text-anchor="middle" dominant-baseline="central">extra hop, extra risk</text></g>
+<line class="guide" x1="25" y1="126" x2="655" y2="126"/>
+<g class="cool"><rect x="25" y="160" width="150" height="52" rx="8"/><text class="th" x="100" y="178" text-anchor="middle" dominant-baseline="central">Order Processing</text><text class="ts" x="100" y="197" text-anchor="middle" dominant-baseline="central">looks up the customer</text></g>
+<text class="ts" x="220" y="150" text-anchor="middle">Pick Instruction</text>
+<line class="arr" x1="177" y1="186" x2="263" y2="186" marker-end="url(#ah2)"/>
+<g class="cool"><rect x="265" y="160" width="150" height="52" rx="8"/><text class="th" x="340" y="178" text-anchor="middle" dominant-baseline="central">Warehouse</text><text class="ts" x="340" y="197" text-anchor="middle" dominant-baseline="central">has all it needs</text></g>
+<text class="ts" x="535" y="186" text-anchor="middle" dominant-baseline="central">no second call · no price, no card</text>
+<text class="ts" x="340" y="238" text-anchor="middle">same domain coupling, a much smaller contract</text>
+</svg>
+<figcaption><b>My own drawing of the book's warehouse example.</b> Both rows have domain coupling — the warehouse cannot pack an order it knows nothing about. The difference is the size of the thing crossing the boundary. A third variant, which the book also draws, flips the direction entirely: Order Processing emits an event and the Warehouse subscribes, so the dependency arrow reverses.</figcaption>
+</figure>
+
+<p>Concretely, that is the difference between these two payloads:</p>
+<pre><code>// Before: the whole Order aggregate crosses the boundary.
+POST /warehouse/orders
+{
+  "orderId": "A-4471",
+  "customerId": "C-9182",
+  "total": { "amount": 2499, "currency": "GBP" },
+  "payment": { "method": "card", "last4": "4242", "authCode": "TX8812" },
+  "lines": [ { "sku": "SKU-123", "qty": 1, "unitPrice": 1299, "title": "Born to Run" } ]
+}
+// The warehouse now needs a second call just to find the address,
+// and it can see the card details it has no business seeing.</code></pre>
+<pre><code>// After: a Pick Instruction — a new domain concept, not a subset of Order.
+POST /warehouse/pick-instructions
+{
+  "pickId": "P-7710",
+  "orderRef": "A-4471",
+  "lines": [ { "sku": "SKU-123", "qty": 1, "shelf": "D14" } ],
+  "shipTo": { "name": "A. Patel", "line1": "14 Mill Road", "postcode": "CB1 2AB" }
+}
+// No price, no card, no callback. The warehouse can ship from this alone.</code></pre>
+
+<h3 id="ch1-ddd">Just enough domain-driven design</h3>
+<p>Two concepts carry the weight:</p>
+<ul>
+  <li>An <strong>aggregate</strong> is a real domain concept with a life cycle — an Order, an Invoice, a Stock Item. Treat it as a state machine: the code that performs its transitions lives with its state, and an aggregate asked to make an illegal transition is entitled to refuse. Ideally illegal transitions aren't representable at all.</li>
+  <li>A <strong>bounded context</strong> is a larger organisational boundary — the warehouse, finance — containing one or more aggregates, some exposed and some hidden.</li>
+</ul>
+<p>Both make workable service boundaries, but the advice is to start coarse: target whole bounded contexts first, and split them into aggregate-sized services later if you still want to. Starting with lots of tiny services means paying all the distribution costs before you understand the domain well enough to have drawn the lines in the right places.</p>
+
+<div class="chapnav"><span></span><a href="#ch2">Next: Chapter 2, Planning a Migration →</a></div>
+</article>
+
+<!-- ============ CHAPTER 2 ============ -->
+<article class="chapter" id="ch2">
+<div class="chap-head">
+  <div class="chap-num">Chapter 2 · Before you start</div>
+  <h2 class="chap-title">Planning a Migration</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Microservices are <strong>not the goal</strong>. Name the outcome you want, check whether something cheaper delivers it, and decide how you'll know it's working.</li>
+    <li>Pick <strong>one</strong> primary driver. Stacking "and also team autonomy, and also Kotlin" onto a scaling problem locks you into microservices as the answer before you've tested the question.</li>
+    <li>Migrate <strong>incrementally</strong>, and only production counts. Nothing is proven until real traffic touches it.</li>
+    <li>Separate <strong>reversible</strong> from <strong>irreversible</strong> decisions and spend your deliberation accordingly.</li>
+    <li>Prioritise with two axes: <strong>how easy</strong> a context is to extract, and <strong>how much benefit</strong> extracting it brings.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Before you knock a wall down, say out loud what you want: more light, or a bigger room? If it's light, a window is cheaper. And take the plaster off in patches, checking as you go, rather than demolishing the whole wall on a Saturday and discovering on Sunday which bits were holding the roof up.</p>
+</div>
+
+<h3 id="ch2-goal">Three questions, asked in this order</h3>
+<p>The chapter opens with the only diagnostic that matters: <em>what are you hoping to achieve?</em>, <em>have you considered alternatives?</em>, and <em>how will you know if the transition is working?</em> The third one is the one teams skip, and skipping it is what lets a migration run for two years without anyone being able to say whether it helped.</p>
+
+<h3 id="ch2-reasons">Good reasons, bad reasons</h3>
+<div class="tw"><table>
+  <tr><th>Driver</th><th>What microservices actually give you</th><th>Cheaper thing to try first</th></tr>
+  <tr class="hl"><td>Improve team autonomy</td><td>Ownership boundaries that teams can act inside without asking</td><td>Modules with clear owners inside the monolith</td></tr>
+  <tr><td>Reduce time to market</td><td>Independent release of the parts that change most</td><td>Fix the deployment pipeline; measure where the delay really is</td></tr>
+  <tr><td>Scale cost-effectively for load</td><td>Scale only the hot part, not everything</td><td>Horizontal scaling of the monolith — often sufficient and far cheaper</td></tr>
+  <tr><td>Improve robustness</td><td>Blast radius limited to one capability</td><td>Multiple instances behind a load balancer; redundancy without decomposition</td></tr>
+  <tr><td>Scale the number of developers</td><td>More people working without colliding</td><td>Modular monolith with strong code ownership</td></tr>
+  <tr><td>Embrace new technology</td><td>Per-service technology choices, isolated by process</td><td>Nothing cheaper — but ask whether the problem is really the language</td></tr>
+</table></div>
+<p>And the cases where the book says don't: an <strong>unclear domain</strong> (getting boundaries wrong is far costlier across a network than inside a process), <strong>startups</strong> (you are still looking for the domain, and you have no spare capacity for operational overhead), <strong>customer-installed and managed software</strong> (you are asking your customers to operate a distributed system for you), and <strong>not having a good reason</strong>, which is the most common one.</p>
+
+<h3 id="ch2-sliders">Trade-off sliders</h3>
+<p>The exercise I liked most: write each desired outcome as a slider, all starting in the middle, with the rule that pushing one up pushes another down. Forcing relative order is what makes the model useful — it gives autonomous teams something to decide <em>against</em> when nobody senior is in the room. If resilience outranks polyglot programming, a team weighing a new runtime has its answer.</p>
+
+<h3 id="ch2-people">Taking people with you</h3>
+<p>The book leans on Kotter's eight steps, which is a lot of machinery for a team of ten but useful at the front end even then. The parts that transfer:</p>
+<ul>
+  <li><strong>Urgency</strong> comes from a teachable moment — just after an incident, while people still remember why the door needs closing.</li>
+  <li><strong>A guiding coalition</strong> needs people outside software delivery, and trust you have already earned on something smaller.</li>
+  <li><strong>Short-term wins</strong> matter more than they sound: they are how a long migration keeps its mandate.</li>
+</ul>
+
+<h3 id="ch2-incremental">Incremental migration, and the cost of change</h3>
+<p>A big-bang rewrite gives you feedback only at the end, which is the worst possible time to learn you were wrong. Small steps give you feedback early, and — the point people miss — give you the option to <em>stop</em> partway and still keep what you've built.</p>
+<p>Alongside that sits the reversible/irreversible distinction. Most decisions in a migration are reversible and deserve a quick call; a few, like splitting a database table that two bounded contexts both write to, are expensive to undo and deserve the meeting. The mistake is treating all decisions with the same ceremony — either agonising over everything or committing to everything.</p>
+<p>And: whiteboard decomposition proves nothing. Only production counts.</p>
+
+<h3 id="ch2-where">Where to start: easy against valuable</h3>
+<p>Sketch the bounded contexts and the dependencies between them — a rough domain model is enough, and the book is explicit that you don't need a complete one. Inbound dependencies tell you how hard a context will be to extract. Notification functionality in the book's example has a great many things calling into it, so every one of those call sites has to change. Invoicing has almost none, so a proxy in front of it does most of the work.</p>
+<p>But easy isn't sufficient. If Invoicing hardly ever changes and your driver is time to market, extracting it teaches you the mechanics and delivers nothing. So you need both axes at once.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f3t f3d">
+<title id="f3t">Prioritising which bounded context to extract first</title><desc id="f3d">A two-axis plot. The horizontal axis is the benefit of extracting a context, increasing to the right. The vertical axis is how easy it is to extract, easier towards the top. Invoicing sits in the top right and is marked start here. Recommendations is easy but low benefit, Warehouse and Notifications sit low down, and Catalog and Finance sit in the middle.</desc>
+<defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<line class="guide" x1="365" y1="30" x2="365" y2="250"/>
+<line class="guide" x1="90" y1="140" x2="640" y2="140"/>
+<line class="arr" x1="90" y1="250" x2="648" y2="250" marker-end="url(#ah3)"/>
+<line class="arr" x1="90" y1="250" x2="90" y2="26" marker-end="url(#ah3)"/>
+<text class="ts" x="100" y="40" text-anchor="start">easier to extract</text>
+<text class="ts" x="100" y="242" text-anchor="start">harder to extract</text>
+<text class="ts" x="368" y="276" text-anchor="middle">benefit of extracting it, given your one primary driver</text>
+<g class="neutral"><circle cx="180" cy="72" r="7"/></g>
+<text class="ts" x="180" y="56" text-anchor="middle">Recommendations</text>
+<g class="cool"><circle cx="555" cy="78" r="7"/></g>
+<text class="th" x="555" y="58" text-anchor="middle">Invoicing</text>
+<text class="ts" x="555" y="100" text-anchor="middle">start here</text>
+<g class="neutral"><circle cx="390" cy="112" r="7"/></g>
+<text class="ts" x="390" y="96" text-anchor="middle">Catalog</text>
+<g class="neutral"><circle cx="295" cy="168" r="7"/></g>
+<text class="ts" x="295" y="190" text-anchor="middle">Finance</text>
+<g class="warm"><circle cx="562" cy="206" r="7"/></g>
+<text class="ts" x="562" y="228" text-anchor="middle">Warehouse</text>
+<g class="warm"><circle cx="232" cy="222" r="7"/></g>
+<text class="ts" x="232" y="206" text-anchor="middle">Notifications</text>
+</svg>
+<figcaption><b>My own plot of the book's Music Corp contexts on its two-axis model.</b> Invoicing has no inbound dependencies, so a reverse proxy can intercept its calls — that is what puts it high. Warehouse would be worth a lot and is hard; Notifications is called from everywhere, so every caller has to change. Re-run this as you learn: things you called easy turn out hard, and the reverse.</figcaption>
+</figure>
+
+<h3 id="ch2-teams">Reorganising teams and skills</h3>
+<p>If the architecture moves and the org chart doesn't, Conway's law quietly pulls the architecture back. The book's practical suggestion is less about reorg diagrams and more about <strong>responsibilities</strong>: list the delivery-related activities that currently sit with a central team — building, testing, deploying, on-call, schema changes — and decide, one at a time, which ones move into the product teams.</p>
+<p>The skills version is a self-assessment chart: each person rates themselves against the capabilities the new world needs, and the team's aggregate shows where to hire or train. The value isn't the chart; it's that gaps become a team-level fact rather than a private worry.</p>
+
+<h3 id="ch2-working">Knowing whether it's working</h3>
+<div class="tw"><table>
+  <tr><th>Mechanism</th><th>What it does</th></tr>
+  <tr><td>Regular checkpoints</td><td>A scheduled moment to restate the goal, look at the measures, and decide to continue, change course, or stop.</td></tr>
+  <tr><td>Quantitative measures</td><td>Cycle time, deployment frequency, failure rate, time to restore — tied to the primary driver, not collected for their own sake.</td></tr>
+  <tr><td>Qualitative measures</td><td>Ask the teams. If delivery feels worse to the people doing it, the numbers are measuring the wrong thing.</td></tr>
+  <tr class="hl"><td>Avoiding the sunk cost fallacy</td><td>The hard one. Effort already spent is not a reason to continue; stopping partway is a legitimate outcome of an incremental approach, and the only reason it's available is that you went incrementally.</td></tr>
+</table></div>
+
+<div class="chapnav"><a href="#ch1">← Previous: Chapter 1</a><a href="#ch3">Next: Chapter 3, Splitting the Monolith →</a></div>
+</article>
+
+<div class="part">The patterns</div>
+
+<!-- ============ CHAPTER 3 ============ -->
+<article class="chapter" id="ch3">
+<div class="chap-head">
+  <div class="chap-num">Chapter 3 · The patterns</div>
+  <h2 class="chap-title">Splitting the Monolith</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>Deployment is not release.</strong> Almost every pattern here exploits the gap: get the new service into production unused, then switch traffic to it as a separate, reversible act.</li>
+    <li><strong>Strangler fig</strong> intercepts calls before they reach the monolith — no change to the monolith at all, which is why it also works on third-party software.</li>
+    <li><strong>Branch by abstraction</strong> is the answer when the functionality is buried inside the monolith rather than sitting at its edge.</li>
+    <li><strong>Parallel run</strong> runs both implementations and compares; <strong>decorating collaborator</strong> bolts new behaviour onto an unchanged call; <strong>change data capture</strong> reacts to the database when you cannot touch the code at all.</li>
+    <li>Each pattern is a trade, not a best practice. The ordering below is roughly "least invasive first".</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A strangler fig grows on a tree: it starts in the branches, sends roots down past the trunk, and over years takes the tree's place so gradually that the tree is still standing the whole time. That's the plan for your system. You never cut it down; you grow the new thing around it and let the old parts fall away when nothing needs them any more.</p>
+</div>
+
+<h3 id="ch3-change">Cut, copy, or reimplement?</h3>
+<p>Before any pattern: are you moving the existing code, or writing new code? Newman's preference is to <em>copy</em> rather than cut — leave the monolith's version in place while the new service beds in, so reverting is trivial — and to delete the original only once nothing calls it.</p>
+<p>He also notes, a little ruefully, that few teams refactor the monolith into clean modules first, even though doing so would often reveal that they didn't need microservices at all. What teams actually do is reimplement the slice. That is fine, with one guardrail: if reimplementing a service is measured in days or a couple of weeks, you still have an incremental migration; if it's measured in months, you have a rewrite wearing a pattern's name.</p>
+
+<h3 id="ch3-strangler">Pattern: strangler fig application</h3>
+<p>Three steps: identify the functionality, implement it in a new service, and reroute calls to it. The quiet brilliance is that nothing is live until step three, so steps one and two can take as long as they take, in production, with no customer exposure.</p>
+<p>The book works it through with HTTP. The starting point is a monolith behind an HTTP interface; the target is Payroll functionality moved out.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 340" role="img" aria-labelledby="f4t f4d">
+<title id="f4t">The three steps of an HTTP strangler fig</title><desc id="f4d">Three bands. In the first, a proxy is inserted between the upstream caller and the monolith and passes everything through unchanged. In the second, a Payroll service is deployed into production but nothing routes to it. In the third, the proxy routes payroll paths to the new service and everything else to the monolith.</desc>
+<defs><marker id="ah4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="25" y="20" text-anchor="start">Step 1 · insert the proxy, change nothing</text>
+<g class="neutral"><rect x="25" y="30" width="120" height="44" rx="8"/><text class="th" x="85" y="52" text-anchor="middle" dominant-baseline="central">Upstream</text></g>
+<line class="arr" x1="147" y1="52" x2="193" y2="52" marker-end="url(#ah4)"/>
+<g class="cool"><rect x="195" y="30" width="110" height="44" rx="8"/><text class="th" x="250" y="44" text-anchor="middle" dominant-baseline="central">Proxy</text><text class="ts" x="250" y="62" text-anchor="middle" dominant-baseline="central">pass-through</text></g>
+<line class="arr" x1="307" y1="52" x2="343" y2="52" marker-end="url(#ah4)"/>
+<g class="warm"><rect x="345" y="30" width="140" height="44" rx="8"/><text class="th" x="415" y="52" text-anchor="middle" dominant-baseline="central">Monolith</text></g>
+<text class="ts" x="500" y="52" text-anchor="start" dominant-baseline="central">watch the added latency</text>
+<text class="th" x="25" y="110" text-anchor="start">Step 2 · build and deploy, but do not route</text>
+<g class="neutral"><rect x="25" y="120" width="120" height="44" rx="8"/><text class="th" x="85" y="142" text-anchor="middle" dominant-baseline="central">Upstream</text></g>
+<line class="arr" x1="147" y1="142" x2="193" y2="142" marker-end="url(#ah4)"/>
+<g class="cool"><rect x="195" y="120" width="110" height="44" rx="8"/><text class="th" x="250" y="142" text-anchor="middle" dominant-baseline="central">Proxy</text></g>
+<line class="arr" x1="307" y1="142" x2="343" y2="142" marker-end="url(#ah4)"/>
+<g class="warm"><rect x="345" y="120" width="140" height="44" rx="8"/><text class="th" x="415" y="142" text-anchor="middle" dominant-baseline="central">Monolith</text></g>
+<g class="neutral"><rect x="525" y="120" width="130" height="44" rx="8"/><text class="th" x="590" y="134" text-anchor="middle" dominant-baseline="central">Payroll</text><text class="ts" x="590" y="152" text-anchor="middle" dominant-baseline="central">deployed, not released</text></g>
+<text class="th" x="25" y="200" text-anchor="start">Step 3 · flip the route, keep the way back</text>
+<g class="neutral"><rect x="25" y="232" width="120" height="44" rx="8"/><text class="th" x="85" y="254" text-anchor="middle" dominant-baseline="central">Upstream</text></g>
+<line class="arr" x1="147" y1="254" x2="193" y2="254" marker-end="url(#ah4)"/>
+<g class="cool"><rect x="195" y="210" width="110" height="88" rx="8"/><text class="th" x="250" y="245" text-anchor="middle" dominant-baseline="central">Proxy</text><text class="ts" x="250" y="263" text-anchor="middle" dominant-baseline="central">routes by path</text></g>
+<line class="arr" x1="307" y1="230" x2="353" y2="230" marker-end="url(#ah4)"/>
+<line class="arr" x1="307" y1="278" x2="353" y2="278" marker-end="url(#ah4)"/>
+<g class="warm"><rect x="355" y="210" width="170" height="40" rx="8"/><text class="th" x="440" y="222" text-anchor="middle" dominant-baseline="central">Monolith</text><text class="ts" x="440" y="238" text-anchor="middle" dominant-baseline="central">everything else</text></g>
+<g class="cool"><rect x="355" y="258" width="170" height="40" rx="8"/><text class="th" x="440" y="270" text-anchor="middle" dominant-baseline="central">Payroll service</text><text class="ts" x="440" y="286" text-anchor="middle" dominant-baseline="central">/payroll/*</text></g>
+<text class="ts" x="340" y="326" text-anchor="middle">rollback is a proxy config change, not a deployment</text>
+</svg>
+<figcaption><b>My own drawing of the book's Payroll strangler example.</b> Step 1 exists purely to prove the extra network hop is affordable — if latency jumps here, you stop before you've committed to anything. Step 2 can deploy a service that returns <code>501 Not Implemented</code> and still be worth doing, because it exercises the real deployment path. Step 3 is the only step with customer impact, and it's the easiest to undo.</figcaption>
+</figure>
+
+<p>Redirecting on a URI path is the easy case — move a whole resource and the rule reads itself:</p>
+<pre><code># Route by resource. Everything not matched falls through to the monolith.
+upstream monolith { server monolith.internal:8080; }
+upstream payroll  { server payroll.internal:8080; }
+
+server {
+  listen 80;
+
+  location /payroll/ {
+    proxy_pass http://payroll;          # flipped in step 3; flip back to roll back
+    proxy_set_header X-Request-Id $request_id;
+  }
+
+  location / {
+    proxy_pass http://monolith;
+  }
+}</code></pre>
+<p>The hard case is when the thing you need to switch on is buried in a form parameter inside a POST body. That's possible, but the more work the proxy has to do to understand and transform the call, the less the pattern is worth — and a hand-written proxy is almost always a mistake. Adding behaviour to a real proxy (NGINX will run Lua) beats writing your own.</p>
+
+<h3 id="ch3-protocols">Other protocols, and when the shape of the call changes</h3>
+<p>Two variations are worth remembering because they generalise the pattern past HTTP:</p>
+<ul>
+  <li><strong>FTP.</strong> A property listings company took customer uploads by FTP. Rather than asking customers to change, they detected new files from the FTP server's log and handed them to an adapter that turned each upload into calls against a new REST listings service. From the customer's side nothing changed at all; the benefit was that listings went live much faster. Both import paths ran at once for a while — which is the parallel run pattern, arriving early.</li>
+  <li><strong>Messaging.</strong> Either put a <em>content-based router</em> in front of the queue and split messages to the right consumer, or leave the queue alone and use <em>selective consumption</em>, where the monolith and the new service share a queue and each filters for the messages it cares about.</li>
+</ul>
+<pre><code>// Selective consumption: no new queue, but two coordinated changes to flip.
+// New service takes just the message types it now owns...
+MessageConsumer payrollConsumer = session.createConsumer(
+    ordersQueue, "messageType IN ('RunPayroll','AdjustSalary')");
+
+// ...and the monolith must be changed to stop taking them.
+MessageConsumer monolithConsumer = session.createConsumer(
+    ordersQueue, "messageType NOT IN ('RunPayroll','AdjustSalary')");
+
+// The risk is in the overlap: get the two selectors wrong and a message is
+// either handled twice or silently handled by nobody.</code></pre>
+<p>The router version keeps the monolith untouched but puts smarts into the pipe, which cuts against "smart endpoints, dumb pipes". The selective-consumption version keeps the pipe dumb but needs two well-coordinated changes to switch over, and two more to revert. Neither is free.</p>
+
+<h3 id="ch3-ui">Pattern: UI composition</h3>
+<p>Everything so far pushes the seam onto the server. The user interface gives you a second place to splice, and in some ways a kinder one.</p>
+<div class="tw"><table>
+  <tr><th>Variant</th><th>How it works</th><th>Where it fits</th></tr>
+  <tr><td>Page composition</td><td>Whole pages, or whole verticals of a site, are served by the new system while the rest stays put</td><td>When a team can own an entire end-to-end customer journey — and especially when the branding differs per channel, which makes a per-page seam natural</td></tr>
+  <tr class="hl"><td>Widget composition</td><td>One region of an existing page is rendered by the new system and spliced in</td><td>The lowest-risk possible first release. A newspaper migration began with a single "top ten destinations" widget inside the old travel pages — small enough that if it broke, nothing important broke</td></tr>
+  <tr><td>Micro frontends</td><td>The browser, not the server, assembles components from several backends</td><td>Modern default. A side benefit: one failing component degrades its own region rather than the page</td></tr>
+</table></div>
+<p>A travel booking company that had already split its site into visual "modules" — search form, booking form, map — found its decomposition lines were already drawn for it: each module became a service, migrated one at a time, with the old orchestration layer delegating to the new backends as each went live. The lesson generalises: <strong>a UI already broken into components with clear owners is a migration that is half-planned already</strong>. A UI that isn't doesn't suit this pattern, and no amount of wishing makes it suit.</p>
+
+<h3 id="ch3-branch">Pattern: branch by abstraction</h3>
+<p>Strangler fig works at the perimeter. When the functionality you want is called from a dozen places <em>inside</em> the monolith — notifications being the standard example — there is no perimeter to intercept, so you build the seam yourself.</p>
+<ol>
+  <li>Create an abstraction over the functionality to be replaced.</li>
+  <li>Change the existing callers to use that abstraction. No behaviour change yet.</li>
+  <li>Write a second implementation that calls your new service. It can return "not implemented" for a long time.</li>
+  <li>Switch the abstraction to the new implementation.</li>
+  <li>Clean up: delete the old implementation, and optionally the abstraction itself.</li>
+</ol>
+
+<figure>
+<svg class="d" viewBox="0 0 680 290" role="img" aria-labelledby="f5t f5d">
+<title id="f5t">Branch by abstraction around notification code</title><desc id="f5d">Inside the monolith, callers talk to a NotificationSender abstraction, which has two implementations beneath it: the original local email sender, currently active, and a new implementation that calls out to a separate Notifications service. A feature toggle chooses between them.</desc>
+<defs><marker id="ah5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="25" y="30" width="440" height="212" rx="10"/><text class="ts" x="45" y="46" text-anchor="start" dominant-baseline="central">Monolith</text></g>
+<g class="neutral"><rect x="45" y="58" width="150" height="40" rx="8"/><text class="th" x="120" y="78" text-anchor="middle" dominant-baseline="central">12 call sites</text></g>
+<line class="arr" x1="197" y1="78" x2="248" y2="78" marker-end="url(#ah5)"/>
+<g class="cool"><rect x="250" y="58" width="195" height="40" rx="8"/><text class="th" x="347" y="78" text-anchor="middle" dominant-baseline="central">NotificationSender</text></g>
+<line class="arr" x1="310" y1="98" x2="150" y2="136" marker-end="url(#ah5)"/>
+<line class="arr" x1="347" y1="98" x2="347" y2="136" marker-end="url(#ah5)"/>
+<g class="neutral"><rect x="45" y="138" width="180" height="46" rx="8"/><text class="th" x="135" y="152" text-anchor="middle" dominant-baseline="central">LocalEmailSender</text><text class="ts" x="135" y="170" text-anchor="middle" dominant-baseline="central">old code · still active</text></g>
+<g class="cool"><rect x="250" y="138" width="195" height="46" rx="8"/><text class="th" x="347" y="152" text-anchor="middle" dominant-baseline="central">RemoteNotifier</text><text class="ts" x="347" y="170" text-anchor="middle" dominant-baseline="central">a thin client · dormant</text></g>
+<text class="ts" x="245" y="212" text-anchor="middle">a feature toggle decides which one the abstraction returns</text>
+<line class="arr" x1="447" y1="161" x2="508" y2="161" marker-end="url(#ah5)"/>
+<g class="cool"><rect x="510" y="138" width="145" height="46" rx="8"/><text class="th" x="582" y="152" text-anchor="middle" dominant-baseline="central">Notifications</text><text class="ts" x="582" y="170" text-anchor="middle" dominant-baseline="central">the new service</text></g>
+<text class="ts" x="340" y="272" text-anchor="middle">both implementations ship in the same binary; only one is wired up</text>
+</svg>
+<figcaption><b>My own drawing of the book's notification example.</b> The step that makes this safe is the third one: two implementations coexist in one deployed artefact, so switching is configuration rather than a release, and so is switching back. That also makes the abstraction usable as a live fallback — if the new service starts failing, the toggle flips to the old code without a deploy.</figcaption>
+</figure>
+
+<pre><code>// Step 3 and 4 in one place. Both implementations are compiled in;
+// the toggle decides which one callers actually get.
+public interface NotificationSender {
+    void send(Notification n);
+}
+
+public final class LocalEmailSender implements NotificationSender { /* the old code */ }
+
+public final class RemoteNotifier implements NotificationSender {
+    private final NotificationsClient client;
+    public void send(Notification n) { client.post("/notifications", n); }
+}
+
+public NotificationSender notifications() {
+    return toggles.isEnabled("notifications.use-service")
+         ? new RemoteNotifier(client)   // flip on, flip off, no deploy
+         : new LocalEmailSender();
+}</code></pre>
+<p>A variant the book calls <em>verify branch by abstraction</em> keeps both live and compares them, which is the next pattern.</p>
+
+<h3 id="ch3-parallel">Pattern: parallel run</h3>
+<p>Run both implementations against the same input, serve the result from the one you trust, and compare the two off to the side. The point is not just that the answers match — it's that the new one answers <em>fast enough</em>, with an acceptable failure rate, over a real workload.</p>
+<p>The book's own war story is a bank replacing the system that priced credit derivatives. Pricing was triggered by events, which made duplication easy: fan the event out, let both systems calculate, reconcile in the morning.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 250" role="img" aria-labelledby="f6t f6d">
+<title id="f6t">A parallel run comparing two pricing implementations</title><desc id="f6d">A pricing event fans out to both the existing pricer, which remains the source of truth, and the new pricing service. Both write their results to a store which is reconciled the following morning.</desc>
+<defs><marker id="ah6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="90" width="130" height="50" rx="8"/><text class="th" x="90" y="106" text-anchor="middle" dominant-baseline="central">Pricing event</text><text class="ts" x="90" y="125" text-anchor="middle" dominant-baseline="central">easy to duplicate</text></g>
+<line class="arr" x1="157" y1="108" x2="226" y2="70" marker-end="url(#ah6)"/>
+<line class="arr" x1="157" y1="122" x2="226" y2="162" marker-end="url(#ah6)"/>
+<g class="warm"><rect x="230" y="40" width="180" height="50" rx="8"/><text class="th" x="320" y="56" text-anchor="middle" dominant-baseline="central">Existing pricer</text><text class="ts" x="320" y="75" text-anchor="middle" dominant-baseline="central">still the source of truth</text></g>
+<g class="cool"><rect x="230" y="150" width="180" height="50" rx="8"/><text class="th" x="320" y="166" text-anchor="middle" dominant-baseline="central">New pricing service</text><text class="ts" x="320" y="185" text-anchor="middle" dominant-baseline="central">answers nobody acts on</text></g>
+<line class="arr" x1="412" y1="68" x2="468" y2="104" marker-end="url(#ah6)"/>
+<line class="arr" x1="412" y1="172" x2="468" y2="128" marker-end="url(#ah6)"/>
+<g class="neutral"><rect x="470" y="90" width="185" height="50" rx="8"/><text class="th" x="562" y="106" text-anchor="middle" dominant-baseline="central">Both sets of results</text><text class="ts" x="562" y="125" text-anchor="middle" dominant-baseline="central">compared offline</text></g>
+<text class="ts" x="340" y="228" text-anchor="middle">a month of daily reconciliation before the new system became the source of truth</text>
+</svg>
+<figcaption><b>My own drawing of the book's credit-derivative pricing example.</b> The detail I keep coming back to: most of the discrepancies turned out to be bugs in the <em>old</em> system, so the team had to prove from first principles that its new answers were the correct ones. A parallel run doesn't tell you which side is right — it tells you where to look.</figcaption>
+</figure>
+
+<p class="tname">reconciliation · one morning's output <em>what the comparison actually produces</em></p>
+<div class="tw"><table>
+  <tr><th>Trade</th><th>Existing pricer</th><th>New service</th><th>Δ</th><th>Verdict after review</th></tr>
+  <tr><td>CDS-1042</td><td>1,284,500</td><td>1,284,500</td><td>0</td><td>Agreed</td></tr>
+  <tr><td>CDS-1043</td><td>902,310</td><td>902,310</td><td>0</td><td>Agreed</td></tr>
+  <tr class="hl"><td>CDS-1061</td><td>455,900</td><td>458,220</td><td>+2,320</td><td>Old system rounded the coupon early — new one is right</td></tr>
+  <tr><td>CDS-1077</td><td>61,400</td><td>—</td><td>—</td><td>Timed out. Not a wrong answer, but still a failure</td></tr>
+</table></div>
+<p class="note">Rows three and four are the two different kinds of finding. A numeric difference is an argument to be settled with a domain expert; a missing answer is a non-functional failure that no amount of domain expertise fixes, and it is exactly what you would miss if you compared implementations in a unit test instead of over the network.</p>
+
+<h4>Spies, and not sending the email twice</h4>
+<p>Parallel runs break on side effects. You cannot send every customer two notifications while you verify a Notifications service. A <strong>spy</strong> — borrowed from unit testing — stands in for the lowest-level effect and records that it <em>would</em> have fired, so you can assert on it afterwards.</p>
+<p>The subtlety worth keeping: put the spy inside the new service, replacing only the final send, not inside the monolith in place of the network call. Spy in the monolith and you have verified nothing about timeouts, latency or partial failure — which were the things you most wanted to verify. And the further up you push the spy, the less of the system is actually under test.</p>
+<p>Related tools in the same family: GitHub's Scientist library for doing this at the code level, and <strong>dark launching</strong> (deploy and exercise without exposing) and <strong>canary releasing</strong> (expose to a fraction of users). All three are the same underlying move — separate deployment from release — pointed at different risks.</p>
+
+<h3 id="ch3-decorate">Pattern: decorating collaborator</h3>
+<p>Sometimes you don't want to move functionality out — you want to add new functionality that <em>reacts</em> to existing functionality, without touching the code that does it. Order placement is complicated and you would rather not go near it; but you would like customers to earn points when an order succeeds.</p>
+<p>So the proxy stops being a router and starts being a collaborator: it lets the call through, looks at the result, and on success calls the new Loyalty service itself.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 250" role="img" aria-labelledby="f7t f7d">
+<title id="f7t">A proxy awarding loyalty points after a successful order</title><desc id="f7d">A customer's order passes through a proxy to the monolith unchanged. When the monolith returns success, the proxy makes its own call to a new Loyalty service to award points. A note shows the failure case where the loyalty service needs the order value and has to call back into the monolith for it.</desc>
+<defs><marker id="ah7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="ts" x="170" y="30" text-anchor="middle">place order</text>
+<text class="ts" x="350" y="30" text-anchor="middle">forwarded as-is</text>
+<g class="neutral"><rect x="25" y="40" width="120" height="46" rx="8"/><text class="th" x="85" y="63" text-anchor="middle" dominant-baseline="central">Customer</text></g>
+<line class="arr" x1="147" y1="63" x2="193" y2="63" marker-end="url(#ah7)"/>
+<g class="cool"><rect x="195" y="40" width="130" height="46" rx="8"/><text class="th" x="260" y="54" text-anchor="middle" dominant-baseline="central">Proxy</text><text class="ts" x="260" y="72" text-anchor="middle" dominant-baseline="central">now has opinions</text></g>
+<line class="arr" x1="327" y1="63" x2="373" y2="63" marker-end="url(#ah7)"/>
+<g class="warm"><rect x="375" y="40" width="150" height="46" rx="8"/><text class="th" x="450" y="54" text-anchor="middle" dominant-baseline="central">Monolith</text><text class="ts" x="450" y="72" text-anchor="middle" dominant-baseline="central">unchanged</text></g>
+<line class="arr" x1="260" y1="88" x2="260" y2="156" marker-end="url(#ah7)"/>
+<text class="ts" x="275" y="122" text-anchor="start" dominant-baseline="central">on a 2xx response: award points</text>
+<g class="cool"><rect x="195" y="158" width="170" height="46" rx="8"/><text class="th" x="280" y="172" text-anchor="middle" dominant-baseline="central">Loyalty service</text><text class="ts" x="280" y="190" text-anchor="middle" dominant-baseline="central">new functionality</text></g>
+<text class="ts" x="385" y="172" text-anchor="start" dominant-baseline="central">if the order value isn't in the request</text>
+<text class="ts" x="385" y="190" text-anchor="start" dominant-baseline="central">or the response, it must call back — stop</text>
+<text class="ts" x="340" y="232" text-anchor="middle">the test: can the proxy decide from what it already sees?</text>
+</svg>
+<figcaption><b>My own drawing of the book's loyalty-points example.</b> The pattern is elegant exactly as long as the proxy can decide from the request and the response in front of it. The moment the new service has to call back into the monolith to find out how much the order was worth, you have added load and a circular dependency — and at that point changing the monolith to publish what's needed, or reaching for change data capture, is the better trade.</figcaption>
+</figure>
+
+<h3 id="ch3-cdc">Pattern: change data capture</h3>
+<p>The last resort, and the most invasive, because it couples you to the monolith's datastore rather than to anything it chose to expose. You don't intercept calls; you react to rows.</p>
+<p>The book's case for it is a good one: printing loyalty cards for newly enrolled customers. The enrolment response tells you only that enrolment worked — not the name and address you need to print a card — so a decorating collaborator would have to go fishing for data that may not be exposed at all. But an insert into the loyalty account table carries everything.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 230" role="img" aria-labelledby="f8t f8d">
+<title id="f8t">Change data capture driving a card printing service</title><desc id="f8d">The monolith enrols a customer, which inserts a row into its database. The commit appears in the database transaction log, where a change data capture process reads it and publishes a loyalty account created event to a broker. A card printing service consumes those events in batches.</desc>
+<defs><marker id="ah8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="25" y="36" width="124" height="46" rx="8"/><text class="th" x="87" y="50" text-anchor="middle" dominant-baseline="central">Monolith</text><text class="ts" x="87" y="68" text-anchor="middle" dominant-baseline="central">enrols a customer</text></g>
+<line class="arr" x1="151" y1="59" x2="191" y2="59" marker-end="url(#ah8)"/>
+<g class="neutral"><rect x="195" y="36" width="124" height="46" rx="8"/><text class="th" x="257" y="50" text-anchor="middle" dominant-baseline="central">Its database</text><text class="ts" x="257" y="68" text-anchor="middle" dominant-baseline="central">row inserted</text></g>
+<line class="arr" x1="321" y1="59" x2="361" y2="59" marker-end="url(#ah8)"/>
+<g class="neutral"><rect x="365" y="36" width="124" height="46" rx="8"/><text class="th" x="427" y="50" text-anchor="middle" dominant-baseline="central">Transaction log</text><text class="ts" x="427" y="68" text-anchor="middle" dominant-baseline="central">commits only</text></g>
+<line class="arr" x1="491" y1="59" x2="531" y2="59" marker-end="url(#ah8)"/>
+<g class="cool"><rect x="535" y="36" width="124" height="46" rx="8"/><text class="th" x="597" y="50" text-anchor="middle" dominant-baseline="central">CDC reader</text><text class="ts" x="597" y="68" text-anchor="middle" dominant-baseline="central">a separate process</text></g>
+<line class="arr" x1="597" y1="84" x2="597" y2="136" marker-end="url(#ah8)"/>
+<g class="neutral"><rect x="400" y="138" width="240" height="46" rx="8"/><text class="th" x="520" y="152" text-anchor="middle" dominant-baseline="central">LoyaltyAccountCreated</text><text class="ts" x="520" y="170" text-anchor="middle" dominant-baseline="central">published to the broker</text></g>
+<line class="arr" x1="398" y1="161" x2="346" y2="161" marker-end="url(#ah8)"/>
+<g class="cool"><rect x="150" y="138" width="194" height="46" rx="8"/><text class="th" x="247" y="152" text-anchor="middle" dominant-baseline="central">Card Printing service</text><text class="ts" x="247" y="170" text-anchor="middle" dominant-baseline="central">prints in batches</text></g>
+<text class="ts" x="340" y="212" text-anchor="middle">the queue is a feature here: printing wants a batch, not a card at a time</text>
+</svg>
+<figcaption><b>My own drawing of the book's loyalty-card example.</b> Reading the transaction log is the cleanest of the three implementations: only committed transactions appear in it, the reader is a separate process, and it can run against a replica of the log rather than contending with the live database. Note what the pattern buys here beyond access — the broker turns a stream of single enrolments into the batches the printer actually wants.</figcaption>
+</figure>
+
+<p class="tname">transaction log → events <em>what the CDC reader actually sees and emits</em></p>
+<div class="tw"><table>
+  <tr><th>LSN</th><th>Op</th><th>Table</th><th>Row</th><th>Event emitted</th></tr>
+  <tr><td>0/1A2F10</td><td>UPDATE</td><td>Customer</td><td>C-9182 · lastLogin</td><td>— (not a table we watch)</td></tr>
+  <tr class="hl"><td>0/1A2F44</td><td>INSERT</td><td>LoyaltyAccount</td><td>L-5520 · C-9182 · A. Patel · 14 Mill Road</td><td>LoyaltyAccountCreated</td></tr>
+  <tr><td>0/1A2F80</td><td>UPDATE</td><td>LoyaltyAccount</td><td>L-5520 · points 0 → 120</td><td>— (inserts only, for now)</td></tr>
+  <tr class="hl"><td>0/1A2FC2</td><td>INSERT</td><td>LoyaltyAccount</td><td>L-5521 · C-9183 · J. Okafor · 2 Cross Street</td><td>LoyaltyAccountCreated</td></tr>
+  <tr><td>0/1A3004</td><td>ROLLBACK</td><td>—</td><td>—</td><td>never reaches the log as a commit</td></tr>
+</table></div>
+<p class="note">Two highlighted inserts become two print jobs. The third row is the thing to notice: the reader is subscribed to <em>inserts on one table</em>, which is a far narrower contract than "we read their database" — but it is still a contract nobody wrote down, and a schema change that renames that table breaks it silently.</p>
+
+<h4>Three ways to implement it</h4>
+<div class="tw"><table>
+  <tr><th>Mechanism</th><th>Trade-off</th></tr>
+  <tr><td>Database triggers</td><td>No new infrastructure, and genuinely simple for one or two. The problem is that they're invisible from the application code — a system built on dozens of them becomes impossible to reason about. Use sparingly or not at all.</td></tr>
+  <tr class="hl"><td>Transaction log readers</td><td>The neatest option: outside the database, sees only committed changes, no need to work out what changed. The cost is a dependency on the log format, so your options are dictated by which database you run.</td></tr>
+  <tr><td>Batch delta copier</td><td>Simplest to understand, and the hardest to get right, because "what changed since the last run?" is often not answerable from the schema. Adding your own timestamps to find out is a lot of work to reimplement what a log reader gives you.</td></tr>
+</table></div>
+<pre><code>-- The trigger version: easy to write, easy to forget exists.
+CREATE TRIGGER loyalty_account_created
+AFTER INSERT ON LoyaltyAccount
+FOR EACH ROW
+EXECUTE FUNCTION notify_card_printing();   -- fires on every insert, forever
+
+-- The log-reader version: declared outside the database, visible in config,
+-- and scoped to exactly the one table whose inserts you care about.
+-- connector.properties
+table.include.list    = public.LoyaltyAccount
+skipped.operations    = u,d          # inserts only
+topic.prefix          = musiccorp
+plugin.name           = pgoutput</code></pre>
+
+<h3 id="ch3-pick">Choosing between them</h3>
+<div class="tw"><table>
+  <tr><th>Pattern</th><th>Touches the monolith's code?</th><th>Reach for it when</th></tr>
+  <tr class="hl"><td>Strangler fig</td><td>No</td><td>The functionality sits at the perimeter and calls to it are easy to recognise. Works on black-box third-party systems.</td></tr>
+  <tr><td>UI composition</td><td>No (the UI changes instead)</td><td>The interface already divides into pages or components with clear owners.</td></tr>
+  <tr><td>Branch by abstraction</td><td>Yes</td><td>The functionality is called from inside and there is no perimeter to intercept.</td></tr>
+  <tr><td>Parallel run</td><td>Either</td><td>Being wrong is expensive and you need evidence, not confidence, before switching.</td></tr>
+  <tr><td>Decorating collaborator</td><td>No</td><td>You are <em>adding</em> behaviour, and the request plus response already tell you everything you need.</td></tr>
+  <tr><td>Change data capture</td><td>No</td><td>You can't intercept at the perimeter, can't change the code, and the data has what you need. Last resort.</td></tr>
+</table></div>
+<p>One more thing worth repeating from this chapter: resist changing <em>behaviour</em> while migrating functionality. Move it, prove it's equivalent, then change it. Doing both at once means that when something breaks you cannot tell which decision broke it.</p>
+
+<div class="chapnav"><a href="#ch2">← Previous: Chapter 2</a><a href="#ch4">Next: Chapter 4, Decomposing the Database →</a></div>
+</article>
+
+<!-- ============ CHAPTER 4 ============ -->
+<article class="chapter" id="ch4">
+<div class="chap-head">
+  <div class="chap-num">Chapter 4 · The patterns</div>
+  <h2 class="chap-title">Decomposing the Database</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The shared database is the thing to get rid of; everything here is a route out of it, ordered from "stopgap" to "actually fixed".</li>
+    <li><strong>Views</strong>, <strong>wrapping services</strong> and a <strong>reporting database</strong> are coping patterns — they buy time by making the schema a deliberate contract instead of an accidental one.</li>
+    <li>Ownership moves in two directions: the monolith can <strong>expose aggregates</strong> the new service reads, and the new service can <strong>take over data</strong> the monolith used to own.</li>
+    <li><strong>Split the schema first</strong> if you can bear it — that's where the performance and integrity surprises live, and it's the reversible half.</li>
+    <li>You lose ACID across the split. <strong>Two-phase commit is not the answer</strong>; <strong>sagas</strong> are, and they are a modelling exercise, not a library.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Two families have been sharing one fridge. Splitting the code is like agreeing who cooks what; splitting the database is moving the food into two fridges — and discovering that half the recipes used ingredients from both shelves at once. That's the hard part, and it's why this chapter is the longest.</p>
+</div>
+
+<h3 id="ch4-shared">Pattern: the shared database</h3>
+<p>Several services reading and writing the same schema. It's the starting point, and it is bad for two linked reasons: nobody can tell what's safe to change, because the schema is an implicit contract with everybody; and nobody owns the data's business logic, because the logic for changing a row is scattered across every service that can write it.</p>
+<p>The book allows exactly two situations where it's defensible: read-only static reference data, and a schema that <em>is</em> the deliberate, documented, public interface of one service. Everything else is a problem you should be scheduling, not accepting.</p>
+
+<h3 id="ch4-views">Pattern: database view</h3>
+<p>If the monolith's schema has become a public contract by accident, a view turns it into one on purpose: present consumers with a limited, stable projection, then reshape the real tables beneath it. It's a decoupling move you can make without any consumer changing a line.</p>
+<p>The limits are real and worth stating plainly: views are usually read-only; they live in the same database engine, so the view can't hide a move to a different technology; materialised views trade staleness for performance; and the whole thing is still a database-shaped interface, so it can't express behaviour, only data. A view is a holding pattern that buys a safe window for schema change — not a destination.</p>
+
+<h3 id="ch4-wrap">Pattern: database wrapping service</h3>
+<p>One step better. Put a thin service in front of the shared schema and point consumers at it. The database doesn't change at all, which is the point: you have moved the mess behind an interface you control, and you can now decompose behind that interface at your own pace.</p>
+<p>Newman is honest that this is still a shared database wearing a hat — the service is doing nothing but data access. Its value is that it converts an unbounded number of coupled consumers into one, and gives the owning team somewhere to put the business logic as it reclaims it.</p>
+
+<h3 id="ch4-dbaas">Pattern: database-as-a-service interface</h3>
+<p>Some consumers genuinely want a database: reporting tools, analysts with SQL, bulk jobs. Rather than refusing them or letting them in, publish a <em>separate</em> read-only database, kept in sync by a mapping engine that the owning service controls.</p>
+<p>The key difference from a view is that the external database is a real, independent store: it can use a different engine, be shaped entirely for consumers, and absorb heavy queries without touching production. The cost is the mapping engine — a thing you now own, which lags, and which is one more piece to operate. Compared with a view, you get more freedom and more work.</p>
+
+<h3 id="ch4-own">Transferring ownership</h3>
+<p>Two patterns, pointing in opposite directions, and almost every extraction needs both.</p>
+<div class="tw"><table>
+  <tr><th>Pattern</th><th>Situation</th><th>Move</th></tr>
+  <tr><td>Aggregate exposing monolith</td><td>The new service needs data the monolith still rightfully owns — a new Invoice service needing employee details</td><td>Add an endpoint to the monolith and have the service call it. Slower than reading the tables, and far better: the endpoint you just designed is the specification for the Employee service you'll extract next.</td></tr>
+  <tr class="hl"><td>Change data ownership</td><td>The new service owns the business logic for data still sitting in the monolith's schema</td><td>Move the data out and make the monolith a consumer. This is the one that breaks foreign keys and transactions — the rest of the chapter is about surviving it.</td></tr>
+</table></div>
+<p>If the monolith only needs to <em>read</em> the data afterwards, you can project it back as a view, with all of a view's limits. Changing the monolith to call the service is strictly better where you're allowed to.</p>
+
+<h3 id="ch4-sync">Data synchronisation, and the tracer write</h3>
+<p>Here's the problem a strangler fig creates once state is involved. The ability to switch back is the pattern's main safety feature — but if the new service owns data, switching back means the monolith needs to see everything that happened while the service was live. Both sides have to see the same data, consistently, for the whole overlap.</p>
+<p>The simplest answer is <strong>synchronise data in the application</strong>, in three steps, drawn from a medical-records migration that could not be taken offline: bulk-copy the data and keep it current with change data capture; then deploy a version that writes to both stores but reads only the old one; then, once confidence is built, read from the new one while still writing to both. Only then retire the old schema.</p>
+
+<p class="tname">synchronise data in application <em>what is written and read at each step</em></p>
+<div class="tw"><table>
+  <tr><th>Step</th><th>Old schema</th><th>New schema</th><th>What it proves</th></tr>
+  <tr><td>0 · before</td><td>written, read · source of truth</td><td>does not exist</td><td>—</td></tr>
+  <tr><td>1 · bulk copy</td><td>written, read · still live</td><td>batch-loaded, then kept current by CDC</td><td>That the data can be moved at all, and that the shapes map</td></tr>
+  <tr class="hl"><td>2 · write both, read old</td><td>written, read · source of truth</td><td>written only</td><td>That writes to the new store succeed, at the right rate, without anyone depending on them yet</td></tr>
+  <tr><td>3 · write both, read new</td><td>written only · the way back</td><td>written, read · source of truth</td><td>That reads are correct. If they aren't, step 2 is one config change away</td></tr>
+  <tr><td>4 · retire</td><td>dropped</td><td>written, read</td><td>Nothing. This step is bookkeeping, and should be last by a comfortable margin</td></tr>
+</table></div>
+<p class="note">Step 2 is where the pattern earns its keep, and step 3 is where it is spent. Note what the pattern assumes: that at any moment <em>one</em> component is doing the writing. If both the monolith and the new service can take writes at once — during a canary, say — then both have to implement the synchronisation correctly and either one can corrupt it. At that point, don't use this pattern.</p>
+
+<p>The <strong>tracer write</strong> is the variant for the case where you can't flip wholesale. You move a <em>subset</em> of the data to the new service, which becomes the source of truth for just that subset, and migrate consumers one at a time. A payments company did this when pulling restaurant-and-delivery concerns out of a monolithic Order: a new Fulfillments service owned that slice, a feature-flagged background worker populated it <em>through the service's own API</em> rather than by inserting into its database, and every writer was then changed to call both systems.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 260" role="img" aria-labelledby="f9t f9d">
+<title id="f9t">A tracer write moving a subset of order data to a new service</title><desc id="f9d">The existing order system remains the source of truth for orders. A feature-flagged background worker copies fulfilment-related data into a new Fulfillments service through that service's public API. Upstream clients are then changed to write to both systems.</desc>
+<defs><marker id="ah9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="25" y="40" width="200" height="56" rx="8"/><text class="th" x="125" y="58" text-anchor="middle" dominant-baseline="central">Existing order system</text><text class="ts" x="125" y="78" text-anchor="middle" dominant-baseline="central">source of truth for Order</text></g>
+<line class="arr" x1="227" y1="68" x2="263" y2="68" marker-end="url(#ah9)"/>
+<g class="neutral"><rect x="265" y="40" width="150" height="56" rx="8"/><text class="th" x="340" y="58" text-anchor="middle" dominant-baseline="central">Background worker</text><text class="ts" x="340" y="78" text-anchor="middle" dominant-baseline="central">behind a feature flag</text></g>
+<line class="arr" x1="417" y1="68" x2="453" y2="68" marker-end="url(#ah9)"/>
+<g class="cool"><rect x="455" y="40" width="200" height="56" rx="8"/><text class="th" x="555" y="58" text-anchor="middle" dominant-baseline="central">Fulfillments service</text><text class="ts" x="555" y="78" text-anchor="middle" dominant-baseline="central">owns the fulfilment slice</text></g>
+<text class="ts" x="340" y="142" text-anchor="middle">via the service's own API</text>
+<line class="arr" x1="300" y1="168" x2="165" y2="102" marker-end="url(#ah9)"/>
+<line class="arr" x1="380" y1="168" x2="520" y2="102" marker-end="url(#ah9)"/>
+<g class="neutral"><rect x="240" y="170" width="200" height="50" rx="8"/><text class="th" x="340" y="186" text-anchor="middle" dominant-baseline="central">Upstream clients</text><text class="ts" x="340" y="205" text-anchor="middle" dominant-baseline="central">now write to both</text></g>
+<text class="ts" x="340" y="244" text-anchor="middle">two writes, not atomic — briefly inconsistent, and that was acceptable here</text>
+</svg>
+<figcaption><b>My own drawing of the book's order-fulfilment example.</b> Two details carry the pattern. The worker goes through the API, so the new service's schema stays private even during the migration. And the dual writes aren't atomic, so there is a window where one system has a change and the other doesn't — the team shipped this because the window was short enough that users never saw it. If your domain can't say the same, this pattern isn't free. An event-driven system sidesteps the dual-write problem by having both sides subscribe to the same stream, but it is still eventually consistent.</figcaption>
+</figure>
+
+<h3 id="ch4-order">Split the database first, or the code?</h3>
+<div class="tw"><table>
+  <tr><th>Order</th><th>What you learn early</th><th>What it costs</th></tr>
+  <tr class="hl"><td>Database first</td><td>Performance and data-integrity problems — the expensive surprises — before you've committed to any service boundary</td><td>No short-term benefit to show for the work. Split the repository layer along the lines you intend, and you get the same information for less.</td></tr>
+  <tr><td>Code first</td><td>Whether the service boundary makes sense, and you get the deployment benefit immediately</td><td>Leaves you with a service on a shared database — and teams routinely stop here, having taken the win and left the hard half undone.</td></tr>
+  <tr><td>Both together</td><td>Nothing incrementally</td><td>The biggest single step, and the one hardest to reverse. Newman advises against it for exactly that reason.</td></tr>
+</table></div>
+<p>Also worth separating: <strong>physical</strong> from <strong>logical</strong> separation. Two services with genuinely separate schemas on one database engine already have most of the decoupling benefit; moving to separate engines later is an operational change, not an architectural one. Splitting logically first and physically later is usually the cheaper order.</p>
+
+<h3 id="ch4-splittable">Pattern: split table</h3>
+<p>Sometimes one table straddles two bounded contexts. The book's example is an <code>Item</code> table holding both what the shop sells and how much of it is on the shelf — catalogue data and warehouse data in the same row.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 240" role="img" aria-labelledby="f10t f10d">
+<title id="f10t">Splitting one item table across two service boundaries</title><desc id="f10d">A single Item table holding catalogue columns and stock columns is split downwards into two tables: a catalogue item table owned by the Catalog service and a stock item table owned by the Warehouse service, joined only by the shared SKU.</desc>
+<defs><marker id="ah10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="235" y="30" width="210" height="72" rx="8"/><text class="th" x="340" y="48" text-anchor="middle" dominant-baseline="central">Item · one table</text><text class="ts" x="340" y="68" text-anchor="middle" dominant-baseline="central">sku · title · artist · price</text><text class="ts" x="340" y="86" text-anchor="middle" dominant-baseline="central">count · shelf</text></g>
+<line class="arr" x1="300" y1="104" x2="195" y2="146" marker-end="url(#ah10)"/>
+<line class="arr" x1="380" y1="104" x2="485" y2="146" marker-end="url(#ah10)"/>
+<g class="cool"><rect x="55" y="148" width="240" height="66" rx="8"/><text class="th" x="175" y="168" text-anchor="middle" dominant-baseline="central">CatalogItem · Catalog</text><text class="ts" x="175" y="190" text-anchor="middle" dominant-baseline="central">sku · title · artist · price</text></g>
+<g class="cool"><rect x="385" y="148" width="240" height="66" rx="8"/><text class="th" x="505" y="168" text-anchor="middle" dominant-baseline="central">StockItem · Warehouse</text><text class="ts" x="505" y="190" text-anchor="middle" dominant-baseline="central">sku · count · shelf</text></g>
+<text class="ts" x="340" y="232" text-anchor="middle">only the SKU crosses the boundary now</text>
+</svg>
+<figcaption><b>My own drawing of the book's item-table example.</b> Do this split inside the existing schema first, while it's still one database and still reversible. A foreign key from stock back to catalogue would be the natural thing to add — and is worth little here, since the tables are on their way to separate databases where no engine will enforce it.</figcaption>
+</figure>
+
+<p class="tname">before <em>one row, two owners</em></p>
+<div class="tw"><table>
+  <tr><th>sku</th><th>title</th><th>artist</th><th>price</th><th>count</th><th>shelf</th></tr>
+  <tr class="hl"><td>SKU-123</td><td>Born to Run</td><td>Bruce Springsteen</td><td>1299</td><td>42</td><td>D14</td></tr>
+  <tr><td>SKU-124</td><td>Kind of Blue</td><td>Miles Davis</td><td>1499</td><td>7</td><td>A02</td></tr>
+  <tr><td>SKU-125</td><td>Blue Lines</td><td>Massive Attack</td><td>1199</td><td>0</td><td>—</td></tr>
+</table></div>
+<div class="grid2">
+  <div>
+    <p class="tname">CatalogItem <em>owned by Catalog</em></p>
+    <div class="tw"><table>
+      <tr><th>sku</th><th>title</th><th>artist</th><th>price</th></tr>
+      <tr class="hl"><td>SKU-123</td><td>Born to Run</td><td>Bruce Springsteen</td><td>1299</td></tr>
+      <tr><td>SKU-124</td><td>Kind of Blue</td><td>Miles Davis</td><td>1499</td></tr>
+      <tr><td>SKU-125</td><td>Blue Lines</td><td>Massive Attack</td><td>1199</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <p class="tname">StockItem <em>owned by Warehouse</em></p>
+    <div class="tw"><table>
+      <tr><th>sku</th><th>count</th><th>shelf</th></tr>
+      <tr class="hl"><td>SKU-123</td><td>42</td><td>D14</td></tr>
+      <tr><td>SKU-124</td><td>7</td><td>A02</td></tr>
+      <tr><td>SKU-125</td><td>0</td><td>—</td></tr>
+    </table></div>
+  </div>
+</div>
+<p class="note">The highlighted row is one logical item in three places. Column-by-column this split is easy, because each column has one obvious owner. What makes it hard is the case the book turns to next.</p>
+
+<h4>When two contexts write the same column</h4>
+<p>A <code>Customer.Status</code> column goes <code>NOT_VERIFIED → VERIFIED</code> during sign-up, and finance code sets it to <code>SUSPENDED</code> when bills go unpaid. Two bounded contexts write one column.</p>
+<p>The resolution isn't to split the column — it's to decide whose state machine it belongs to. Status is part of the customer's life cycle, so it goes to the Customer service, and the new Finance service has to <em>ask</em> for a suspension rather than perform one. That's more code and a network call, and it is the correct answer: keeping an entity's state transitions inside one boundary is the whole reason the boundary exists. The price is that what used to be a local transaction is now a call that can fail halfway.</p>
+
+<h3 id="ch4-fk">Pattern: move foreign-key relationship to code</h3>
+<p>A monthly best-sellers report joins the <code>Ledger</code> table (what sold, by SKU) to the <code>Albums</code> table (what the SKU actually is), because "400 copies of SKU-123" is not a report anyone wants to read. Split Catalog from Finance and that join has nowhere to happen.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 280" role="img" aria-labelledby="f11t f11d">
+<title id="f11t">Replacing a database join with a service call</title><desc id="f11d">Before, monolithic finance code issues one select statement that joins the ledger table to the albums table inside a single database. After, a Finance service queries its own ledger schema, then calls a Catalog service, which queries its own albums schema.</desc>
+<defs><marker id="ah11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="25" y="20" text-anchor="start">Before · one query</text>
+<g class="neutral"><rect x="25" y="36" width="170" height="44" rx="8"/><text class="th" x="110" y="58" text-anchor="middle" dominant-baseline="central">Finance code</text></g>
+<line class="arr" x1="197" y1="58" x2="226" y2="58" marker-end="url(#ah11)"/>
+<g class="cool"><rect x="230" y="30" width="410" height="56" rx="8"/>
+<text class="ts" x="435" y="40" text-anchor="middle" dominant-baseline="central">join</text>
+<rect class="neutral" x="250" y="48" width="165" height="30" rx="6"/><text class="ts" x="332" y="63" text-anchor="middle" dominant-baseline="central">Ledger</text>
+<rect class="neutral" x="455" y="48" width="165" height="30" rx="6"/><text class="ts" x="537" y="63" text-anchor="middle" dominant-baseline="central">Albums</text>
+<line class="guide" x1="417" y1="63" x2="453" y2="63"/>
+</g>
+<text class="th" x="25" y="130" text-anchor="start">After · a query, a call, another query</text>
+<g class="cool"><rect x="25" y="150" width="130" height="46" rx="8"/><text class="th" x="90" y="164" text-anchor="middle" dominant-baseline="central">Finance</text><text class="ts" x="90" y="182" text-anchor="middle" dominant-baseline="central">builds the report</text></g>
+<line class="arr" x1="157" y1="173" x2="186" y2="173" marker-end="url(#ah11)"/>
+<g class="neutral"><rect x="190" y="150" width="105" height="46" rx="8"/><text class="th" x="242" y="164" text-anchor="middle" dominant-baseline="central">Ledger</text><text class="ts" x="242" y="182" text-anchor="middle" dominant-baseline="central">its schema</text></g>
+<line class="arr" x1="297" y1="173" x2="336" y2="173" marker-end="url(#ah11)"/>
+<g class="cool"><rect x="340" y="150" width="145" height="46" rx="8"/><text class="th" x="412" y="164" text-anchor="middle" dominant-baseline="central">Catalog service</text><text class="ts" x="412" y="182" text-anchor="middle" dominant-baseline="central">bulk SKU lookup</text></g>
+<line class="arr" x1="487" y1="173" x2="526" y2="173" marker-end="url(#ah11)"/>
+<g class="neutral"><rect x="530" y="150" width="125" height="46" rx="8"/><text class="th" x="592" y="164" text-anchor="middle" dominant-baseline="central">Albums</text><text class="ts" x="592" y="182" text-anchor="middle" dominant-baseline="central">its schema</text></g>
+<text class="ts" x="340" y="228" text-anchor="middle">the join still happens — it just happens in Finance, not in the database</text>
+<text class="ts" x="340" y="252" text-anchor="middle">and the database can no longer tell you the SKU still exists</text>
+</svg>
+<figcaption><b>My own drawing of the book's best-sellers report example.</b> Two things are lost, not one. The latency is the obvious cost, and here it barely matters — a monthly report can be cached and the lookup can be done in bulk. The quiet loss is referential integrity: nothing now prevents the Catalog service deleting an album the Ledger still refers to.</figcaption>
+</figure>
+
+<pre><code>-- Before: the database does the join, and guarantees the album exists.
+SELECT a.title, a.artist, SUM(l.qty) AS copies, SUM(l.amount) AS revenue
+FROM   Ledger l
+JOIN   Albums a ON a.sku = l.sku
+WHERE  l.sold_on &gt;= DATE '2019-10-01' AND l.sold_on &lt; DATE '2019-11-01'
+GROUP  BY a.title, a.artist
+ORDER  BY copies DESC
+LIMIT  10;</code></pre>
+<pre><code>// After: one local query, one bulk call, and a decision about missing rows.
+const rows = await ledger.topSellers(month, 10);        // [{sku, copies, revenue}]
+const skus = rows.map(r =&gt; r.sku);
+
+// Ask once for all ten, not ten times for one.
+const albums = await catalog.lookup(skus);              // { 'SKU-123': {...}, ... }
+
+return rows.map(r =&gt; ({
+  ...r,
+  // The join is now ours, so the missing case is ours too. The database
+  // used to make this branch unreachable; nothing does now.
+  title:  albums[r.sku]?.title  ?? `(withdrawn: ${r.sku})`,
+  artist: albums[r.sku]?.artist ?? 'unknown',
+}));</code></pre>
+
+<p class="tname">the join, by hand <em>what Finance has locally, and what it has to go and fetch</em></p>
+<div class="tw"><table>
+  <tr><th>From Ledger (local)</th><th>copies</th><th>revenue</th><th>From Catalog (one bulk call)</th></tr>
+  <tr class="hl"><td>SKU-123</td><td>400</td><td>1596.00</td><td>Born to Run · Bruce Springsteen</td></tr>
+  <tr><td>SKU-124</td><td>318</td><td>1427.00</td><td>Kind of Blue · Miles Davis</td></tr>
+  <tr class="hl"><td>SKU-901</td><td>211</td><td>903.00</td><td><em>not found</em> — withdrawn from the catalogue last week</td></tr>
+</table></div>
+<p class="note">The left three columns are everything Finance knows on its own: a list of SKUs and numbers, which is not a report. The third row is the consistency problem made concrete — the ledger is right that 211 copies sold, and the catalogue is right that the album no longer exists. Neither is wrong, and no join will reconcile them. Options: don't allow hard deletes in Catalog, or check with Catalog before deleting, or accept it and render something sensible. The book's preference is the first — make the delete a soft one, because the historical record is real.</p>
+
+<h3 id="ch4-static">Shared static reference data</h3>
+<p>Country codes. Every system has a table like this, and it blocks decomposition out of all proportion to its importance. The options, roughly in order of how much machinery they need:</p>
+<div class="tw"><table>
+  <tr><th>Option</th><th>When it's fine</th><th>When it bites</th></tr>
+  <tr class="hl"><td>Duplicate the data per service</td><td>Almost always, for data like this. The last country code was added in 2011 — the "but updates!" objection is weaker than it feels</td><td>When inconsistency between copies actually changes an outcome, rather than just being untidy</td></tr>
+  <tr><td>A dedicated shared schema</td><td>Larger reference datasets where duplication is genuinely wasteful</td><td>You have reintroduced a shared database, with all the coupling that implies</td></tr>
+  <tr><td>A shared library</td><td>Truly static data, and you accept a redeploy to change it</td><td>Services run different library versions, so you get inconsistency anyway — just harder to see</td></tr>
+  <tr><td>A dedicated service</td><td>When the data changes often enough to need one owner, or has behaviour attached</td><td>A service to serve a two-column table is a lot of operational weight. Add caching and you're back to eventual consistency, which is what duplication gave you for free</td></tr>
+</table></div>
+<p>The question that settles it is not "how do we avoid duplication?" but "what breaks if two services briefly disagree?" For the warehouse recording where a CD was pressed, nothing breaks. For a tax calculation, something might.</p>
+
+<h3 id="ch4-tx">Transactions, and why not two-phase commit</h3>
+<p>Splitting a table splits a transaction. ACID's guarantees were doing real work for you, and it's worth being precise about which one you lose: you keep consistency, isolation and durability <em>within</em> each service, and you lose <strong>atomicity</strong> across them. Two changes that used to succeed or fail together now succeed or fail separately.</p>
+<p>Two-phase commit is the obvious reach: a coordinator asks every participant to vote, then tells them all to commit. It fails in three ways that matter here. Participants hold <strong>locks</strong> between the vote and the commit, so latency becomes contention. A coordinator that dies mid-protocol leaves participants <strong>blocked</strong>, holding those locks. And the commits aren't simultaneous, so there is a window of observable inconsistency anyway — you've paid for atomicity and still got a window. Newman's advice is unambiguous: don't.</p>
+<p><a href="../ddia/">DDIA</a> covers this ground in much more depth, including why the blocking problem is fundamental rather than an implementation detail. The question Newman actually wants you to sit with is different and sharper: <em>is this really one transaction?</em> Often two operations were in one transaction because they were in one database, not because the business requires them to be atomic. If they genuinely must be, that is strong evidence the service boundary is in the wrong place.</p>
+
+<h3 id="ch4-sagas">Sagas</h3>
+<p>A saga is the alternative: model the long-running operation explicitly as a sequence of steps, each committed locally in its own ACID transaction, with a defined way to recover when a step fails. It doesn't give you atomicity. What it gives you is enough information to know which state you are in and what to do about it.</p>
+<p>Recovery comes in two flavours, and real processes mix them. <strong>Backward recovery</strong> undoes committed work with <em>compensating transactions</em>. <strong>Forward recovery</strong> retries from the failure point, which requires having persisted enough to retry.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 276" role="img" aria-labelledby="f12t f12d">
+<title id="f12t">An order fulfilment saga failing part way and rolling back</title><desc id="f12d">Four steps run left to right: take payment, award points, pack item, dispatch. Packing fails because the item is not on the shelf. The two committed steps each have a compensating transaction beneath them, run in reverse order, and dispatch never runs at all.</desc>
+<defs><marker id="ah12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="25" y="40" width="140" height="46" rx="8"/><text class="th" x="95" y="54" text-anchor="middle" dominant-baseline="central">Take payment</text><text class="ts" x="95" y="72" text-anchor="middle" dominant-baseline="central">committed</text></g>
+<line class="arr" x1="167" y1="63" x2="193" y2="63" marker-end="url(#ah12)"/>
+<g class="cool"><rect x="195" y="40" width="140" height="46" rx="8"/><text class="th" x="265" y="54" text-anchor="middle" dominant-baseline="central">Award points</text><text class="ts" x="265" y="72" text-anchor="middle" dominant-baseline="central">committed</text></g>
+<line class="arr" x1="337" y1="63" x2="363" y2="63" marker-end="url(#ah12)"/>
+<g class="warm"><rect x="365" y="40" width="140" height="46" rx="8"/><text class="th" x="435" y="54" text-anchor="middle" dominant-baseline="central">Pack item</text><text class="ts" x="435" y="72" text-anchor="middle" dominant-baseline="central">not on the shelf</text></g>
+<line class="arr" x1="507" y1="63" x2="533" y2="63" marker-end="url(#ah12)"/>
+<g class="neutral"><rect x="535" y="40" width="140" height="46" rx="8"/><text class="th" x="605" y="54" text-anchor="middle" dominant-baseline="central">Dispatch</text><text class="ts" x="605" y="72" text-anchor="middle" dominant-baseline="central">never ran</text></g>
+<line class="arr" x1="95" y1="88" x2="95" y2="146" marker-end="url(#ah12)"/>
+<line class="arr" x1="265" y1="88" x2="265" y2="146" marker-end="url(#ah12)"/>
+<g class="warm"><rect x="25" y="148" width="140" height="46" rx="8"/><text class="th" x="95" y="162" text-anchor="middle" dominant-baseline="central">Refund payment</text><text class="ts" x="95" y="180" text-anchor="middle" dominant-baseline="central">step 2 of rollback</text></g>
+<g class="warm"><rect x="195" y="148" width="140" height="46" rx="8"/><text class="th" x="265" y="162" text-anchor="middle" dominant-baseline="central">Remove points</text><text class="ts" x="265" y="180" text-anchor="middle" dominant-baseline="central">step 1 of rollback</text></g>
+<text class="ts" x="355" y="162" text-anchor="start" dominant-baseline="central">compensations run in reverse order,</text>
+<text class="ts" x="355" y="180" text-anchor="start" dominant-baseline="central">and each one is itself a new transaction</text>
+<text class="ts" x="340" y="230" text-anchor="middle">award the points after dispatch instead, and this rollback loses a step entirely</text>
+<text class="ts" x="340" y="254" text-anchor="middle">an email already sent is compensated only by a second, apologetic email</text>
+</svg>
+<figcaption><b>My own drawing of the book's order fulfilment example.</b> These are <em>semantic</em> rollbacks: the original transactions really happened and cannot be made not to have happened. That has a design consequence worth internalising — reordering the saga so that the steps most likely to fail come first means fewer compensations have to exist at all. And some steps shouldn't roll back: once payment is taken and the item is packed, a failure to dispatch is a retry, or a human, not a refund.</figcaption>
+</figure>
+
+<pre><code>// An orchestrated saga: one coordinator, explicit compensations, visible state.
+const steps = [
+  { do: () =&gt; payment.take(order),     undo: () =&gt; payment.refund(order) },
+  { do: () =&gt; warehouse.pack(order),   undo: () =&gt; warehouse.unpack(order) },
+  { do: () =&gt; loyalty.award(order),    undo: () =&gt; loyalty.revoke(order) },
+  { do: () =&gt; shipping.dispatch(order), undo: null },   // fail forward: retry, don't refund
+];
+
+const done = [];
+for (const step of steps) {
+  try {
+    await step.do();
+    done.push(step);                       // persist this, or a crash loses the trail
+  } catch (e) {
+    if (!step.undo &amp;&amp; isRetryable(e)) { await retryOrEscalate(step); continue; }
+    for (const s of done.reverse()) await s.undo();   // backward recovery
+    return saga.fail(order, e);
+  }
+}</code></pre>
+
+<div class="tw"><table>
+  <tr><th></th><th>Orchestrated saga</th><th>Choreographed saga</th></tr>
+  <tr><td>Control</td><td>One coordinator calls each service in turn</td><td>Each service reacts to events; nobody is in charge</td></tr>
+  <tr class="hl"><td>Visibility</td><td>Easy — the coordinator's state <em>is</em> the saga's state</td><td>Hard. You need a correlation ID and a way to project saga state from the event stream</td></tr>
+  <tr><td>Coupling</td><td>Higher: the coordinator knows every participant, and tends to accumulate domain logic that belongs elsewhere</td><td>Lower: participants know the events, not each other</td></tr>
+  <tr><td>Good for</td><td>Processes where someone must be able to answer "where is order 4471?"</td><td>Processes where you want services genuinely independent and can invest in tracing</td></tr>
+</table></div>
+<p>One honest note on both: a saga is not a library you install. It's a decision, per step, about whether failure means undo or retry, and what "undo" even means for an action that reached the outside world. That modelling is the work; the code above is the easy part.</p>
+
+<div class="chapnav"><a href="#ch3">← Previous: Chapter 3</a><a href="#ch5">Next: Chapter 5, Growing Pains →</a></div>
+</article>
+
+<div class="part">After the split</div>
+
+<!-- ============ CHAPTER 5 ============ -->
+<article class="chapter" id="ch5">
+<div class="chap-head">
+  <div class="chap-num">Chapter 5 · After the split</div>
+  <h2 class="chap-title">Growing Pains</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Microservices are a <strong>dial, not a switch</strong>. Different problems arrive at different numbers of services, and the number is the best single predictor.</li>
+    <li>Problems that bite almost immediately: <strong>reporting</strong> and <strong>breaking changes</strong>. Both are foreseeable, and both are routinely foreseen too late.</li>
+    <li>Problems that bite in the middle: <strong>local developer experience</strong>, <strong>running too many things</strong>, <strong>monitoring</strong>, <strong>end-to-end testing</strong>.</li>
+    <li>Problems that bite at scale: <strong>ownership</strong>, <strong>global versus local optimisation</strong>, <strong>resiliency</strong>, and <strong>orphaned services</strong>.</li>
+    <li>The chapter's real advice is to build the feedback mechanisms that will tell you which one you've reached, rather than to pre-solve all of them.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Two pets are easy. Ten pets and you need a feeding rota. A hundred pets and you need to know which ones you still have, who's looking after each one, and what happens when one gets ill at 3am. Nothing went wrong between two and a hundred — you just crossed thresholds, and each one needed something you didn't need before.</p>
+</div>
+
+<h3 id="ch5-dial">More services, more pain</h3>
+<p>Newman is careful to caveat his own chart — it's based on anecdote, not data — but the framing is the useful part. These aren't failures to avoid; they're thresholds to recognise, and the cost of recognising one late is much higher than the cost of preparing for it early.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f13t f13d">
+<title id="f13t">Roughly when each growing pain arrives</title><desc id="f13d">Labels placed along a horizontal axis for number of services. Reporting and breaking changes sit near the left, at a handful of services. Local developer experience, running too many things, monitoring and end-to-end testing sit in the middle. Ownership at scale, global versus local optimisation, robustness and orphaned services sit towards the right, at a hundred or more services.</desc>
+<defs><marker id="ah13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="80" y="30" width="120" height="28" rx="14"/><text class="ts" x="140" y="44" text-anchor="middle" dominant-baseline="central">Reporting</text></g>
+<g class="warm"><rect x="440" y="30" width="190" height="28" rx="14"/><text class="ts" x="535" y="44" text-anchor="middle" dominant-baseline="central">Ownership at scale</text></g>
+<g class="cool"><rect x="110" y="70" width="170" height="28" rx="14"/><text class="ts" x="195" y="84" text-anchor="middle" dominant-baseline="central">Breaking changes</text></g>
+<g class="warm"><rect x="450" y="70" width="180" height="28" rx="14"/><text class="ts" x="540" y="84" text-anchor="middle" dominant-baseline="central">Global vs local</text></g>
+<g class="neutral"><rect x="150" y="110" width="210" height="28" rx="14"/><text class="ts" x="255" y="124" text-anchor="middle" dominant-baseline="central">Local dev experience</text></g>
+<g class="warm"><rect x="505" y="110" width="160" height="28" rx="14"/><text class="ts" x="585" y="124" text-anchor="middle" dominant-baseline="central">Orphaned services</text></g>
+<g class="neutral"><rect x="200" y="150" width="220" height="28" rx="14"/><text class="ts" x="310" y="164" text-anchor="middle" dominant-baseline="central">Running too many things</text></g>
+<g class="warm"><rect x="440" y="150" width="200" height="28" rx="14"/><text class="ts" x="540" y="164" text-anchor="middle" dominant-baseline="central">Robustness, resiliency</text></g>
+<g class="neutral"><rect x="230" y="190" width="200" height="28" rx="14"/><text class="ts" x="330" y="204" text-anchor="middle" dominant-baseline="central">Monitoring and tracing</text></g>
+<g class="neutral"><rect x="450" y="190" width="170" height="28" rx="14"/><text class="ts" x="535" y="204" text-anchor="middle" dominant-baseline="central">End-to-end testing</text></g>
+<line class="arr" x1="70" y1="250" x2="650" y2="250" marker-end="url(#ah13)"/>
+<line class="guide" x1="140" y1="244" x2="140" y2="256"/>
+<line class="guide" x1="260" y1="244" x2="260" y2="256"/>
+<line class="guide" x1="410" y1="244" x2="410" y2="256"/>
+<line class="guide" x1="560" y1="244" x2="560" y2="256"/>
+<text class="ts" x="140" y="270" text-anchor="middle">a handful</text>
+<text class="ts" x="260" y="270" text-anchor="middle">about 10</text>
+<text class="ts" x="410" y="270" text-anchor="middle">about 50</text>
+<text class="ts" x="560" y="270" text-anchor="middle">100 and up</text>
+<text class="ts" x="340" y="292" text-anchor="middle">number of logical services — deliberately imprecise</text>
+</svg>
+<figcaption><b>My own version of the book's pain-points overview.</b> Cool labels are the ones to plan for before you start; warm ones can wait until you are closer. The variable the axis can't show is <em>coupling</em>: a tightly coupled architecture drags the testing, tracing and robustness problems leftwards, so a coupled estate of twenty services can hurt like a clean one of eighty.</figcaption>
+</figure>
+
+<h3 id="ch5-ownership">Ownership at scale</h3>
+<p>Three models, borrowed from Fowler: <strong>strong</strong> (services have owners; outsiders submit changes for review), <strong>weak</strong> (services have owners, but anyone can change anything if they talk to them first), and <strong>collective</strong> (nobody owns anything).</p>
+<p>Collective ownership works fine for roughly twenty colocated developers, because consensus about what a good change looks like can actually form and stay formed. It fails badly during fast growth — one company in the book went from forty developers to over a hundred with no ownership lines and ended up with a distributed monolith that someone on the team described as being full of holes, because anyone could punch a new one whenever it was convenient. The painful asymmetry: this failure mode is easy to fix in a monolith and expensive to fix once it's spread across a network.</p>
+<p>At real scale, strong ownership is close to universal — with each team practising collective ownership <em>locally</em>, inside its own services.</p>
+
+<h3 id="ch5-breaking">Breaking changes</h3>
+<p>Independent deployability means your consumers must be able to keep working while you change. Three moves, in order:</p>
+<ul>
+  <li><strong>Eliminate accidental breakage.</strong> An explicit schema catches structural breaks — a method that took two parameters now taking one. Avoid tooling that generates schemas from code: making the contract change a deliberate, manual act is a feature, because it forces a pause. Semantic breakage (same shape, different meaning) is only caught by tests.</li>
+  <li><strong>Think twice before breaking deliberately.</strong> Prefer expansion: add the new thing, keep the old. Supporting old code is often less work than coordinating a breaking change.</li>
+  <li><strong>Give consumers time.</strong> Either run two versions of the service side by side, or expose two contracts from one service. The second is usually less painful — one deployable, one set of bug fixes, no source branching.</li>
+</ul>
+<pre><code>// A consumer-driven contract: the consumer writes down what it needs,
+// and the provider's build fails when it stops being true.
+describe('Finance expects from Catalog', () =&gt; {
+  it('returns title and artist for a known SKU', async () =&gt; {
+    await provider
+      .given('SKU-123 exists')
+      .uponReceiving('a bulk lookup including SKU-123')
+      .withRequest({ method: 'POST', path: '/catalog/lookup',
+                     body: { skus: ['SKU-123'] } })
+      .willRespondWith({ status: 200, body: {
+        'SKU-123': { title: like('Born to Run'), artist: like('B. Springsteen') }
+      }});
+    // Renaming 'artist' breaks this test in Catalog's pipeline,
+    // not in Finance's production logs at month end.
+  });
+});</code></pre>
+
+<h3 id="ch5-reporting">Reporting</h3>
+<p>This one bites earliest and gets noticed latest, because the people it hurts aren't in the standup. A monolithic database hands analysts a ready-made schema to join across; decomposing it doesn't remove the need to analyse everything together, it just makes it much harder.</p>
+<p>The fix is to separate the reporting store from the services' operational stores, and have services push into it. That lets the reporting schema be designed for reporting — and lets it keep looking like the old monolithic schema, if that's what spares your analysts a rewrite. Change data capture is the obvious way to populate it; so are events, views, or explicit writes from service code.</p>
+
+<h3 id="ch5-monitoring">Monitoring and troubleshooting</h3>
+<p>The monolith let you ask "is the box healthy?" and "is the process up?" and mostly get an answer. With many services the useful questions change shape:</p>
+<ul>
+  <li><strong>Log aggregation</strong> first. It's the lowest-effort, highest-value step, and the book suggests treating it as a readiness test: if you can't do log aggregation, you aren't ready for microservices. That's a reasonable gate.</li>
+  <li><strong>Correlation IDs</strong> next: one ID attached at the edge and passed through every downstream call, so one user action is one searchable story. Retrofitting these is miserable; add them before you need them.</li>
+  <li><strong>Distributed tracing</strong> once you have enough hops that "which service was slow?" stops being obvious. Tools like Jaeger exist for this and you should not build your own.</li>
+  <li><strong>Testing in production</strong> — synthetic transactions, smoke tests against the live system — because at some point pre-production stops resembling production closely enough to be informative.</li>
+</ul>
+<p>The underlying shift is from <em>monitoring</em> (a fixed set of questions, answered by dashboards) to <strong>observability</strong> (asking new questions about a system's behaviour without shipping new code to answer them). The distinction sounds like vocabulary until the first incident whose cause you didn't think to instrument.</p>
+
+<h3 id="ch5-devex">Local developer experience, and running too many things</h3>
+<p>Two different pains with the same root. Locally, there's a hard limit to how many services one laptop will run — reached far sooner on the JVM than with Go or Python — and the first symptom is builds getting slower and developers asking for bigger machines, which buys time rather than a fix. The real answers are stubbing out what you don't own, or a hybrid setup where your local service talks to a remote cluster for the rest.</p>
+<p>Teams with <em>strong</em> ownership of a few services hit this later, because they mostly work on their own services and build stubs for everyone else's. Teams with collective ownership hit it sooner, because they need to switch context into anything.</p>
+<p>In production the equivalent is desired state management: as the number of processes grows, deploying and configuring them by the methods that worked for one monolith stops scaling, and you need a platform that knows what <em>should</em> be running and puts it back when it isn't.</p>
+
+<h3 id="ch5-testing">End-to-end testing</h3>
+<p>Large end-to-end tests get slower, flakier and harder to own as service count rises, and their worst property is organisational: a test spanning five teams' services belongs to nobody, so nobody fixes it.</p>
+<div class="tw"><table>
+  <tr><th>Move</th><th>What it changes</th></tr>
+  <tr class="hl"><td>Keep test scope inside a team</td><td>Tests that cross services are fine; tests that cross <em>team boundaries</em> are the problem. Ownership of a test has to land somewhere.</td></tr>
+  <tr><td>Consumer-driven contracts</td><td>Replaces much cross-service testing with per-consumer expectations, which also surfaces that different consumers want different things from you.</td></tr>
+  <tr><td>Progressive delivery</td><td>Canary releases and automated rollback on latency or error thresholds. Effort spent reducing the impact of production problems can beat effort spent trying to prevent all of them.</td></tr>
+  <tr><td>Refine the suite continuously</td><td>Be as willing to delete a test as to add one. A suite nobody prunes becomes a suite nobody trusts.</td></tr>
+</table></div>
+
+<h3 id="ch5-global">Global versus local optimisation</h3>
+<p>Give teams autonomy and each will make locally sensible decisions. Three teams independently pick three databases; each choice is defensible; the organisation now pays for three sets of expertise and licences to get capabilities that overlap almost entirely.</p>
+<p>The giveaway is usually accidental — you overhear that two teams solved the same problem separately. The fix isn't to take the decision back; it's a forum where local decisions become visible early enough to be compared, such as a cross-team technical group or community of practice. Autonomy without visibility is just duplication you haven't noticed yet.</p>
+
+<h3 id="ch5-resiliency">Robustness and resiliency</h3>
+<p>More services and more calls between them means more exposure to cascading failure and back pressure. Newman's starting questions are disarmingly simple and genuinely useful, asked of each call you make: <em>do I know how this can fail?</em> and <em>if it fails, do I know what I should do?</em></p>
+<p>The mechanics follow from the answers — timeouts, circuit breakers, bulkheads, asynchronous messaging to remove temporal coupling, multiple instances with desired state management. But resiliency isn't a set of patterns, it's a practice: the concrete version is writing down what you learned from each production incident, because the alternative is solving the same problem every few months without noticing.</p>
+
+<h3 id="ch5-orphans">Orphaned services</h3>
+<p>The most mundane problem in the chapter and, at scale, one of the most common: services that have run happily for years with nobody responsible for them. Stability is exactly what you wanted — until something needs to change and nobody knows where the source code is. Some teams in the book genuinely did not.</p>
+<p>The remedy is boring and effective: a registry of service metadata, often built in-house, sometimes just a crawler over repositories looking for a metadata file. A financial-news organisation went further and attached an operability score to each service — is it monitored, does it have an owner, is it on a supported runtime — which turns "do we know what we have?" into a number someone can be accountable for.</p>
+
+<h3 id="ch5-summary">The short version</h3>
+<div class="tw"><table>
+  <tr><th>Pain</th><th>Roughly when</th><th>First move</th></tr>
+  <tr class="hl"><td>Reporting</td><td>Immediately, at the first schema split</td><td>Separate the reporting store; ask the analysts before you split anything</td></tr>
+  <tr class="hl"><td>Breaking changes</td><td>As soon as you have two services</td><td>Explicit schemas, expansion over replacement, consumer-driven contracts</td></tr>
+  <tr><td>Local developer experience</td><td>~10 services, sooner on heavy runtimes</td><td>Stub what you don't own; a hybrid local/remote setup</td></tr>
+  <tr><td>Running too many things</td><td>~10–20 services</td><td>A platform that does desired state management</td></tr>
+  <tr><td>Monitoring and troubleshooting</td><td>~20 services</td><td>Log aggregation, then correlation IDs, then tracing</td></tr>
+  <tr><td>End-to-end testing</td><td>~20–30 services</td><td>Keep test ownership inside one team; add progressive delivery</td></tr>
+  <tr><td>Ownership at scale</td><td>50+ services, or fast hiring</td><td>Move from collective to strong ownership before the growth, not after</td></tr>
+  <tr><td>Global vs local optimisation</td><td>50+ services, multiple teams</td><td>A cross-team forum that makes local decisions visible</td></tr>
+  <tr><td>Robustness and resiliency</td><td>Grows with call count, not service count</td><td>Ask the two questions of every call; write incidents down</td></tr>
+  <tr><td>Orphaned services</td><td>100+ services, or several years in</td><td>A service registry with an owner field that is actually required</td></tr>
+</table></div>
+
+<div class="chapnav"><a href="#ch4">← Previous: Chapter 4</a><a href="#ch6">Next: Chapter 6, Closing Words →</a></div>
+</article>
+
+<!-- ============ CHAPTER 6 ============ -->
+<article class="chapter" id="ch6">
+<div class="chap-head">
+  <div class="chap-num">Chapter 6 · After the split</div>
+  <h2 class="chap-title">Closing Words</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Microservices are not the goal, and they are not a binary state. They are one option with a real price.</li>
+    <li>Incremental migration is the whole method: small steps, each independently useful, each reversible.</li>
+    <li>Nothing is proven outside production.</li>
+    <li>You are allowed to stop partway, and the incremental approach is what makes that an option rather than a failure.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>The last page says what the first page said, because it's the bit people forget: you weren't trying to get microservices. You were trying to make something better, and this was one way to try.</p>
+</div>
+
+<h3 id="ch6-recap">What the book actually argues</h3>
+<p>Two pages of closing, so here is the whole argument in one paragraph. Decide what outcome you want and check whether something cheaper gets you there. If microservices are the answer, change the system a slice at a time, choosing the least invasive pattern that fits, keeping each step reversible and putting each one into production before believing it. Expect the database to be the hard part and don't defer it indefinitely. Expect new classes of problem as the number of services grows, and build the feedback mechanisms that will tell you which one you've hit.</p>
+
+<h3 id="ch6-mine">What I'd actually do on Monday</h3>
+<p>My own summary, not the book's, written for the version of me who has to use these notes:</p>
+<ul>
+  <li><strong>Write the goal down in one sentence</strong>, with a measure, before touching anything. If I can't, nothing below matters.</li>
+  <li><strong>Reach for a modular monolith first</strong>, and be genuinely willing to stop there. It's the option this book is most careful to defend and the one teams skip fastest.</li>
+  <li><strong>Pick the first service for how much it teaches, not how much it earns.</strong> Easy and slightly valuable beats valuable and entangled, exactly once.</li>
+  <li><strong>Do log aggregation and correlation IDs before the second service</strong>, because retrofitting them is the one thing in Chapter 5 that gets strictly worse with time.</li>
+  <li><strong>Treat every pattern here as having an exit.</strong> If I can't describe how to undo a step, I don't understand it well enough to take it.</li>
+  <li><strong>Talk to whoever runs the reports</strong> before splitting a single table.</li>
+</ul>
+
+<div class="callout"><p><strong>Where to read next.</strong> The database and transaction material here is a summary of ground <a href="../ddia/">DDIA</a> covers properly — go there for why two-phase commit blocks and what eventual consistency really costs. For the architecture and organisational arguments this book assumes you've already had, <a href="../building-microservices/">Building Microservices</a> is the companion volume, and Newman cross-references it constantly.</p></div>
+
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../building-microservices/">Also read: Building Microservices notes →</a></div>
+</article>
+
+<footer>
+These are personal study notes written in my own words, with my own diagrams. All the ideas come from <em>Monolith to Microservices</em> by Sam Newman (O'Reilly, 2019). The figures here are my own redrawings of the book's worked examples, not reproductions of its illustrations. If you find these useful, read the book — it is more careful about the trade-offs than any summary can be.
+</footer>
+</main>
+</div>
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc > ol > li > a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
