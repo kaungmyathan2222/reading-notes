@@ -9,6 +9,7 @@ Notes on software engineering books, rewritten in my own words with diagrams and
 | *Software Engineering at Google*, Winters, Manshreck & Wright (2020) | [`swe-at-google/`](swe-at-google/) | ✅ 26 / 26 chapters |
 | *Designing Data-Intensive Applications*, Martin Kleppmann (2017) | [`ddia/`](ddia/) | ✅ 12 / 12 chapters, each with an "Explain like I'm 5" box, plus a 24-puzzle appendix |
 | *Staff Engineer*, Will Larson (2021) | [`staff-engineer/`](staff-engineer/) | ✅ All parts + 14 stories, with "Explain like I'm 5" boxes |
+| *Database Internals*, Alex Petrov (2019) | [`database-internals/`](database-internals/) | ✅ 14 / 14 chapters, with "Explain like I'm 5" boxes |
 
 ## Structure
 
@@ -16,6 +17,7 @@ Notes on software engineering books, rewritten in my own words with diagrams and
 index.html              ← bookshelf home page
 swe-at-google/index.html
 ddia/index.html
+database-internals/index.html
 staff-engineer/index.html
 ```
 
