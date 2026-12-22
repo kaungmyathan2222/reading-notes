@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Internals — Reading Notes</title>
+<meta name="description" content="Chapter-by-chapter reading notes on Database Internals by Alex Petrov: storage engines, B-Trees, LSM Trees, transactions, replication and consensus.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);margin:12px 0 22px}
+.tw table{margin:0;font-size:14px;line-height:1.45}
+.tw th{background:var(--neutral-bg);padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw td{padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw tr:last-child td{border-bottom:0}
+.tw tr.hl td{background:var(--accent-bg);color:var(--accent-fg)}
+.tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);margin:20px 0 0}
+.tname em{font-family:var(--sans);font-style:normal;font-weight:400;color:var(--faint);margin-left:8px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0 22px;overflow-x:auto;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Database Internals</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Chapters">
+  <h2>Part I · Storage Engines</h2>
+  <ol>
+    <li><a href="#ch1"><span class="num">1</span>Introduction &amp; Overview</a></li>
+    <li><a href="#ch2"><span class="num">2</span>B-Tree Basics</a></li>
+    <li><a href="#ch3"><span class="num">3</span>File Formats</a></li>
+    <li><a href="#ch4"><span class="num">4</span>Implementing B-Trees</a></li>
+    <li><a href="#ch5"><span class="num">5</span>Transaction Processing &amp; Recovery</a></li>
+    <li><a href="#ch6"><span class="num">6</span>B-Tree Variants</a></li>
+    <li><a href="#ch7"><span class="num">7</span>Log-Structured Storage</a></li>
+  </ol>
+  <h2>Part II · Distributed Systems</h2>
+  <ol>
+    <li><a href="#ch8"><span class="num">8</span>Introduction &amp; Overview</a></li>
+    <li><a href="#ch9"><span class="num">9</span>Failure Detection</a></li>
+    <li><a href="#ch10"><span class="num">10</span>Leader Election</a></li>
+    <li><a href="#ch11"><span class="num">11</span>Replication &amp; Consistency</a></li>
+    <li><a href="#ch12"><span class="num">12</span>Anti-Entropy &amp; Dissemination</a></li>
+    <li><a href="#ch13"><span class="num">13</span>Distributed Transactions</a></li>
+    <li><a href="#ch14"><span class="num">14</span>Consensus</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Database Internals</h1>
+  <p class="lede">Chapter-by-chapter notes on Alex Petrov's book, rewritten in my own words. Where <em>Designing Data-Intensive Applications</em> asks which database to pick, this one opens the database up and shows you the machinery. Every chapter starts with an "Explain like I'm 5" box.</p>
+  <p class="meta">Notes by Kaung Myat Han · Based on the 1st edition (O'Reilly, 2019) · <a href="https://kaungmyathan.netlify.app/blog">Engineering blog</a></p>
+</header>
+
+<div class="callout"><p><strong>How it sits next to DDIA.</strong> Kleppmann works from the application inward: given this workload, what system should you build? Petrov works from the disk outward: given a page of bytes and a flaky network, how do you build the system? Read the <a href="../ddia/">DDIA notes</a> for the trade-offs, this one for the implementations underneath them. The two halves of this book are almost independent: Part I never needs a second machine, Part II never needs a B-Tree.</p></div>
+
+<div class="part">Part I · Storage Engines</div>
+
+<!-- ============ CHAPTER 1 ============ -->
+<article class="chapter" id="ch1">
+<div class="chap-head">
+  <div class="chap-num">Chapter 1 · Part I</div>
+  <h2 class="chap-title">Introduction and Overview</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A DBMS splits into a <strong>transport layer</strong>, a <strong>query processor</strong> and a <strong>storage engine</strong>; this book is almost entirely about the last one.</li>
+    <li>In-memory and disk-based, row and column, are different answers to <strong>where the data lives</strong> and <strong>what you read together</strong>.</li>
+    <li>Three variables explain nearly every storage structure in the book: <strong>buffering</strong>, <strong>mutability</strong> and <strong>ordering</strong>.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A database is a library. The front desk takes your request, a librarian works out where to look, and the shelves hold the actual books. This book is about the shelves: how big each shelf is, how the books are ordered, what happens when a shelf fills up, and how you find anything when the library is the size of a city.</p>
+</div>
+
+<h3 id="ch1-arch">DBMS architecture</h3>
+<p>There is no single blueprint, but most systems look alike from a distance. A <strong>transport layer</strong> accepts requests (and, in a cluster, talks to other nodes). A <strong>query processor</strong> parses, validates and optimizes the query, producing an execution plan. An <strong>execution engine</strong> runs that plan. Underneath sits the <strong>storage engine</strong>, which is itself several components:</p>
+<div class="tw"><table>
+  <tr><th>Component</th><th>Job</th></tr>
+  <tr><td>Transaction manager</td><td>Schedules transactions so they leave the database consistent; it is the thing that can decide to abort you.</td></tr>
+  <tr><td>Lock manager</td><td>Guards the locks on database objects while transactions run.</td></tr>
+  <tr><td>Access methods</td><td>The actual storage structures: B-Trees, heap files, LSM Trees. Chapters 2 to 7.</td></tr>
+  <tr><td>Buffer manager</td><td>Caches pages in memory, and decides what to throw out.</td></tr>
+  <tr><td>Recovery manager</td><td>Keeps the write-ahead log, and puts the database back together after a crash.</td></tr>
+</table></div>
+<p>A storage engine is a module with a narrow interface — create, update, delete, look up a key — and almost every interesting decision in a database is made inside it. MySQL swapping between InnoDB and MyISAM, or MongoDB between WiredTiger and the older MMAP engine, is this module being replaced while everything above stays put.</p>
+
+<h3 id="ch1-memory">Memory versus disk</h3>
+<p>In-memory stores are faster for the obvious reason, but the interesting reason is subtler: they skip the work of <em>encoding</em> data for a medium where you can only move whole blocks and where pointers aren't addresses. The cost is durability. A memory-based store that wants to survive a restart still writes a sequential log to disk and takes periodic backups, so disk-based structures matter even there — they just serve recovery rather than lookups.</p>
+<p>Memory is also not free to manage: these systems usually do their own allocation and fight fragmentation themselves rather than leaving it to <code>malloc</code>.</p>
+
+<h3 id="ch1-layout">Row versus column</h3>
+<p>The question is what you tend to read together. Row-oriented layouts store a whole record contiguously, which is what you want when you fetch a user by ID and need every field. Column-oriented layouts store each field of every record together, which is what you want when you sum one column across millions of rows and would otherwise drag every other field off disk with it.</p>
+<div class="tw"><table>
+  <tr><th></th><th>Row-oriented</th><th>Column-oriented</th></tr>
+  <tr><td>Good at</td><td>Whole records by key</td><td>Aggregates over one or two fields</td></tr>
+  <tr><td>Compression</td><td>Modest: neighbouring bytes are unrelated</td><td>Excellent: a column repeats the same kind of value</td></tr>
+  <tr><td>Reassembly</td><td>Free</td><td>Needs a join key or implicit row position</td></tr>
+  <tr><td>Examples</td><td>MySQL, PostgreSQL</td><td>MonetDB, C-Store, Vertica</td></tr>
+</table></div>
+<p><strong>Wide column stores</strong> (BigTable, HBase) are a third thing, and the name misleads. They are multidimensional maps: data is grouped into column families, and within a family it is stored by row. They are closer to row stores than to column stores.</p>
+
+<h3 id="ch1-files">Data files and index files</h3>
+<p>Databases keep data and indexes in separate files. Data files come as heap files (no order, append where there's room), sorted files, or index-organized tables where records live inside the index itself.</p>
+<p>An index is a structure from a search key to a location. The <strong>primary index</strong> is built on the primary key; everything else is a secondary index. In a <strong>clustered</strong> index the data order follows the index order; in a nonclustered index it doesn't.</p>
+<p>A useful trick the book calls out: let secondary indexes point at the <em>primary key</em> rather than at a physical offset. That costs a second lookup on every read, but it means a record can move — during a split, a defragmentation, a compaction — without rewriting every index that references it. This <strong>primary index as indirection</strong> is a straight read-cost-for-write-cost trade.</p>
+
+<h4>What that looks like as rows</h4>
+<div class="grid2">
+  <div>
+    <p class="tname">index file <em>sorted by key</em></p>
+    <div class="tw"><table>
+      <tr><th>key</th><th>offset</th></tr>
+      <tr><td>alice</td><td>0</td></tr>
+      <tr class="hl"><td>bob</td><td>128</td></tr>
+      <tr><td>carol</td><td>192</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <p class="tname">data file <em>heap, insertion order</em></p>
+    <div class="tw"><table>
+      <tr><th>offset</th><th>record</th></tr>
+      <tr><td>0</td><td>alice · Bangkok · 1994</td></tr>
+      <tr class="hl"><td>128</td><td>bob · Yangon · 1991</td></tr>
+      <tr><td>192</td><td>carol · Chiang Mai · 1988</td></tr>
+    </table></div>
+  </div>
+</div>
+<p class="note">Looking up <code>bob</code> is a search of the index, then one seek to offset 128. If the record later has to move, every secondary index pointing at offset 128 would need rewriting — which is the argument for pointing at the primary key instead and paying for a second lookup.</p>
+
+<h3 id="ch1-three">The three variables</h3>
+<p>This is the frame the rest of the book hangs on:</p>
+<div class="tw"><table>
+  <tr><th>Variable</th><th>The question</th><th>Shows up as</th></tr>
+  <tr><td>Buffering</td><td>Do we collect writes in memory before touching disk?</td><td>Lazy B-Trees, LSM memtables, WAL buffers</td></tr>
+  <tr><td>Mutability</td><td>Do we overwrite in place, or only append?</td><td>B-Trees vs LSM Trees, copy-on-write, Bw-Trees</td></tr>
+  <tr><td>Ordering</td><td>Are records laid out by key on disk?</td><td>Sorted SSTables vs Bitcask-style hash indexes</td></tr>
+</table></div>
+<p>Every structure in Part I is some combination of these three. It is worth memorising, because it turns a zoo of named trees into a small grid.</p>
+
+<div class="chapnav"><span></span><a href="#ch2">Next: Chapter 2, B-Tree Basics →</a></div>
+</article>
+
+<!-- ============ CHAPTER 2 ============ -->
+<article class="chapter" id="ch2">
+<div class="chap-head">
+  <div class="chap-num">Chapter 2 · Part I</div>
+  <h2 class="chap-title">B-Tree Basics</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Binary search trees have the right complexity on paper and the wrong shape for disk: <strong>low fanout</strong>, constant rebalancing, and pointers that scatter.</li>
+    <li>B-Trees fix both by making each node a <strong>page</strong> holding hundreds of keys, so the tree is wide and shallow.</li>
+    <li>Growth and shrinkage happen through <strong>splits</strong> and <strong>merges</strong>, which is the only way the tree changes depth.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Finding a word in a dictionary by flipping one page at a time would take forever. Instead the dictionary has thumb tabs, and each tab sends you to a chunk of pages. A B-Tree is thumb tabs on thumb tabs: three or four jumps and you're on the right page, no matter how big the book gets.</p>
+</div>
+
+<h3 id="ch2-bst">Why not a binary search tree?</h3>
+<p>A BST gives logarithmic lookups and is perfectly good in memory. On disk it fails three ways. Its <strong>fanout is two</strong>, so the tree is deep and every level is a seek. Keeping it balanced means frequent rotations, and each rotation rewrites nodes and pointers. And nodes are small relative to a disk block, so you pay for a whole block to read one key and two pointers.</p>
+<p>The fix is to match the structure to the medium. Disks transfer blocks, not bytes; the smallest useful unit is a page, often 4 KB. So make the node a page.</p>
+
+<h3 id="ch2-disk">What the hardware wants</h3>
+<p>On a spinning disk, seeking means physically moving a head, so random access is catastrophically slower than sequential. On an SSD there's no head, but there is a <strong>flash translation layer</strong>, pages that can be written and blocks that can only be erased, and therefore garbage collection and <strong>write amplification</strong>: a small logical write can cost a much larger physical one. Both media reward the same thing — fewer, larger, more sequential operations — for completely different reasons.</p>
+
+<h3 id="ch2-structure">Anatomy</h3>
+<div class="tw"><table>
+  <tr><th>Node</th><th>Holds</th><th>Notes</th></tr>
+  <tr><td>Root</td><td>Separator keys and child pointers</td><td>Exactly one, usually pinned in memory</td></tr>
+  <tr><td>Internal</td><td>Separator keys and child pointers</td><td>Routes the search; holds no values in a B<sup>+</sup>-Tree</td></tr>
+  <tr><td>Leaf</td><td>Keys and data records (or pointers to them)</td><td>All leaves sit at the same depth</td></tr>
+</table></div>
+<p>A node with <em>k</em> keys has <em>k + 1</em> pointers, because the keys are fences and the pointers are the gaps between them. "Occupancy" is how full a node is; "fanout" is how many children it has. High fanout is the whole point: with a branching factor in the hundreds, three or four levels address an enormous dataset, so a lookup is a handful of page reads and a binary search inside each page.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 236" role="img" aria-labelledby="fbt fbd">
+<title id="fbt">B-Tree anatomy</title><desc id="fbd">A root node holding separator keys points to three leaf nodes, each holding a range of keys and their records. The leaves are joined by sibling links so a range scan walks along the bottom of the tree.</desc>
+<defs><marker id="ahbt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="230" y="14" width="220" height="50" rx="8"/></g>
+<text class="th" x="340" y="32" text-anchor="middle" dominant-baseline="central">Root · internal node</text>
+<text class="ts" x="340" y="51" text-anchor="middle" dominant-baseline="central">separators: 30 | 60 · 3 child pointers</text>
+<line class="arr" x1="290" y1="64" x2="110" y2="118" marker-end="url(#ahbt)"/>
+<line class="arr" x1="340" y1="64" x2="340" y2="118" marker-end="url(#ahbt)"/>
+<line class="arr" x1="390" y1="64" x2="570" y2="118" marker-end="url(#ahbt)"/>
+<g class="cool"><rect x="25" y="122" width="170" height="54" rx="8"/><text class="th" x="110" y="141" text-anchor="middle" dominant-baseline="central">Leaf · keys &lt; 30</text><text class="ts" x="110" y="160" text-anchor="middle" dominant-baseline="central">keys + data records</text></g>
+<g class="cool"><rect x="255" y="122" width="170" height="54" rx="8"/><text class="th" x="340" y="141" text-anchor="middle" dominant-baseline="central">Leaf · 30 – 60</text><text class="ts" x="340" y="160" text-anchor="middle" dominant-baseline="central">keys + data records</text></g>
+<g class="cool"><rect x="485" y="122" width="170" height="54" rx="8"/><text class="th" x="570" y="141" text-anchor="middle" dominant-baseline="central">Leaf · keys &gt; 60</text><text class="ts" x="570" y="160" text-anchor="middle" dominant-baseline="central">keys + data records</text></g>
+<line class="arr" x1="195" y1="196" x2="253" y2="196" marker-end="url(#ahbt)"/>
+<line class="arr" x1="425" y1="196" x2="483" y2="196" marker-end="url(#ahbt)"/>
+<line class="guide" x1="110" y1="176" x2="110" y2="196"/><line class="guide" x1="340" y1="176" x2="340" y2="196"/><line class="guide" x1="570" y1="176" x2="570" y2="196"/>
+<text class="ts" x="340" y="216" text-anchor="middle">sibling links: a range scan walks the bottom level instead of re-descending</text>
+</svg>
+<figcaption><b>Two levels are drawn; real trees have three or four.</b> Each node is one page, so with a branching factor in the hundreds a lookup is a handful of page reads. All leaves sit at the same depth, and only a split or merge reaching the root changes that depth.</figcaption>
+</figure>
+<p>In the B<sup>+</sup>-Tree variant that nearly every database actually uses, values live only in leaves and leaves are linked to their siblings, which makes a range scan a walk along the bottom of the tree rather than a repeated descent.</p>
+
+<h3 id="ch2-splits">Splits and merges</h3>
+<p>Inserting into a node that still has room is cheap. When a node is full it <strong>splits</strong>: allocate a new node, move half the elements across, and push a separator key up into the parent. If that parent is also full it splits too, and if the split reaches the root, a new root is created and <em>that</em> is the only moment the tree gets deeper.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 250" role="img" aria-labelledby="fspt fspd">
+<title id="fspt">A leaf node split, inserting 11</title><desc id="fspd">A full leaf node holding 7, 8, 9, 10, 12 and 13 receives the new key 11. The node is divided in the middle: the lower half stays, the upper half moves to a newly allocated sibling, and the split point key 10 is promoted into the parent as a separator.</desc>
+<defs><marker id="ahsp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="25" y="18">Before · the leaf is full, and 11 arrives</text>
+<g class="neutral"><rect x="25" y="30" width="390" height="44" rx="8"/></g>
+<text class="ts" x="60" y="52" text-anchor="middle" dominant-baseline="central">7</text>
+<text class="ts" x="118" y="52" text-anchor="middle" dominant-baseline="central">8</text>
+<text class="ts" x="176" y="52" text-anchor="middle" dominant-baseline="central">9</text>
+<text class="ts" x="234" y="52" text-anchor="middle" dominant-baseline="central">10</text>
+<text class="ts" x="292" y="52" text-anchor="middle" dominant-baseline="central">12</text>
+<text class="ts" x="350" y="52" text-anchor="middle" dominant-baseline="central">13</text>
+<g class="warm"><rect x="440" y="30" width="70" height="44" rx="8"/><text class="th" x="475" y="52" text-anchor="middle" dominant-baseline="central">11</text></g>
+<text class="ts" x="525" y="52" dominant-baseline="central">no room</text>
+<line class="arr" x1="220" y1="74" x2="220" y2="104" marker-end="url(#ahsp)"/>
+<text class="ts" x="235" y="92">split down the middle</text>
+<text class="th" x="25" y="130">After · the split point is promoted</text>
+<g class="cool"><rect x="240" y="140" width="200" height="40" rx="8"/><text class="th" x="340" y="160" text-anchor="middle" dominant-baseline="central">parent: separator 10</text></g>
+<line class="arr" x1="290" y1="180" x2="150" y2="204" marker-end="url(#ahsp)"/>
+<line class="arr" x1="390" y1="180" x2="500" y2="204" marker-end="url(#ahsp)"/>
+<g class="neutral"><rect x="45" y="208" width="210" height="36" rx="6"/></g>
+<text class="ts" x="80" y="226" text-anchor="middle" dominant-baseline="central">7</text>
+<text class="ts" x="150" y="226" text-anchor="middle" dominant-baseline="central">8</text>
+<text class="ts" x="220" y="226" text-anchor="middle" dominant-baseline="central">9</text>
+<g class="warm"><rect x="420" y="208" width="215" height="36" rx="6"/></g>
+<text class="ts" x="452" y="226" text-anchor="middle" dominant-baseline="central">10</text>
+<text class="ts" x="505" y="226" text-anchor="middle" dominant-baseline="central">11</text>
+<text class="ts" x="558" y="226" text-anchor="middle" dominant-baseline="central">12</text>
+<text class="ts" x="611" y="226" text-anchor="middle" dominant-baseline="central">13</text>
+<text class="ts" x="150" y="198" text-anchor="middle">stays</text>
+<text class="ts" x="527" y="198" text-anchor="middle">newly allocated sibling</text>
+</svg>
+<figcaption><b>The split is the only way a B-Tree grows.</b> If the parent were full too, it would split as well, and so on upwards — and only when a split reaches the root does the tree gain a level. Between root splits the tree grows sideways, never deeper.</figcaption>
+</figure>
+<p>Deletion is the mirror image. When a node falls below its occupancy threshold it <strong>merges</strong> with a sibling: move the elements across, drop the separator from the parent, and free the node. A merge that reaches the root is the only moment the tree gets shallower.</p>
+<div class="callout"><p>Both operations are described here as if they happen instantly. Chapter 4 is largely about the fact that they don't, and chapter 5 about what happens if the machine dies halfway through one.</p></div>
+
+<div class="chapnav"><a href="#ch1">← Chapter 1</a><a href="#ch3">Next: Chapter 3, File Formats →</a></div>
+</article>
+
+<!-- ============ CHAPTER 3 ============ -->
+<article class="chapter" id="ch3">
+<div class="chap-head">
+  <div class="chap-num">Chapter 3 · Part I</div>
+  <h2 class="chap-title">File Formats</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>On disk there are no pointers and no objects, only <strong>offsets into bytes</strong>, and you have to lay everything out yourself.</li>
+    <li>The <strong>slotted page</strong> is the workhorse: a header at the front, an array of cell offsets growing down, cells growing up from the back.</li>
+    <li>It lets records be variable size, lets them be addressed by a stable ID, and lets key order be changed by sorting pointers instead of moving data.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Imagine a noticeboard where notes get pinned from the bottom up, and at the top you keep a numbered list saying where each note is. To reorder the notes you just rewrite the list; the notes themselves never move. To remove one you cross it off the list and reuse the space later.</p>
+</div>
+
+<h3 id="ch3-binary">Binary encoding</h3>
+<p>Fixed-size numbers are written in a fixed byte order — <strong>big-endian</strong> puts the most significant byte first, <strong>little-endian</strong> the least — and the format has to pick one and say so. Anything variable-size (strings, byte arrays) is written as a length followed by that many bytes, which is why you see a size field in front of almost every string in every database file format.</p>
+<p>The useful mental shift: a file is an address space. Records don't contain other records; they contain offsets to them.</p>
+
+<h3 id="ch3-slotted">Slotted pages</h3>
+<p>A page has to hold variable-length records, reclaim space when records are deleted, and let a record be referenced from outside without pinning it to one byte offset. The slotted page solves all three:</p>
+<div class="tw"><table>
+  <tr><th>Region</th><th>Grows</th><th>Contains</th></tr>
+  <tr><td>Header</td><td>fixed</td><td>Page metadata: free space pointers, cell count, flags, checksum</td></tr>
+  <tr><td>Pointer array</td><td>front → back</td><td>One offset per cell, in <em>key order</em></td></tr>
+  <tr><td>Cells</td><td>back → front</td><td>The records themselves, in <em>insertion order</em></td></tr>
+</table></div>
+<p>The two regions grow towards each other, and the page is full when they meet. Because the pointer array is sorted but the cells are not, inserting a key in the middle of the order means shifting a few two-byte offsets, not kilobytes of record data. A record is addressed by its index in the pointer array, so it can be moved within the page during defragmentation without anyone outside noticing.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 266" role="img" aria-labelledby="fst fsd">
+<title id="fst">A slotted page, using the book's example</title><desc id="fsd">Two names are appended to a page in the order Tom then Leslie, so the cells sit in insertion order while the offsets are sorted alphabetically. Adding Ron appends a third cell at the free-space boundary and shifts the offsets after the insertion point to the right, giving the key order Leslie, Ron, Tom.</desc>
+<defs><marker id="ahst" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="25" y="16">After appending Tom, then Leslie</text>
+<rect x="25" y="26" width="630" height="62" rx="8" fill="none" stroke="var(--neutral-line)" stroke-width="1.5"/>
+<g class="neutral"><rect x="33" y="34" width="70" height="46" rx="5"/></g>
+<text class="ts" x="68" y="57" text-anchor="middle" dominant-baseline="central">header</text>
+<g class="cool"><rect x="111" y="34" width="52" height="46" rx="4"/><rect x="167" y="34" width="52" height="46" rx="4"/></g>
+<text class="ts" x="137" y="57" text-anchor="middle" dominant-baseline="central">→Leslie</text>
+<text class="ts" x="193" y="57" text-anchor="middle" dominant-baseline="central">→Tom</text>
+<text class="ts" x="340" y="57" text-anchor="middle" dominant-baseline="central">free space</text>
+<g class="warm"><rect x="463" y="34" width="92" height="46" rx="4"/><rect x="559" y="34" width="88" height="46" rx="4"/></g>
+<text class="ts" x="509" y="57" text-anchor="middle" dominant-baseline="central">Leslie</text>
+<text class="ts" x="603" y="57" text-anchor="middle" dominant-baseline="central">Tom</text>
+<text class="th" x="25" y="124">After appending Ron</text>
+<rect x="25" y="134" width="630" height="62" rx="8" fill="none" stroke="var(--neutral-line)" stroke-width="1.5"/>
+<g class="neutral"><rect x="33" y="142" width="70" height="46" rx="5"/></g>
+<text class="ts" x="68" y="165" text-anchor="middle" dominant-baseline="central">header</text>
+<g class="cool"><rect x="111" y="142" width="52" height="46" rx="4"/></g>
+<g class="warm"><rect x="167" y="142" width="52" height="46" rx="4"/></g>
+<g class="cool"><rect x="223" y="142" width="52" height="46" rx="4"/></g>
+<text class="ts" x="137" y="165" text-anchor="middle" dominant-baseline="central">→Leslie</text>
+<text class="ts" x="193" y="165" text-anchor="middle" dominant-baseline="central">→Ron</text>
+<text class="ts" x="249" y="165" text-anchor="middle" dominant-baseline="central">→Tom</text>
+<text class="ts" x="328" y="165" text-anchor="middle" dominant-baseline="central">free space</text>
+<g class="warm"><rect x="383" y="142" width="76" height="46" rx="4"/></g>
+<text class="ts" x="421" y="165" text-anchor="middle" dominant-baseline="central">Ron</text>
+<g class="warm"><rect x="463" y="142" width="92" height="46" rx="4"/><rect x="559" y="142" width="88" height="46" rx="4"/></g>
+<text class="ts" x="509" y="165" text-anchor="middle" dominant-baseline="central">Leslie</text>
+<text class="ts" x="603" y="165" text-anchor="middle" dominant-baseline="central">Tom</text>
+<path class="arr" d="M193 196 L193 212 L421 212 L421 194" stroke-dasharray="4 3" marker-end="url(#ahst)"/>
+<text class="ts" x="340" y="232" text-anchor="middle">the new offset is inserted in key order; the cell itself is simply appended</text>
+<text class="ts" x="340" y="254" text-anchor="middle">cells in insertion order: Tom, Leslie, Ron · offsets in key order: Leslie, Ron, Tom</text>
+</svg>
+<figcaption><b>The book's own example, redrawn.</b> Only the two-byte offsets after the insertion point move; no record is ever relocated. Deleting a record doesn't shift cells either — the space goes on an availability list and is reused by a later insert.</figcaption>
+</figure>
+<p>Cells come in kinds: key cells, in internal nodes, hold a separator and a child pointer; key-value cells, in leaves, hold the record. Both start with a size, so the page can be walked.</p>
+
+<h4>Reading a record out of the bytes</h4>
+<pre><code>// Slots are two bytes each and sorted by key; cells are appended anywhere.
+const SLOT = 1;                                  // the second key in order
+const slotPos    = HEADER_SIZE + SLOT * 2;
+const cellOffset = page.readUInt16BE(slotPos);   // where that cell actually lives
+
+// A key-value cell is laid out as: [key size][value size][key][value]
+const keySize   = page.readUInt32BE(cellOffset);
+const valueSize = page.readUInt32BE(cellOffset + 4);
+const key   = page.subarray(cellOffset + 8, cellOffset + 8 + keySize);
+const value = page.subarray(cellOffset + 8 + keySize,
+                            cellOffset + 8 + keySize + valueSize);
+
+// Deleting this record never touches the cell. Drop the slot, and push
+// (cellOffset, 8 + keySize + valueSize) onto the page's availability list
+// so a later insert can reuse the gap.</code></pre>
+<p class="note">There are no pointers here, only arithmetic on offsets — which is what "a file is an address space" means in practice.</p>
+
+<h3 id="ch3-safety">Versioning and checksums</h3>
+<p>File formats outlive the code that wrote them, so pages carry a <strong>version</strong>, usually in a header or a magic number at the start of the file. And because disks corrupt data silently, pages carry a <strong>checksum</strong> computed over their contents and verified on read. A checksum catches a bad page; it cannot fix one, which is what replication and backups are for.</p>
+
+<div class="chapnav"><a href="#ch2">← Chapter 2</a><a href="#ch4">Next: Chapter 4, Implementing B-Trees →</a></div>
+</article>
+
+<!-- ============ CHAPTER 4 ============ -->
+<article class="chapter" id="ch4">
+<div class="chap-head">
+  <div class="chap-num">Chapter 4 · Part I</div>
+  <h2 class="chap-title">Implementing B-Trees</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Real B-Trees carry extra machinery the textbook version doesn't: <strong>high keys</strong>, <strong>rightmost pointers</strong>, <strong>sibling links</strong> and <strong>overflow pages</strong>.</li>
+    <li>Going back up the tree after a split is the awkward part; keep <strong>breadcrumbs</strong> on the way down instead of parent pointers.</li>
+    <li>Most of the performance work is maintenance: <strong>rebalancing</strong>, <strong>right-only appends</strong>, <strong>bulk loading</strong>, <strong>compression</strong> and <strong>defragmentation</strong>.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Chapter 2 gave you the recipe. This is the kitchen: where things actually burn, which tools you need that the recipe never mentioned, and all the tidying up that happens after everyone has eaten.</p>
+</div>
+
+<h3 id="ch4-extras">The parts the textbook leaves out</h3>
+<div class="tw"><table>
+  <tr><th>Mechanism</th><th>What it's for</th></tr>
+  <tr><td>Page header</td><td>Node flags (leaf or internal), cell count, free space, sibling offsets, and often the high key.</td></tr>
+  <tr><td>Rightmost pointer</td><td>A node with <em>k</em> keys has <em>k + 1</em> children, so the last child has no separator of its own and is tracked separately.</td></tr>
+  <tr><td>High key</td><td>The largest key the subtree may hold. It makes it possible to tell, on arriving at a node, whether you have arrived at the right one.</td></tr>
+  <tr><td>Sibling links</td><td>Forward (and sometimes backward) pointers between leaves, so a range scan doesn't re-descend the tree for every page.</td></tr>
+  <tr><td>Overflow pages</td><td>A record too large for a page is split, with the tail stored in linked overflow pages. It keeps the fixed-size page assumption intact.</td></tr>
+</table></div>
+
+<h3 id="ch4-traversal">Finding your way back up</h3>
+<p>A split has to insert a separator into the parent, so you need the parent. Storing a parent pointer in every node sounds easy and is miserable: every split rewrites the parent pointer of every moved child, and concurrent readers may be looking at them.</p>
+<p>The cleaner approach is <strong>breadcrumbs</strong>: on the way down, push each visited node onto a stack. On the way back up, pop. If the tree changed underneath you, the high key tells you so and you re-read that level.</p>
+<p>Inside a node, lookups are a binary search over the sorted pointer array — searching offsets, dereferencing each to compare keys.</p>
+
+<h4>Searching inside a node</h4>
+<pre><code>// The slot array is sorted by key, so binary search works — but every
+// comparison costs one extra dereference through the slot to the cell.
+function searchPage(page, target) {
+  let lo = 0, hi = page.cellCount - 1;
+  while (lo &lt;= hi) {
+    const mid = (lo + hi) &gt;&gt; 1;
+    const key = keyAt(page, page.slot(mid));   // slot → cell offset → key
+    if (key === target) return mid;
+    if (key &lt; target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return ~lo;   // not found; ~lo is where it would be inserted
+}</code></pre>
+<p class="note">In an internal node the same search picks which child to descend into: the miss position <code>~lo</code> <em>is</em> the pointer index, which is why a node with <em>k</em> keys needs <em>k + 1</em> pointers.</p>
+
+<h3 id="ch4-maintenance">Maintenance and optimizations</h3>
+<ul>
+  <li><strong>Rebalancing.</strong> Rather than splitting a full node, move some elements to a neighbour that has room. It delays splits, raises occupancy, and costs an extra page write.</li>
+  <li><strong>Right-only appends.</strong> Monotonically increasing keys (timestamps, auto-increment IDs) always land in the rightmost leaf. Splitting it down the middle leaves every left half half-empty forever, so databases special-case this and just start a new node. PostgreSQL calls its version a fastpath; SQLite calls the idea quickbalance.</li>
+  <li><strong>Bulk loading.</strong> If the data is already sorted, don't insert record by record. Write full leaf pages straight out and build the parent levels on top. You get a dense, perfectly packed tree.</li>
+  <li><strong>Compression.</strong> Per-page rather than per-file, because you must still be able to address pages. There's a trade-off: compressing a whole page saves more space, compressing individual cells lets you decompress less.</li>
+  <li><strong>Fragmentation and defragmentation.</strong> Updates and deletes leave unusable gaps between cells. Periodically the page is rewritten with the live cells packed together, and whole pages that are no longer referenced are added to a free list.</li>
+</ul>
+
+<div class="chapnav"><a href="#ch3">← Chapter 3</a><a href="#ch5">Next: Chapter 5, Transaction Processing &amp; Recovery →</a></div>
+</article>
+
+<!-- ============ CHAPTER 5 ============ -->
+<article class="chapter" id="ch5">
+<div class="chap-head">
+  <div class="chap-num">Chapter 5 · Part I</div>
+  <h2 class="chap-title">Transaction Processing and Recovery</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Two pressures pull against each other: run transactions <strong>concurrently</strong> for speed, and preserve <strong>ACID</strong> for correctness.</li>
+    <li>The <strong>page cache</strong> and the <strong>write-ahead log</strong> are coordinated by two policies, <strong>steal</strong> and <strong>force</strong>, and those two words explain most recovery designs.</li>
+    <li><strong>ARIES</strong> is steal / no-force, and recovers in three phases: analysis, redo, undo.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You write your homework on a whiteboard because it's quick, but you also scribble every change into a notebook as you go. If someone wipes the board, the notebook lets you redo everything. And if you were halfway through a sentence when the bell rang, the notebook lets you undo that half-sentence so nobody reads nonsense.</p>
+</div>
+
+<h3 id="ch5-acid">ACID, locally</h3>
+<p>Atomicity means all of the transaction or none of it, which in practice means being able to <em>abort</em>. Consistency means the database's own invariants hold. Isolation means concurrent transactions don't see each other's half-finished work. Durability means a committed transaction survives a crash. Chapters 5 and 13 are the same four letters at two different scales.</p>
+
+<h3 id="ch5-cache">The buffer manager</h3>
+<p>Pages are read into a <strong>page cache</strong> and modified there. A modified page is <strong>dirty</strong>, and must be written back before it is evicted. A page can be <strong>pinned</strong> so it won't be evicted while in use — root and high-level internal nodes usually are, since nearly every query touches them.</p>
+<div class="tw"><table>
+  <tr><th>Eviction policy</th><th>Idea</th><th>Weakness</th></tr>
+  <tr><td>FIFO</td><td>Evict the oldest-loaded page</td><td>Ignores how often a page is actually used</td></tr>
+  <tr><td>LRU</td><td>Evict the least recently used</td><td>One big scan flushes the whole cache</td></tr>
+  <tr><td>CLOCK</td><td>LRU approximated with a reference bit and a circular sweep</td><td>Less precise, far cheaper to maintain</td></tr>
+  <tr><td>LFU / TinyLFU</td><td>Evict the least frequently used, by frequency sketch</td><td>Needs to age its counters or it fossilises</td></tr>
+  <tr><td>2Q, LRU-K</td><td>Separate pages seen once from pages seen repeatedly</td><td>More bookkeeping</td></tr>
+</table></div>
+
+<h3 id="ch5-wal">The write-ahead log</h3>
+<p>The WAL is append-only and immutable, so every write to it is sequential. Each record carries a monotonically increasing <strong>log sequence number</strong> (LSN), records are buffered and flushed in LSN order, and a transaction is not committed until the log has been forced up to its commit record. Undo work during recovery is itself logged, as <strong>compensation log records</strong>, so a crash during recovery doesn't repeat work.</p>
+<p><strong>Checkpoints</strong> mark the point up to which everything is safely in the primary structure, so the log can be trimmed and startup doesn't have to read it all. A sync checkpoint flushes every dirty page; fuzzy checkpoints do it incrementally so the database doesn't stall.</p>
+<p>Logs come in two flavours: a <strong>physical</strong> log records byte-level page changes (fast to redo), a <strong>logical</strong> log records operations (easier to apply out of order, better for concurrency). ARIES uses physical redo and logical undo, taking the better half of each.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 248" role="img" aria-labelledby="fwt fwd">
+<title id="fwt">The page cache and the write-ahead log</title><desc id="fwd">A transaction writes to pages in the page cache and appends records to the write-ahead log. The log is forced to disk at commit; dirty pages are written back later. Flushing an uncommitted page is the steal policy and needs undo at recovery; not flushing at commit is the no-force policy and needs redo.</desc>
+<defs><marker id="ahwt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="86" width="130" height="56" rx="8"/><text class="th" x="90" y="105" text-anchor="middle" dominant-baseline="central">Transaction</text><text class="ts" x="90" y="124" text-anchor="middle" dominant-baseline="central">reads and writes</text></g>
+<g class="warm"><rect x="215" y="20" width="190" height="60" rx="8"/><text class="th" x="310" y="40" text-anchor="middle" dominant-baseline="central">Page cache</text><text class="ts" x="310" y="59" text-anchor="middle" dominant-baseline="central">dirty pages, not yet on disk</text></g>
+<g class="cool"><rect x="215" y="150" width="190" height="60" rx="8"/><text class="th" x="310" y="170" text-anchor="middle" dominant-baseline="central">Write-ahead log</text><text class="ts" x="310" y="189" text-anchor="middle" dominant-baseline="central">append-only, sequential, LSNs</text></g>
+<line class="arr" x1="155" y1="104" x2="211" y2="62" marker-end="url(#ahwt)"/>
+<line class="arr" x1="155" y1="124" x2="211" y2="168" marker-end="url(#ahwt)"/>
+<g class="neutral"><rect x="475" y="20" width="180" height="60" rx="8"/><text class="th" x="565" y="40" text-anchor="middle" dominant-baseline="central">Data file</text><text class="ts" x="565" y="59" text-anchor="middle" dominant-baseline="central">random writes, later</text></g>
+<g class="neutral"><rect x="475" y="150" width="180" height="60" rx="8"/><text class="th" x="565" y="170" text-anchor="middle" dominant-baseline="central">Log on disk</text><text class="ts" x="565" y="189" text-anchor="middle" dominant-baseline="central">forced before commit</text></g>
+<line class="arr" x1="405" y1="50" x2="471" y2="50" marker-end="url(#ahwt)"/>
+<line class="arr" x1="405" y1="180" x2="471" y2="180" marker-end="url(#ahwt)"/>
+<text class="ts" x="438" y="38" text-anchor="middle">evict</text>
+<text class="ts" x="438" y="168" text-anchor="middle">force</text>
+<text class="ts" x="90" y="168">steal: an uncommitted</text>
+<text class="ts" x="90" y="185">page may be evicted</text>
+<text class="ts" x="90" y="202">→ recovery must undo</text>
+<text class="ts" x="340" y="236" text-anchor="middle">no-force: commit without flushing pages → recovery must redo. Steal / no-force is the usual choice.</text>
+</svg>
+<figcaption><b>Sequential beats random.</b> The log turns a commit into one append, and the expensive page writes are deferred and batched. Everything ARIES does at recovery is the price of that deferral.</figcaption>
+</figure>
+<h3 id="ch5-policies">Steal and force</h3>
+<div class="tw"><table>
+  <tr><th>Policy</th><th>Meaning</th><th>Consequence</th></tr>
+  <tr><td>Steal</td><td>An uncommitted transaction's dirty pages may be flushed</td><td>Needs <strong>undo</strong> at recovery</td></tr>
+  <tr><td>No-steal</td><td>They may not</td><td>No undo, but the cache must hold them all</td></tr>
+  <tr><td>Force</td><td>All of a transaction's pages are flushed at commit</td><td>No <strong>redo</strong>, but slow commits</td></tr>
+  <tr><td>No-force</td><td>They are not</td><td>Fast commits, needs redo at recovery</td></tr>
+</table></div>
+<p>Steal / no-force gives the best runtime behaviour and the most recovery work, which is exactly the trade every serious database makes.</p>
+
+<h4>Write-ahead, in code and as rows</h4>
+<pre><code>// Log first, then touch the page. That ordering is the entire guarantee.
+function update(txn, pageId, before, after) {
+  const lsn  = log.append({ txn: txn.id, pageId, before, after });
+  const page = cache.pin(pageId);
+  page.apply(after);
+  page.lsn   = lsn;        // the page remembers its last log record
+  page.dirty = true;       // written back later — this is no-force
+  cache.unpin(pageId);
+}
+
+function commit(txn) {
+  const lsn = log.append({ txn: txn.id, type: "COMMIT" });
+  log.forceUpTo(lsn);      // durable BEFORE the client is told "ok"
+  return "ok";             // the data pages may still be only in memory
+}</code></pre>
+<p class="tname">log <em>after a crash, with T2 still in flight</em></p>
+<div class="tw"><table>
+  <tr><th>LSN</th><th>txn</th><th>record</th><th>what recovery does</th></tr>
+  <tr><td>101</td><td>T1</td><td>update page 7</td><td>redo</td></tr>
+  <tr><td>102</td><td>T1</td><td>COMMIT</td><td>—</td></tr>
+  <tr><td>103</td><td>T2</td><td>update page 7</td><td>redo, then undo</td></tr>
+  <tr class="hl"><td>104</td><td>T2</td><td>update page 9</td><td>redo, then undo</td></tr>
+  <tr><td>—</td><td>T2</td><td>no commit record</td><td>rolled back, with CLRs logged</td></tr>
+</table></div>
+<p class="note">T2 is redone before it is undone. That is the "repeat history" step, and it is what lets the redo phase apply every record blindly without deciding anything.</p>
+
+<h3 id="ch5-aries">ARIES</h3>
+<p>Steal / no-force, physical redo, logical undo, fuzzy checkpointing. After a crash:</p>
+<ol>
+  <li><strong>Analysis.</strong> Read forward from the last checkpoint to find which pages were dirty and which transactions were in flight.</li>
+  <li><strong>Redo.</strong> Repeat history — replay everything up to the crash, including transactions that later have to be rolled back. The database is restored to exactly the state it was in.</li>
+  <li><strong>Undo.</strong> Roll back the transactions that never committed, in reverse order, logging compensation records as you go.</li>
+</ol>
+<p>Redoing work you're about to undo looks wasteful and is the key simplification: it means phase two never has to decide anything.</p>
+
+<h3 id="ch5-cc">Concurrency control</h3>
+<p>Three families, and they map onto what you assume about contention:</p>
+<div class="tw"><table>
+  <tr><th>Approach</th><th>Assumes</th><th>How it works</th></tr>
+  <tr><td>Optimistic (OCC)</td><td>Conflicts are rare</td><td>Read, compute, then validate at commit; abort if someone interfered</td></tr>
+  <tr><td>Multiversion (MVCC)</td><td>Readers shouldn't block writers</td><td>Keep several versions; each transaction reads a consistent snapshot</td></tr>
+  <tr><td>Pessimistic / lock-based</td><td>Conflicts are likely</td><td>Take locks before touching anything; two-phase locking for serializability</td></tr>
+</table></div>
+<p>Locks create <strong>deadlocks</strong>, which are either detected (a waits-for graph, then kill someone) or prevented by timestamp rules: <strong>wait-die</strong> lets older transactions wait and kills younger ones; <strong>wound-wait</strong> lets older transactions abort younger ones and makes younger ones wait. Both work by making the ordering consistent so a cycle can't form.</p>
+
+<h3 id="ch5-latches">Locks versus latches</h3>
+<p>Easy to conflate, completely different. <strong>Locks</strong> are logical, guard database contents (rows, keys, ranges), are held for the length of a transaction, and are visible to the deadlock detector. <strong>Latches</strong> are physical, guard the in-memory page structures themselves, and are held for microseconds.</p>
+<p>Holding latches down a B-Tree while splitting is <strong>latch crabbing</strong>: latch the child, and release the parent as soon as you can prove the child won't split (it has room). <strong>B<sup>link</sup>-Trees</strong> go further — the high key plus a sibling link means a reader that arrives at a node mid-split can simply follow the link sideways, so readers never need latches at all.</p>
+
+<div class="chapnav"><a href="#ch4">← Chapter 4</a><a href="#ch6">Next: Chapter 6, B-Tree Variants →</a></div>
+</article>
+
+<!-- ============ CHAPTER 6 ============ -->
+<article class="chapter" id="ch6">
+<div class="chap-head">
+  <div class="chap-num">Chapter 6 · Part I</div>
+  <h2 class="chap-title">B-Tree Variants</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The classic B-Tree has two costs that hurt on SSDs: <strong>write amplification</strong> from rewriting whole pages, and <strong>space amplification</strong> from reserving room for future writes.</li>
+    <li>Buffering attacks the first (copy-on-write, lazy B-Trees), immutability attacks the second (FD-Trees, Bw-Trees).</li>
+    <li><strong>Bw-Trees</strong> are the most interesting: updates are appended as delta chains, and an in-memory mapping table makes the tree latch-free.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Rewriting a whole page because one word changed is wasteful. So: write the correction on a sticky note and stick it to the page, and only rewrite the page once there are too many notes to read through.</p>
+</div>
+
+<h3 id="ch6-cow">Copy-on-write B-Trees</h3>
+<p>Never modify a page in place. Copy it, change the copy, write it somewhere new, and then update the parent to point at it — which means copying the parent too, all the way to the root. Switching the root pointer makes the whole change visible atomically, which is also a free snapshot and removes the need for a WAL. LMDB works this way. The cost is obvious: one small write touches a whole root-to-leaf path.</p>
+
+<h3 id="ch6-lazy">Lazy B-Trees</h3>
+<p>Attach an in-memory buffer to a node or group of nodes, and let updates pile up there before being applied to the page on disk. One page write absorbs many logical updates, so write amplification drops. <strong>WiredTiger</strong> (MongoDB's engine) keeps per-page update lists and reconciles them on eviction; the <strong>Lazy-Adaptive Tree</strong> attaches buffers to subtrees and cascades them downwards as they fill.</p>
+
+<h3 id="ch6-fd">FD-Trees</h3>
+<p>Limit mutability instead of removing it: a small mutable B-Tree on top (the head tree) absorbs writes, and below it sit immutable sorted runs of increasing size. When the head fills, it is merged into the first run, and runs cascade into each other like an LSM Tree. <strong>Fractional cascading</strong> keeps lookups cheap: each run carries bridge pointers into the next, so a search doesn't restart from scratch at every level.</p>
+
+<h3 id="ch6-bw">Bw-Trees</h3>
+<p>The most radical of the four, and worth understanding properly.</p>
+<ul>
+  <li>A logical node is not a page but a <strong>chain</strong>: a base node plus a linked list of delta records, each one an update, prepended at a new location.</li>
+  <li>Nothing ever points to a physical address. Everything points to a logical node ID, and an in-memory <strong>mapping table</strong> translates IDs to locations.</li>
+  <li>Installing an update means writing a delta and swinging one mapping-table entry with a <strong>compare-and-swap</strong>. If the CAS fails, someone else got there first; retry. No latches anywhere.</li>
+  <li><strong>Consolidation</strong> rewrites a long chain back into a single base node, because reads have to walk the chain. Structural changes (splits, merges) are themselves done as a sequence of atomic steps that another thread can finish if the first one dies.</li>
+  <li>Old versions are not freed immediately — a reader may still be walking them — so an <strong>epoch</strong> scheme reclaims them once no one can be looking.</li>
+</ul>
+<figure>
+<svg class="d" viewBox="0 0 680 212" role="img" aria-labelledby="fbwt fbwd">
+<title id="fbwt">A Bw-Tree logical node</title><desc id="fbwd">An in-memory mapping table translates a logical node ID to a physical location. That location is the head of a chain of delta records, each pointing to the one before it, ending at a base node. An update prepends a delta and swings the mapping table entry with a compare-and-swap.</desc>
+<defs><marker id="ahbw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="46" width="170" height="92" rx="8"/></g>
+<text class="th" x="110" y="66" text-anchor="middle" dominant-baseline="central">Mapping table</text>
+<text class="ts" x="110" y="92" text-anchor="middle" dominant-baseline="central">node 7 → ●</text>
+<text class="ts" x="110" y="112" text-anchor="middle" dominant-baseline="central">in memory</text>
+<line class="arr" x1="195" y1="92" x2="243" y2="92" marker-end="url(#ahbw)"/>
+<text class="ts" x="219" y="76" text-anchor="middle">CAS</text>
+<g class="warm"><rect x="247" y="64" width="110" height="56" rx="8"/><text class="th" x="302" y="83" text-anchor="middle" dominant-baseline="central">Δ insert</text><text class="ts" x="302" y="102" text-anchor="middle" dominant-baseline="central">newest</text></g>
+<g class="warm"><rect x="383" y="64" width="110" height="56" rx="8"/><text class="th" x="438" y="83" text-anchor="middle" dominant-baseline="central">Δ delete</text><text class="ts" x="438" y="102" text-anchor="middle" dominant-baseline="central">older</text></g>
+<g class="cool"><rect x="519" y="64" width="136" height="56" rx="8"/><text class="th" x="587" y="83" text-anchor="middle" dominant-baseline="central">Base node</text><text class="ts" x="587" y="102" text-anchor="middle" dominant-baseline="central">the full page</text></g>
+<line class="arr" x1="357" y1="92" x2="379" y2="92" marker-end="url(#ahbw)"/>
+<line class="arr" x1="493" y1="92" x2="515" y2="92" marker-end="url(#ahbw)"/>
+<text class="ts" x="340" y="160" text-anchor="middle">a read walks the chain from the left; a long chain is consolidated back into one base node</text>
+<text class="ts" x="340" y="184" text-anchor="middle">nothing is overwritten and nothing is latched: one atomic pointer swap installs the update</text>
+</svg>
+<figcaption><b>Indirection is the whole trick.</b> Because every reference is a logical node ID rather than a physical address, a node can be rewritten anywhere without touching its parent — which is also how the tree avoids latches entirely.</figcaption>
+</figure>
+<div class="callout"><p>Notice the pattern across all four: every one of them trades an in-place update for an append plus some indirection, and then pays it back later with a background merge. That is the same bargain LSM Trees make, which is chapter 7.</p></div>
+
+<div class="chapnav"><a href="#ch5">← Chapter 5</a><a href="#ch7">Next: Chapter 7, Log-Structured Storage →</a></div>
+</article>
+
+<!-- ============ CHAPTER 7 ============ -->
+<article class="chapter" id="ch7">
+<div class="chap-head">
+  <div class="chap-num">Chapter 7 · Part I</div>
+  <h2 class="chap-title">Log-Structured Storage</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Buffer writes in memory, flush them as <strong>immutable sorted files</strong>, and merge those files in the background. That's an LSM Tree.</li>
+    <li>Reads get harder (several files may hold the key), so you add <strong>Bloom filters</strong>, sparse indexes and sorted layouts to claw it back.</li>
+    <li>The <strong>RUM Conjecture</strong> says you can optimize read, update and memory overhead — but only two at a time.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Instead of erasing and rewriting your notebook every time something changes, you just write the new version on the next line. Reading means checking the newest line first. Every so often you copy out a clean version and throw the old pages away.</p>
+</div>
+
+<h3 id="ch7-structure">Structure</h3>
+<p>Writes go to an in-memory <strong>memtable</strong> (usually a skiplist, because it's sorted, concurrent and simple) and to a WAL for durability. When the memtable is full it becomes immutable, is flushed to disk as a sorted file, and a fresh memtable takes over. The WAL can be truncated once the flush completes.</p>
+<p>A deletion writes a <strong>tombstone</strong>, not nothing — the old value still exists in older files, so you need a marker that shadows it. Tombstones can only be dropped once compaction is sure no older version survives, which is why deleted data lingers.</p>
+
+<h3 id="ch7-reads">Reads, merging, reconciliation</h3>
+<p>A lookup may have to check the memtable and several disk files, newest to oldest. <strong>Merge-iteration</strong> walks the sorted files in parallel with a priority queue, and <strong>reconciliation</strong> decides which version of a duplicated key wins — by timestamp or sequence number, with tombstones beating values.</p>
+<pre><code>// Merge sorted tables, newest first. The first version of a key wins.
+function* mergeIterate(tables) {               // tables[0] is the newest
+  const heap = new MinHeap((a, b) =&gt;
+    a.key === b.key ? a.table - b.table : (a.key &lt; b.key ? -1 : 1));
+  tables.forEach((t, i) =&gt; heap.push({ ...t.next(), table: i }));
+
+  let lastKey;
+  while (!heap.isEmpty()) {
+    const entry = heap.pop();
+    if (entry.key !== lastKey) {               // newest version of this key
+      lastKey = entry.key;
+      if (!entry.tombstone) yield entry;       // a tombstone shadows older values
+    }
+    const next = tables[entry.table].next();
+    if (next) heap.push({ ...next, table: entry.table });
+  }
+}</code></pre>
+<p class="tname">one key, three places <em>what a lookup actually sees</em></p>
+<div class="tw"><table>
+  <tr><th>source</th><th>age</th><th>user:42</th><th>user:77</th></tr>
+  <tr class="hl"><td>memtable</td><td>newest</td><td>"Kaung"</td><td>tombstone</td></tr>
+  <tr><td>SSTable L0</td><td>older</td><td>"Eric"</td><td>—</td></tr>
+  <tr><td>SSTable L1</td><td>oldest</td><td>"Eric"</td><td>"Ron"</td></tr>
+  <tr><td><strong>returned</strong></td><td></td><td><strong>"Kaung"</strong></td><td><strong>not found</strong></td></tr>
+</table></div>
+<p class="note">Nothing was deleted or overwritten in place: <code>user:77</code> still exists twice on disk and stays there until a compaction can prove no reader needs the older versions.</p>
+
+<p>The optimizations that make this bearable:</p>
+<div class="tw"><table>
+  <tr><th>Technique</th><th>What it buys</th></tr>
+  <tr><td>SSTables</td><td>Sorted data plus a sparse index of block offsets, so a lookup reads one block</td></tr>
+  <tr><td>Bloom filters</td><td>A probabilistic "definitely not here", so most files are skipped without a disk read. False positives, never false negatives</td></tr>
+  <tr><td>Skiplists</td><td>A memtable that is ordered and concurrent without rebalancing</td></tr>
+  <tr><td>Block compression</td><td>Sorted neighbouring keys compress well</td></tr>
+</table></div>
+
+<figure>
+<svg class="d" viewBox="0 0 680 268" role="img" aria-labelledby="flt fld">
+<title id="flt">An LSM Tree</title><desc id="fld">Writes go to an in-memory memtable and a write-ahead log. A full memtable is flushed to disk as a level-zero table. Level-zero tables have overlapping key ranges and are compacted into level one, whose tables have non-overlapping ranges, and level one compacts into level two.</desc>
+<defs><marker id="ahlt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="18" width="120" height="50" rx="8"/><text class="th" x="85" y="43" text-anchor="middle" dominant-baseline="central">Write</text></g>
+<g class="warm"><rect x="195" y="18" width="180" height="50" rx="8"/><text class="th" x="285" y="36" text-anchor="middle" dominant-baseline="central">Memtable</text><text class="ts" x="285" y="55" text-anchor="middle" dominant-baseline="central">sorted, in memory</text></g>
+<g class="cool"><rect x="425" y="18" width="230" height="50" rx="8"/><text class="th" x="540" y="36" text-anchor="middle" dominant-baseline="central">Write-ahead log</text><text class="ts" x="540" y="55" text-anchor="middle" dominant-baseline="central">truncated once the flush lands</text></g>
+<line class="arr" x1="145" y1="43" x2="191" y2="43" marker-end="url(#ahlt)"/>
+<line class="arr" x1="375" y1="43" x2="421" y2="43" marker-end="url(#ahlt)"/>
+<line class="guide" x1="25" y1="88" x2="655" y2="88" stroke-dasharray="6 5"/>
+<text class="ts" x="35" y="82">memory</text><text class="ts" x="35" y="106">disk</text>
+<line class="arr" x1="285" y1="68" x2="285" y2="122" marker-end="url(#ahlt)"/>
+<text class="ts" x="300" y="100">flush</text>
+<g class="neutral"><rect x="195" y="126" width="80" height="40" rx="5"/><rect x="285" y="126" width="80" height="40" rx="5"/><rect x="375" y="126" width="80" height="40" rx="5"/></g>
+<text class="ts" x="235" y="148" text-anchor="middle" dominant-baseline="central">a–m</text>
+<text class="ts" x="325" y="148" text-anchor="middle" dominant-baseline="central">c–p</text>
+<text class="ts" x="415" y="148" text-anchor="middle" dominant-baseline="central">b–z</text>
+<text class="ts" x="150" y="148" text-anchor="end" dominant-baseline="central">level 0</text>
+<text class="ts" x="475" y="148" dominant-baseline="central">ranges overlap</text>
+<line class="arr" x1="325" y1="166" x2="325" y2="196" marker-end="url(#ahlt)"/>
+<text class="ts" x="340" y="183">compaction</text>
+<g class="cool"><rect x="195" y="200" width="80" height="40" rx="5"/><rect x="285" y="200" width="80" height="40" rx="5"/><rect x="375" y="200" width="80" height="40" rx="5"/></g>
+<text class="ts" x="235" y="222" text-anchor="middle" dominant-baseline="central">a–h</text>
+<text class="ts" x="325" y="222" text-anchor="middle" dominant-baseline="central">i–q</text>
+<text class="ts" x="415" y="222" text-anchor="middle" dominant-baseline="central">r–z</text>
+<text class="ts" x="150" y="222" text-anchor="end" dominant-baseline="central">level 1</text>
+<text class="ts" x="475" y="222" dominant-baseline="central">ranges do not overlap</text>
+<text class="ts" x="340" y="260" text-anchor="middle">a lookup checks the memtable, then level 0, then one table per level below — Bloom filters skip most of them</text>
+</svg>
+<figcaption><b>Random writes become sequential ones.</b> The cost is paid later and in the background: compaction rewrites records several times (write amplification) and obsolete versions occupy space until it runs (space amplification).</figcaption>
+</figure>
+<figure>
+<svg class="d" viewBox="0 0 680 232" role="img" aria-labelledby="fblt fbld">
+<title id="fblt">A Bloom filter, using the book's example</title><desc id="fbld">A sixteen-bit array with three hash functions. Adding key1 sets bits 3, 5 and 10; adding key2 sets bits 5, 8 and 14. Checking key3 reads bits 3, 10 and 14, all of which are set, so the filter wrongly reports it might be present. Checking key4 reads bits 5, 9 and 15; bits 9 and 15 are zero, so key4 is definitely absent.</desc>
+<defs><marker id="ahbl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="30" y="24">16 bits, 3 hash functions · key1 set 3, 5, 10 · key2 set 5, 8, 14</text>
+<g class="neutral"><rect x="30" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="69" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="108" y="52" width="33" height="36" rx="4"/></g><g class="warm"><rect x="147" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="186" y="52" width="33" height="36" rx="4"/></g><g class="warm"><rect x="225" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="264" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="303" y="52" width="33" height="36" rx="4"/></g><g class="warm"><rect x="342" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="381" y="52" width="33" height="36" rx="4"/></g><g class="warm"><rect x="420" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="459" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="498" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="537" y="52" width="33" height="36" rx="4"/></g><g class="warm"><rect x="576" y="52" width="33" height="36" rx="4"/></g><g class="neutral"><rect x="615" y="52" width="33" height="36" rx="4"/></g><text class="ts" x="46" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="46" y="44" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="85" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="85" y="44" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="124" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="124" y="44" text-anchor="middle" dominant-baseline="central">2</text><text class="ts" x="163" y="70" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="163" y="44" text-anchor="middle" dominant-baseline="central">3</text><text class="ts" x="202" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="202" y="44" text-anchor="middle" dominant-baseline="central">4</text><text class="ts" x="241" y="70" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="241" y="44" text-anchor="middle" dominant-baseline="central">5</text><text class="ts" x="280" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="280" y="44" text-anchor="middle" dominant-baseline="central">6</text><text class="ts" x="319" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="319" y="44" text-anchor="middle" dominant-baseline="central">7</text><text class="ts" x="358" y="70" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="358" y="44" text-anchor="middle" dominant-baseline="central">8</text><text class="ts" x="397" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="397" y="44" text-anchor="middle" dominant-baseline="central">9</text><text class="ts" x="436" y="70" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="436" y="44" text-anchor="middle" dominant-baseline="central">10</text><text class="ts" x="475" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="475" y="44" text-anchor="middle" dominant-baseline="central">11</text><text class="ts" x="514" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="514" y="44" text-anchor="middle" dominant-baseline="central">12</text><text class="ts" x="553" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="553" y="44" text-anchor="middle" dominant-baseline="central">13</text><text class="ts" x="592" y="70" text-anchor="middle" dominant-baseline="central">1</text><text class="ts" x="592" y="44" text-anchor="middle" dominant-baseline="central">14</text><text class="ts" x="631" y="70" text-anchor="middle" dominant-baseline="central">0</text><text class="ts" x="631" y="44" text-anchor="middle" dominant-baseline="central">15</text>
+<g class="cool"><rect x="30" y="116" width="300" height="44" rx="8"/></g>
+<text class="ts" x="180" y="130" text-anchor="middle" dominant-baseline="central">key3 → 3, 10, 14 · all set</text>
+<text class="ts" x="180" y="148" text-anchor="middle" dominant-baseline="central">"might be present" — a false positive</text>
+<g class="cool"><rect x="350" y="116" width="300" height="44" rx="8"/></g>
+<text class="ts" x="500" y="130" text-anchor="middle" dominant-baseline="central">key4 → 5, 9, 15 · bits 9 and 15 are 0</text>
+<text class="ts" x="500" y="148" text-anchor="middle" dominant-baseline="central">"definitely absent" — and that is certain</text>
+<text class="ts" x="340" y="186" text-anchor="middle">key3 was never added, yet every bit it checks was set by some other key</text>
+<text class="ts" x="340" y="210" text-anchor="middle">a false positive costs one wasted disk read; a false negative would be a bug, and cannot happen</text>
+</svg>
+<figcaption><b>One-sided error is the point.</b> "No" is always true, "yes" is only probable, and that asymmetry is exactly what an LSM lookup needs: it skips the files that definitely cannot hold the key and only pays for the occasional unnecessary read.</figcaption>
+</figure>
+<pre><code>class BloomFilter {
+  constructor(size, hashCount) {
+    this.bits = new Uint8Array(size);
+    this.k = hashCount;
+  }
+  *positions(key) {
+    for (let i = 0; i &lt; this.k; i++) yield hash(key, i) % this.bits.length;
+  }
+  add(key) {
+    for (const i of this.positions(key)) this.bits[i] = 1;
+  }
+  mightContain(key) {
+    for (const i of this.positions(key)) {
+      if (!this.bits[i]) return false;   // a zero bit proves absence
+    }
+    return true;                         // every bit set — probably present
+  }
+}
+
+// In a lookup: skip the table entirely unless the filter says maybe.
+for (const table of tablesNewestFirst) {
+  if (!table.filter.mightContain(key)) continue;   // no disk read at all
+  const hit = table.get(key);
+  if (hit) return hit.tombstone ? NOT_FOUND : hit.value;
+}</code></pre>
+
+<h3 id="ch7-compaction">Compaction</h3>
+<div class="tw"><table>
+  <tr><th></th><th>Leveled</th><th>Size-tiered</th></tr>
+  <tr><td>Arrangement</td><td>Levels with target sizes; non-overlapping key ranges above level 0</td><td>Files grouped into tiers by similar size</td></tr>
+  <tr><td>Triggered by</td><td>A level exceeding its size</td><td>Enough files of a similar size accumulating</td></tr>
+  <tr><td>Favours</td><td>Reads and space: fewer files to check, less duplication</td><td>Writes: each record is rewritten fewer times</td></tr>
+  <tr><td>Used by</td><td>RocksDB (default), LevelDB</td><td>Cassandra (classic default)</td></tr>
+</table></div>
+<p>The three costs that compaction juggles: <strong>read amplification</strong> (files touched per lookup), <strong>write amplification</strong> (times a record is rewritten), and <strong>space amplification</strong> (bytes held for obsolete versions).</p>
+
+<h3 id="ch7-rum">The RUM Conjecture</h3>
+<p>Reducing two of read overhead, update overhead and memory overhead makes the third worse. B-Trees are read-optimized and pay in write amplification and reserved space. LSM Trees are write-optimized and pay in read cost and in space held by shadowed records. There is no configuration that wins all three, so the real question is always which one your workload can afford to lose.</p>
+
+<h3 id="ch7-unordered">Unordered log-structured storage</h3>
+<p>Ordering is optional. <strong>Bitcask</strong> keeps an append-only log plus an in-memory hash map from key to file offset: writes and point lookups are extremely fast, there's no compaction of sorted runs, but every key must fit in memory and range scans are impossible. <strong>WiscKey</strong> splits the difference by separating keys from values — keys stay in a sorted LSM Tree, values go to an append-only log — so compaction only ever rewrites the small part.</p>
+
+<h3 id="ch7-stacking">Log stacking</h3>
+<p>A warning worth keeping. The SSD's flash translation layer is log-structured. The filesystem may be log-structured. Your database is log-structured. Three layers each buffering, each garbage collecting, each thinking it is turning random writes into sequential ones — and the layers below cannot see what the layers above intended. The result is compounded write amplification and unpredictable latency. This is why serious systems either tune the stack deliberately or bypass the filesystem and talk to the device.</p>
+
+<div class="chapnav"><a href="#ch6">← Chapter 6</a><a href="#ch8">Next: Chapter 8, Distributed Systems →</a></div>
+</article>
+
+<div class="part">Part II · Distributed Systems</div>
+
+<!-- ============ CHAPTER 8 ============ -->
+<article class="chapter" id="ch8">
+<div class="chap-head">
+  <div class="chap-num">Chapter 8 · Part II</div>
+  <h2 class="chap-title">Introduction and Overview</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A remote call is not a slow local call: it can fail <strong>independently</strong> of you, and you cannot tell failure from slowness.</li>
+    <li>Build up from <strong>link abstractions</strong> — fair-loss, stubborn, perfect — because every higher guarantee is made of retries plus deduplication.</li>
+    <li>Fix your assumptions explicitly: a <strong>synchrony model</strong> and a <strong>failure model</strong>, or the algorithm you choose means nothing.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You send letters to friends in other houses. A letter can get lost. A reply can get lost. Your friend might be asleep. When no reply comes you cannot tell which of those happened — and that one fact is what makes everything in Part II hard.</p>
+</div>
+
+<h3 id="ch8-fallacies">The fallacies, and why they bite</h3>
+<p>The classic list — the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology doesn't change, there is one administrator, transport cost is zero, the network is homogeneous — is really one claim: <em>remote is not local</em>. A local function call fails only if you fail. A remote one can fail while you are perfectly healthy, can succeed while telling you it failed, and can take unbounded time doing either.</p>
+<p>Two failure shapes dominate. A <strong>network partition</strong> splits the cluster so each side sees the other as dead while both keep serving. A <strong>cascading failure</strong> starts small — one slow node, retries piling up, a queue filling — and spreads under its own weight.</p>
+
+<h3 id="ch8-links">Links</h3>
+<p>You never get a perfect network; you build towards one.</p>
+<div class="tw"><table>
+  <tr><th>Abstraction</th><th>Guarantee</th><th>Built from</th></tr>
+  <tr><td>Fair-loss link</td><td>A message retried infinitely often eventually arrives</td><td>The network as it is</td></tr>
+  <tr><td>Stubborn link</td><td>Keep resending forever</td><td>Fair-loss + retries</td></tr>
+  <tr><td>Perfect link</td><td>Delivered exactly once, no duplicates</td><td>Stubborn + deduplication by message ID</td></tr>
+</table></div>
+<p>Which is the whole story of "exactly-once delivery": it does not exist at the network layer. What exists is at-least-once delivery plus idempotent processing, and the dedup has to live where the effect lives.</p>
+<p>Ordering is a separate axis: FIFO order per sender, causal order, or total order. Each costs more than the last.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 236" role="img" aria-labelledby="ftgt ftgd">
+<title id="ftgt">The Two Generals' Problem</title><desc id="ftgd">General A sends a message proposing an attack time. General B acknowledges it. A then has to acknowledge the acknowledgement, and B the acknowledgement of that, because the last messenger sent can always be the one captured. No finite exchange makes both sides certain.</desc>
+<defs><marker id="ahtg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="28" width="130" height="52" rx="8"/><text class="th" x="90" y="46" text-anchor="middle" dominant-baseline="central">General A</text><text class="ts" x="90" y="65" text-anchor="middle" dominant-baseline="central">east of the city</text></g>
+<g class="neutral"><rect x="525" y="28" width="130" height="52" rx="8"/><text class="th" x="590" y="46" text-anchor="middle" dominant-baseline="central">General B</text><text class="ts" x="590" y="65" text-anchor="middle" dominant-baseline="central">west of the city</text></g>
+<line class="arr" x1="160" y1="106" x2="520" y2="106" marker-end="url(#ahtg)"/>
+<text class="ts" x="340" y="98" text-anchor="middle">MSG(N): attack at dawn?</text>
+<line class="arr" x1="520" y1="140" x2="160" y2="140" marker-end="url(#ahtg)"/>
+<text class="ts" x="340" y="132" text-anchor="middle">ACK(MSG(N)): agreed</text>
+<line class="arr" x1="160" y1="174" x2="520" y2="174" marker-end="url(#ahtg)" stroke-dasharray="5 4"/>
+<text class="ts" x="340" y="166" text-anchor="middle">ACK(ACK(MSG(N))): and I know you agreed</text>
+<g class="warm"><rect x="250" y="190" width="180" height="30" rx="6"/><text class="ts" x="340" y="205" text-anchor="middle" dominant-baseline="central">… and so on, forever</text></g>
+<text class="ts" x="90" y="205" text-anchor="middle">any messenger</text>
+<text class="ts" x="590" y="205" text-anchor="middle">can be captured</text>
+</svg>
+<figcaption><b>Whoever sent the last message cannot know it arrived.</b> This is why no protocol delivers exactly-once over an unreliable link: the practical answer is at-least-once delivery plus an operation that is safe to repeat, which moves the problem to where the effect happens.</figcaption>
+</figure>
+<h3 id="ch8-models">Models</h3>
+<p><strong>Synchrony.</strong> A <em>synchronous</em> system has known bounds on message delay and processing time — easy to reason about, not real. An <em>asynchronous</em> system has no bounds at all — realistic, and so weak that FLP says consensus is impossible in it. <em>Partially synchronous</em> is the honest middle: bounds exist but you don't know them, which is why timeouts work in practice while guaranteeing nothing.</p>
+<p><strong>Failures.</strong> <em>Crash-stop</em>: a process halts and stays halted. <em>Crash-recovery</em>: it comes back, possibly with stale state. <em>Omission</em>: it keeps running but drops some messages. <em>Arbitrary</em> (Byzantine): it does anything at all, including lying. Most database work assumes crash-recovery and honest nodes; Byzantine tolerance costs far more and is reserved for adversarial settings.</p>
+
+<div class="chapnav"><a href="#ch7">← Chapter 7</a><a href="#ch9">Next: Chapter 9, Failure Detection →</a></div>
+</article>
+
+<!-- ============ CHAPTER 9 ============ -->
+<article class="chapter" id="ch9">
+<div class="chap-head">
+  <div class="chap-num">Chapter 9 · Part II</div>
+  <h2 class="chap-title">Failure Detection</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A failure detector trades <strong>completeness</strong> (eventually suspect every dead process) against <strong>accuracy</strong> (never suspect a live one). You cannot have both.</li>
+    <li>FLP says consensus is impossible in a purely asynchronous system; a failure detector is how you escape that, and it can be wrong infinitely often and still work.</li>
+    <li><strong>Phi-accrual</strong> replaces the up/down question with a continuous suspicion level that adapts to the network.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Your friend normally waves every minute. If they don't wave, are they gone or just busy? Waiting longer makes you more sure but slower to react. So instead of deciding yes or no, you keep a worry level that rises the longer the silence goes on — and you learn what "normal" looks like for that friend.</p>
+</div>
+
+<h3 id="ch9-basics">Heartbeats and pings</h3>
+<p>Two directions of the same idea: in a <strong>ping</strong>, the monitor asks and waits for a reply; in a <strong>heartbeat</strong>, the monitored process announces itself on a schedule. Either way, a hard timeout gives you a binary verdict and an uncomfortable choice. Short timeouts react fast and misfire during a GC pause; long ones are accurate and leave you serving a dead node.</p>
+<p>A <strong>timeout-free</strong> detector sidesteps clocks by passing a heartbeat token around and judging by the sequence of messages received rather than by elapsed time. <strong>Outsourced heartbeats</strong> use indirection: if A cannot reach B, A asks its own neighbours to try B, and their reports count as evidence. One missed packet stops being a death sentence.</p>
+
+<h3 id="ch9-phi">Phi-accrual</h3>
+<p>Keep a sliding window of recent heartbeat arrival times. Use it to predict when the next one should arrive. Compare the prediction against reality and output φ — a number rising with how surprising the silence is. Applications pick their own threshold, so a cheap background job can be relaxed while a leader-election routine is twitchy, over the same data.</p>
+<p>Three parts worth separating: <strong>monitoring</strong> (collect liveness samples), <strong>interpretation</strong> (decide suspicion), <strong>action</strong> (the callback). It adapts automatically: on a congested network the window widens and the detector stops crying wolf. Cassandra and Akka both use it.</p>
+
+<h3 id="ch9-gossip">Gossip, and turning the question around</h3>
+<p>Each node keeps heartbeat counters for its peers and periodically exchanges them with a few others, keeping the maximum seen. A node whose counter stops advancing anywhere is dead. It scales well and costs no central monitor.</p>
+<p>The <strong>reversal</strong> is a nice twist: instead of every node checking every other, let the cluster as a whole report on nodes it believes are dead, and require a quorum of accusations. Silence is the default, communication only happens when something looks wrong, and a single node's bad network link can't condemn a healthy peer.</p>
+
+<div class="chapnav"><a href="#ch8">← Chapter 8</a><a href="#ch10">Next: Chapter 10, Leader Election →</a></div>
+</article>
+
+<!-- ============ CHAPTER 10 ============ -->
+<article class="chapter" id="ch10">
+<div class="chap-head">
+  <div class="chap-num">Chapter 10 · Part II</div>
+  <h2 class="chap-title">Leader Election</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A leader removes coordination from the common path; elections are expensive but rare, so the trade is usually worth it.</li>
+    <li>Every algorithm in this chapter is vulnerable to <strong>split brain</strong> unless it requires a cluster-wide <strong>majority</strong>.</li>
+    <li>Electing a leader <em>is</em> consensus — which is why chapter 14 subsumes this one.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>The group needs one person to make calls, so you agree the oldest is in charge. If they go quiet, the next oldest takes over. The danger: the group splits into two rooms and each picks its own boss, and now there are two people giving orders.</p>
+</div>
+
+<h3 id="ch10-algos">The algorithms</h3>
+<div class="tw"><table>
+  <tr><th>Algorithm</th><th>How</th><th>Cost</th></tr>
+  <tr><td>Bully</td><td>Any node noticing the leader is gone challenges everyone with a higher ID; if nobody answers, it wins</td><td>Message-heavy; the highest ID always wins even if it's the weakest machine</td></tr>
+  <tr><td>Next-in-line</td><td>The leader names its successors, so a failover is a short list to walk</td><td>Fewer messages; the list goes stale</td></tr>
+  <tr><td>Candidate / ordinary</td><td>Split nodes into those eligible to lead and those not</td><td>Shrinks the election to the candidates</td></tr>
+  <tr><td>Invitation</td><td>Nodes form groups and groups merge, the merged group electing one leader</td><td>Tolerates partitions by letting groups rejoin</td></tr>
+  <tr><td>Ring</td><td>Messages circulate the ring collecting live node IDs; the highest wins</td><td>Needs ring membership maintained</td></tr>
+</table></div>
+
+<h3 id="ch10-split">Split brain</h3>
+<p>All of the above can elect two leaders in two partitions that cannot see each other. The only general defence is a <strong>majority</strong> of the whole cluster: with an odd number of nodes, at most one side can have one. That is also why running an even number of nodes buys you nothing — five nodes tolerate two failures, six still only tolerate two.</p>
+<p>Two further points the chapter makes. A leader's identity can change without a given process noticing, so leader election must be paired with failure detection, and anything the leader does should carry a term or epoch number that lets a stale leader be rejected. And since reaching agreement on a leader's identity is reaching agreement, leader election and consensus are the same problem wearing different clothes.</p>
+
+<div class="chapnav"><a href="#ch9">← Chapter 9</a><a href="#ch11">Next: Chapter 11, Replication &amp; Consistency →</a></div>
+</article>
+
+<!-- ============ CHAPTER 11 ============ -->
+<article class="chapter" id="ch11">
+<div class="chap-head">
+  <div class="chap-num">Chapter 11 · Part II</div>
+  <h2 class="chap-title">Replication and Consistency</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>CAP is narrower than people quote: it is about <strong>linearizability</strong> versus <strong>total availability</strong>, during a partition only.</li>
+    <li><strong>Harvest and yield</strong> are the useful refinement — you can return incomplete answers instead of no answer.</li>
+    <li>Consistency models form a ladder from <strong>linearizable</strong> down to <strong>eventual</strong>, and session models are the client-side view of the same thing.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Three friends each keep a copy of the same list. If one of them scribbles something down, when do the others have to know? "Immediately, always" is expensive. "Eventually, probably" is cheap. Everything in between has a name.</p>
+</div>
+
+<h3 id="ch11-cap">CAP, stated carefully</h3>
+<p>CAP says that when the network partitions, a system cannot be both linearizable and available to every client. It does not say you pick two of three in normal operation, and "CA" is not a meaningful choice because partitions are not optional. The practical point is that linearizability is also <em>slow</em> without any partition at all, since it needs coordination on every operation — which is why most systems quietly give it up for reasons that have nothing to do with CAP.</p>
+
+<h3 id="ch11-harvest">Harvest and yield</h3>
+<p>CAP treats both properties at their strongest. Weaken them and the trade becomes tunable:</p>
+<ul>
+  <li><strong>Harvest</strong> — how complete the answer is. Returning 99 of 100 rows may beat returning an error.</li>
+  <li><strong>Yield</strong> — the fraction of requests that complete successfully. Different from uptime: a node that is up but too busy to answer is hurting yield.</li>
+</ul>
+<p>You can trade one for the other: serve results from the partitions that are reachable and flag the answer as partial. Search engines do this constantly.</p>
+
+<h3 id="ch11-models">Consistency models</h3>
+<div class="tw"><table>
+  <tr><th>Model</th><th>Guarantee</th><th>Cost</th></tr>
+  <tr><td>Strict</td><td>Writes visible everywhere instantly</td><td>A theoretical device; needs a global clock</td></tr>
+  <tr><td>Linearizable</td><td>Operations appear atomic, in real-time order; there is a <em>linearization point</em> where the write takes effect</td><td>Coordination on every operation</td></tr>
+  <tr><td>Sequential</td><td>Some total order consistent with each process's own order; not necessarily real time</td><td>Cheaper, but a read can return stale data</td></tr>
+  <tr><td>Causal</td><td>Causally related operations are seen in the same order everywhere; concurrent ones may differ</td><td>Needs vector clocks or similar; the strongest model that survives network delay</td></tr>
+  <tr><td>PRAM / FIFO</td><td>Each process's writes are seen in order; different processes may be interleaved differently</td><td>Very cheap</td></tr>
+  <tr><td>Eventual</td><td>If writes stop, replicas converge</td><td>Nearly free, and hard to program against</td></tr>
+</table></div>
+<p>Underneath these sit the single-register definitions — <strong>safe</strong> (a concurrent read may return anything), <strong>regular</strong> (it returns the old or the new value), <strong>atomic</strong> (linearizable) — which is where the rigour comes from.</p>
+
+<h3 id="ch11-session">Session models</h3>
+<p>The same guarantees from one client's point of view, and usually what an application actually needs: <strong>read your own writes</strong>, <strong>monotonic reads</strong> (never go backwards in time), <strong>monotonic writes</strong> (your writes apply in the order you issued them), <strong>writes follow reads</strong> (a write you made after reading something lands after it).</p>
+
+<h3 id="ch11-tunable">Tunable consistency and witness replicas</h3>
+<p>Replication factor <em>N</em>, write quorum <em>W</em>, read quorum <em>R</em>. When <em>R + W &gt; N</em> the read set and write set overlap in at least one node, so a read sees the most recent completed write. With N = 3, W = 2, R = 2 you survive one node failing.</p>
+<p><strong>Witness replicas</strong> cut the storage bill: some replicas hold the data, others only record that a write happened. Under normal operation the witnesses are cheap bookkeeping; when copy replicas fail, a witness is temporarily promoted to hold the record, and demoted again once the copy recovers. You keep quorum arithmetic without paying for <em>N</em> full copies.</p>
+
+<h4>A quorum, concretely</h4>
+<p class="tname">N = 3, W = 2, R = 2 <em>so R + W &gt; N</em></p>
+<div class="tw"><table>
+  <tr><th>replica</th><th>took the latest write</th><th>in this read's quorum</th><th>value returned</th></tr>
+  <tr class="hl"><td>node 1</td><td>yes</td><td>yes</td><td>v2 · newest</td></tr>
+  <tr><td>node 2</td><td>yes</td><td>no</td><td>—</td></tr>
+  <tr><td>node 3</td><td>no, still catching up</td><td>yes</td><td>v1 · stale</td></tr>
+</table></div>
+<p class="note">The read asked the two nodes least likely to help, and still overlapped the write set at node 1 — so the newest value is in the response and wins on version. Drop to <em>R</em> = 1 and that overlap is gone.</p>
+
+<h3 id="ch11-crdt">CRDTs</h3>
+<p>Strong eventual consistency: replicas that have received the same set of updates are in the same state, with no coordination and no conflict resolution step. It works when operations are <strong>side-effect free</strong>, <strong>commutative</strong> and <strong>causally ordered</strong> — counters, grow-only sets, last-writer-wins registers, ordered sequences for collaborative text. The constraint is real: you have to express your problem in operations that commute, and not everything does.</p>
+
+<div class="chapnav"><a href="#ch10">← Chapter 10</a><a href="#ch12">Next: Chapter 12, Anti-Entropy &amp; Dissemination →</a></div>
+</article>
+
+<!-- ============ CHAPTER 12 ============ -->
+<article class="chapter" id="ch12">
+<div class="chap-head">
+  <div class="chap-num">Chapter 12 · Part II</div>
+  <h2 class="chap-title">Anti-Entropy and Dissemination</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Eventual consistency only means something if there is machinery that actually makes replicas converge.</li>
+    <li>Four mechanisms, each optimizing a different thing: <strong>hinted handoff</strong>, <strong>read repair</strong>, <strong>Merkle trees</strong>, <strong>bitmap version vectors</strong>.</li>
+    <li><strong>Gossip</strong> spreads information epidemically — fanout and redundancy are the dials, convergence latency is the outcome.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Everyone in class has a copy of the homework list and some are out of date. You could read every line out loud (slow), or compare short summaries of sections and only read out the parts that differ. And rumours spread fine without an announcement: tell two friends, they each tell two more.</p>
+</div>
+
+<h3 id="ch12-mechanisms">Four ways to repair</h3>
+<div class="tw"><table>
+  <tr><th>Mechanism</th><th>When it runs</th><th>Optimizes for</th></tr>
+  <tr><td>Hinted handoff</td><td>At write time, when the target is down</td><td>Recency — a neighbour holds the write and replays it on recovery</td></tr>
+  <tr><td>Read repair</td><td>At read time</td><td>Scope — only data someone actually asked for gets fixed</td></tr>
+  <tr><td>Digest reads</td><td>At read time</td><td>Bandwidth — ask one replica for data and the rest for a checksum, fetch fully only on mismatch</td></tr>
+  <tr><td>Merkle trees</td><td>In the background</td><td>Completeness — find divergence anywhere, including in cold data</td></tr>
+  <tr><td>Bitmap version vectors</td><td>In the background</td><td>Compactness — track recent writes per replica and spot the gaps</td></tr>
+</table></div>
+<p>A <strong>Merkle tree</strong> hashes ranges of records at the bottom level, then hashes those hashes upwards. Two replicas compare roots; if they match, nothing to do. If not, they descend and compare subtrees, narrowing to the ranges that actually differ. Divergence is found in logarithmic exchanges rather than by shipping the whole dataset. The weakness: the tree is built over ranges, so a tiny difference can still force a range to be transferred, and rebuilding the tree costs a full scan.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 234" role="img" aria-labelledby="fmt fmd">
+<title id="fmt">Comparing replicas with a Merkle tree</title><desc id="fmd">Two replicas each build a tree of hashes over ranges of their data. The roots differ, so they compare the next level down; the left subtree hashes match and are skipped, and only the right subtree is descended, narrowing the repair to one range of records.</desc>
+<defs><marker id="ahmt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="warm"><rect x="270" y="14" width="140" height="36" rx="6"/><text class="th" x="340" y="32" text-anchor="middle" dominant-baseline="central">root: differs</text></g>
+<line class="arr" x1="310" y1="50" x2="200" y2="78" marker-end="url(#ahmt)"/>
+<line class="arr" x1="370" y1="50" x2="480" y2="78" marker-end="url(#ahmt)"/>
+<g class="cool"><rect x="120" y="82" width="160" height="36" rx="6"/><text class="th" x="200" y="100" text-anchor="middle" dominant-baseline="central">hash A: matches</text></g>
+<g class="warm"><rect x="400" y="82" width="160" height="36" rx="6"/><text class="th" x="480" y="100" text-anchor="middle" dominant-baseline="central">hash B: differs</text></g>
+<text class="ts" x="200" y="138" text-anchor="middle">whole subtree skipped</text>
+<line class="arr" x1="450" y1="118" x2="410" y2="150" marker-end="url(#ahmt)"/>
+<line class="arr" x1="510" y1="118" x2="550" y2="150" marker-end="url(#ahmt)"/>
+<g class="cool"><rect x="340" y="154" width="140" height="36" rx="6"/><text class="ts" x="410" y="172" text-anchor="middle" dominant-baseline="central">keys 50–74: match</text></g>
+<g class="warm"><rect x="500" y="154" width="140" height="36" rx="6"/><text class="ts" x="570" y="172" text-anchor="middle" dominant-baseline="central">keys 75–99: repair</text></g>
+<text class="ts" x="340" y="216" text-anchor="middle">three comparisons located the divergence; only the records in one range are transferred</text>
+</svg>
+<figcaption><b>Why it scales.</b> Finding which rows differ by comparing them pairwise is hopeless; comparing hashes narrows it logarithmically. The catch is that the leaves cover <em>ranges</em>, so one changed record still means shipping its whole range, and rebuilding the tree costs a full scan.</figcaption>
+</figure>
+<h3 id="ch12-gossip">Gossip</h3>
+<p>Each node periodically picks <em>f</em> peers at random (<em>f</em> is the <strong>fanout</strong>) and exchanges whatever it currently considers hot news. Anything new gets passed on. Because peers are picked probabilistically, messages overlap and arrive repeatedly — that <strong>redundancy</strong> is not waste, it is the redundancy that makes delivery robust.</p>
+<p>The dials:</p>
+<ul>
+  <li><strong>Fanout</strong> and <strong>latency</strong> trade against each other, and both depend on cluster size. Grow the cluster and you either raise fanout or accept slower convergence.</li>
+  <li><strong>Interest loss</strong> stops the gossip: either probabilistically, or by counting duplicates and giving up past a threshold. Without it, messages circulate forever.</li>
+  <li><strong>Overlay networks</strong> and <strong>partial views</strong> replace "pick anyone at random" with a maintained subset of peers, which keeps per-node cost flat as the cluster grows.</li>
+</ul>
+<p>The appeal is that there is no coordinator, no single point of failure, and the cost per node doesn't grow with cluster size. The price is that you only ever get probabilistic guarantees about when everyone has heard.</p>
+
+<div class="chapnav"><a href="#ch11">← Chapter 11</a><a href="#ch13">Next: Chapter 13, Distributed Transactions →</a></div>
+</article>
+
+<!-- ============ CHAPTER 13 ============ -->
+<article class="chapter" id="ch13">
+<div class="chap-head">
+  <div class="chap-num">Chapter 13 · Part II</div>
+  <h2 class="chap-title">Distributed Transactions</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>Two-phase commit</strong> is simple and blocks: a "yes" vote is a promise, so a dead coordinator leaves everyone holding locks in doubt.</li>
+    <li><strong>Three-phase commit</strong> removes the blocking in some cases and introduces split brain in others.</li>
+    <li>Modern systems build transactions <em>on consensus</em> instead: <strong>Calvin</strong> agrees on the order first, <strong>Spanner</strong> runs 2PC over Paxos groups, <strong>Percolator</strong> layers snapshot isolation over a store.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Three friends must all agree before anyone eats. One asks "ready?", everyone says yes, and then that one falls asleep before saying "go". Now nobody can start and nobody can leave. Making that situation rare, or survivable, is the whole chapter.</p>
+</div>
+
+<h3 id="ch13-2pc">Two-phase commit</h3>
+<p>A coordinator asks every participant to <strong>prepare</strong>. Each one does enough work to guarantee it <em>can</em> commit — locks taken, log written — and votes. If all vote yes, the coordinator writes its decision to disk (the <strong>commit point</strong>) and tells everyone to commit.</p>
+<p>The failure modes are asymmetric. A <strong>cohort failure</strong> before voting is fine: the coordinator aborts. A <strong>coordinator failure</strong> after collecting yes votes is not: participants have promised to commit and cannot unilaterally back out, so they hold their locks until the coordinator — or a substitute that can read its log — returns. Availability is bounded by one process staying alive.</p>
+
+<h3 id="ch13-3pc">Three-phase commit</h3>
+<p>Insert a <strong>prepare-to-commit</strong> round between the vote and the commit, so the decision is known to everyone before it is acted on. If the coordinator dies, participants that reached that state can finish without it. The cost: a network partition can leave one group believing it should commit and another believing it should abort, which is worse than blocking. 3PC assumes synchronous timing to be safe, and that assumption doesn't hold.</p>
+
+<h3 id="ch13-modern">Transactions built on consensus</h3>
+<div class="tw"><table>
+  <tr><th>System</th><th>Approach</th><th>Key idea</th></tr>
+  <tr><td>Calvin</td><td>Agree on order before executing</td><td>A sequencer batches transactions into short epochs (~10 ms) and replicates the <em>input</em>. Deterministic execution means every replica computes the same result, so a failed node recovers from peers rather than aborting. Used by FaunaDB.</td></tr>
+  <tr><td>Spanner</td><td>2PC over per-partition Paxos groups</td><td>Each shard is a consensus group, so no single coordinator is a availability risk. <strong>TrueTime</strong> exposes a clock uncertainty bound and transactions wait it out before committing, which buys externally consistent timestamps. CockroachDB and YugabyteDB are derivatives.</td></tr>
+  <tr><td>Percolator</td><td>Snapshot isolation on top of a store</td><td>Lock, write and data columns per record, plus a timestamp oracle. A client-driven 2PC with the primary lock as the commit point; <em>first committer wins</em> on write-write conflicts. Built for incremental indexing at Google.</td></tr>
+</table></div>
+<p><strong>Snapshot isolation</strong> itself is worth the detour: every read sees the database as of the transaction's start timestamp, which eliminates read skew without read locks. It still permits write skew, which is why it isn't serializability.</p>
+
+<h3 id="ch13-avoid">Partitioning and coordination avoidance</h3>
+<p>The cheapest distributed transaction is the one that isn't distributed, so how data is partitioned decides how often you pay. <strong>Consistent hashing</strong> maps keys and nodes onto the same ring so that adding a node moves only its neighbours' data, instead of reshuffling everything.</p>
+<p><strong>Coordination avoidance</strong> goes further: if an operation cannot break an invariant, it does not need coordination at all. The condition is <em>invariant confluence</em> — merging the results of independently executed operations always yields a valid state. Where it holds you get availability, convergence and correctness together; where it doesn't, you have to coordinate, and no clever engineering removes that.</p>
+
+<div class="chapnav"><a href="#ch12">← Chapter 12</a><a href="#ch14">Next: Chapter 14, Consensus →</a></div>
+</article>
+
+<!-- ============ CHAPTER 14 ============ -->
+<article class="chapter" id="ch14">
+<div class="chap-head">
+  <div class="chap-num">Chapter 14 · Part II</div>
+  <h2 class="chap-title">Consensus</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Consensus means agreement that is <strong>unanimous</strong>, <strong>valid</strong> (the value was proposed by someone), <strong>irrevocable</strong> and <strong>eventually reached</strong>.</li>
+    <li><strong>Paxos</strong> is the foundation; its variants each relax or specialise one property. <strong>Multi-Paxos</strong>, which keeps a stable leader, is what people actually run.</li>
+    <li><strong>Raft</strong> reaches the same place by making leadership explicit and separating leader election, log replication and safety.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Five friends on walkie-talkies pick one film. Once more than half say yes, that's the film — final, no take-backs — and anyone who asks later gets the same answer, even if some walkie-talkies cut out along the way.</p>
+</div>
+
+<h3 id="ch14-broadcast">Broadcast first</h3>
+<p>Best-effort broadcast promises nothing if the sender dies mid-send. <strong>Reliable broadcast</strong> has receivers re-broadcast, so a message reaching anyone reaches everyone. <strong>Atomic broadcast</strong> (total order broadcast) adds the hard part: every correct node delivers the same messages <em>in the same order</em>. That turns out to be equivalent to consensus.</p>
+<p><strong>Virtual synchrony</strong> organises this around group membership: messages are delivered within a view, and a membership change starts a new view. <strong>ZAB</strong>, ZooKeeper's protocol, works in phases — discovery of the most up-to-date history, synchronisation, then broadcast — with an epoch number stamping each leadership.</p>
+
+<h3 id="ch14-paxos">Paxos</h3>
+<p>Three roles, often the same machines: <strong>proposers</strong> suggest values, <strong>acceptors</strong> vote, <strong>learners</strong> find out the result. Two phases:</p>
+<ol>
+  <li><strong>Prepare.</strong> A proposer picks a ballot number higher than any it has seen and asks a majority of acceptors to promise not to accept anything lower. Each acceptor replies with the highest-numbered value it has already accepted, if any.</li>
+  <li><strong>Accept.</strong> The proposer proposes a value — <em>its own only if no acceptor reported one</em>, otherwise the one from the highest ballot it heard about — and the majority accepts.</li>
+</ol>
+<p>That one rule in phase two is where safety comes from: a proposer is obliged to re-propose a value that might already have been chosen, so once a value is chosen it can never be displaced. Any two majorities intersect, so the new proposer always hears about it.</p>
+<p>Plain Paxos agrees on a <em>single</em> value and takes two round trips to do it, which is why nobody runs it bare.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 680 252" role="img" aria-labelledby="fpt fpd">
+<title id="fpt">Paxos, two phases</title><desc id="fpd">In the prepare phase a proposer asks a majority of acceptors to promise not to accept a lower ballot, and they reply with any value they have already accepted. In the accept phase the proposer proposes a value, which must be the highest-ballot value it heard about if there was one, and the majority accepts it.</desc>
+<defs><marker id="ahpt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="25" y="86" width="130" height="56" rx="8"/><text class="th" x="90" y="105" text-anchor="middle" dominant-baseline="central">Proposer</text><text class="ts" x="90" y="124" text-anchor="middle" dominant-baseline="central">ballot n</text></g>
+<text class="th" x="420" y="22" text-anchor="middle">Acceptors · a majority is enough</text>
+<g class="cool"><rect x="270" y="40" width="300" height="40" rx="6"/><rect x="270" y="92" width="300" height="40" rx="6"/></g>
+<g class="neutral"><rect x="270" y="144" width="300" height="40" rx="6"/></g>
+<text class="ts" x="420" y="60" text-anchor="middle" dominant-baseline="central">acceptor 1 · promises n, reports accepted value</text>
+<text class="ts" x="420" y="112" text-anchor="middle" dominant-baseline="central">acceptor 2 · promises n, reports accepted value</text>
+<text class="ts" x="420" y="164" text-anchor="middle" dominant-baseline="central">acceptor 3 · unreachable, and that is fine</text>
+<path class="arr" d="M155 100 L210 100 L210 56 L266 56" marker-end="url(#ahpt)"/>
+<path class="arr" d="M155 112 L230 112 L266 112" marker-end="url(#ahpt)"/>
+<text class="ts" x="186" y="78" text-anchor="middle">1 · prepare</text>
+<text class="ts" x="236" y="134" text-anchor="middle">2 · accept</text>
+<text class="ts" x="340" y="212" text-anchor="middle">The proposer may only propose its own value if no acceptor reported one;</text>
+<text class="ts" x="340" y="232" text-anchor="middle">otherwise it must re-propose the value from the highest ballot it heard about.</text>
+</svg>
+<figcaption><b>That one rule is where safety comes from.</b> Any two majorities overlap in at least one acceptor, so a new proposer always learns about a value that might already have been chosen — and is obliged to carry it forward. Once chosen, a value can never be displaced.</figcaption>
+</figure>
+<h4>An acceptor is twelve lines</h4>
+<pre><code>// Three values of durable state, and two rules.
+const state = { promised: 0, acceptedBallot: 0, acceptedValue: null };
+
+function onPrepare(ballot) {                     // phase 1
+  if (ballot &lt;= state.promised) return { ok: false };
+  state.promised = ballot;                       // never go backwards
+  return { ok: true,
+           acceptedBallot: state.acceptedBallot,
+           acceptedValue:  state.acceptedValue };  // confess what you took
+}
+
+function onAccept(ballot, value) {               // phase 2
+  if (ballot &lt; state.promised) return { ok: false };
+  state.promised      = ballot;
+  state.acceptedBallot = ballot;
+  state.acceptedValue  = value;
+  return { ok: true };
+}</code></pre>
+<p class="note">The safety rule lives in the proposer, not here: having collected promises, it may propose its own value <em>only</em> if every reply had <code>acceptedValue === null</code>. Otherwise it is obliged to re-propose the value carrying the highest <code>acceptedBallot</code>.</p>
+
+<h3 id="ch14-variants">The family</h3>
+<div class="tw"><table>
+  <tr><th>Variant</th><th>Changes</th><th>Buys</th></tr>
+  <tr><td>Multi-Paxos</td><td>A proposer keeps its role across many instances</td><td>Skip phase 1 for every value after the first — one round trip per command</td></tr>
+  <tr><td>Fast Paxos</td><td>Acceptors may take proposals directly, not only from the leader</td><td>Fewer messages in the common case, a larger quorum when it goes wrong</td></tr>
+  <tr><td>EPaxos</td><td>No stable leader; track dependencies between commands</td><td>Commands that don't conflict commit in one round, in parallel</td></tr>
+  <tr><td>Flexible Paxos</td><td>Phase-1 and phase-2 quorums need only intersect with <em>each other</em></td><td>Smaller replication quorums; majorities aren't actually required</td></tr>
+</table></div>
+
+<h3 id="ch14-raft">Raft</h3>
+<p>Same guarantees, built to be understandable. Every node is a <strong>follower</strong>, a <strong>candidate</strong> or the <strong>leader</strong>. Time is divided into <strong>terms</strong>, each with at most one leader, and every message carries its term so stale leaders are detected and step down.</p>
+<p>The problem is split into three nearly independent pieces: <strong>leader election</strong> (a follower that stops hearing heartbeats becomes a candidate and asks for votes; each node votes once per term, and randomised timeouts stop everyone campaigning at once), <strong>log replication</strong> (the leader appends entries and replicates them; an entry replicated on a majority is committed), and <strong>safety</strong> (a node only votes for a candidate whose log is at least as up to date as its own, so a leader is never missing committed entries).</p>
+<p>The logs <em>are</em> the state machine: identical commands in identical order produce identical state. etcd, Consul and TiKV are built on it.</p>
+
+<h3 id="ch14-bft">When nodes lie</h3>
+<p>Everything above assumes nodes are unreliable but honest. If they can behave arbitrarily — buggy, compromised, adversarial — you need <strong>Byzantine fault tolerance</strong>. PBFT has participants cross-validate each other's messages and proceed only when enough nodes agree, tolerating <em>f</em> faulty nodes out of <em>3f + 1</em>. It costs several rounds of all-to-all messaging, which is why it stays in aerospace, finance and blockchains rather than in the average database cluster.</p>
+
+<div class="callout"><p><strong>Interview angle:</strong> if a question involves two systems that must agree, say the quiet part out loud — atomic commitment (2PC) decides whether to accept <em>your</em> value and blocks when the coordinator dies, while consensus decides <em>which</em> value among those proposed and survives any minority failing. Reaching for 2PC when you want consensus is the single most common mistake in this area.</p></div>
+
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../ddia/">Also read: Designing Data-Intensive Applications notes →</a></div>
+</article>
+
+<footer>
+These are personal study notes written in my own words. All the ideas come from <em>Database Internals</em> by Alex Petrov (O'Reilly, 2019). If you find these useful, please read the book itself; it is far more precise and cites its sources throughout.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc > ol > li > a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
