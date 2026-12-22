@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microservices Patterns — Reading Notes</title>
+<meta name="description" content="Chapter-by-chapter reading notes on Microservices Patterns by Chris Richardson: decomposition, sagas, event sourcing, CQRS, API gateways, testing, deployment and refactoring a monolith.">
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1f23; --muted:#5f6670; --faint:#8a9099; --line:#e4e1da; --card:#ffffff; --code:#f2f0ea;
+  --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-fg:#085041; --accent-line:#1d9e75;
+  --warm-bg:#faece7; --warm-fg:#712b13; --warm-line:#d85a30;
+  --neutral-bg:#f3f2ee; --neutral-line:#b9b6ae;
+  --chart:#257de0; --chart-2:#f47230; --grid:#e7e7e7; --axis:#c2c2c2;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+  --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+  --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+  --neutral-bg:#202226; --neutral-line:#4a4d52;
+  --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141517; --fg:#e8e6e1; --muted:#a3a9b1; --faint:#7d838b; --line:#2c2f33; --card:#1b1d20; --code:#222429;
+    --accent:#5dcaa5; --accent-bg:#0c3b31; --accent-fg:#bfeedd; --accent-line:#5dcaa5;
+    --warm-bg:#4a1b0c; --warm-fg:#f8d3c5; --warm-line:#f0997b;
+    --neutral-bg:#202226; --neutral-line:#4a4d52;
+    --chart:#338ced; --chart-2:#e76624; --grid:#303030; --axis:#474747;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted)}
+.theme{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.theme:hover{color:var(--fg);border-color:var(--neutral-line)}
+.layout{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:64px;align-self:start;padding:36px 0;font-size:14px;max-height:calc(100vh - 64px);overflow:auto}
+nav.toc h2{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 0 6px}
+nav.toc h2:first-child{margin-top:0}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a,nav.toc span{display:flex;gap:8px;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--neutral-bg)}
+nav.toc a.active{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc span{color:var(--faint)}
+nav.toc .num{width:22px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums}
+nav.toc a.active .num{color:inherit}
+nav.toc .sub a{padding-left:34px;font-size:13px;color:var(--muted)}
+main{padding:44px 0 80px;max-width:760px;min-width:0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.lede{font-size:19px;color:var(--muted);margin:0 0 16px}
+.meta{font-size:14px;color:var(--faint)}
+.meta a{color:var(--muted)}
+article.chapter{padding-top:28px}
+.chap-head{margin:12px 0 22px}
+.chap-num{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+h2.chap-title{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.2;margin:6px 0 10px}
+h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.3;margin:44px 0 10px;scroll-margin-top:70px}
+h4{font-size:17px;font-weight:600;margin:26px 0 4px}
+p{margin:0 0 16px}
+ul,ol{padding-left:22px;margin:0 0 16px}
+li{margin:4px 0}
+strong{font-weight:600}
+.tldr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0 8px}
+.tldr h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tldr ul{margin:0}
+figure{margin:26px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600}
+.callout{border-left:3px solid var(--accent-line);background:var(--accent-bg);color:var(--accent-fg);padding:12px 16px;border-radius:0;margin:20px 0}
+.callout p:last-child{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55}
+.card h5{font-size:16px;margin:0 0 6px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px;line-height:1.5}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.controls{display:grid;gap:10px;margin:4px 0 14px}
+.control{display:grid;grid-template-columns:230px 1fr 60px;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.control output{color:var(--fg);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--chart)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.stat{background:var(--neutral-bg);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--neutral-line);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--neutral-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:48px;padding-top:20px;font-size:15px}
+.chapnav .soon{color:var(--faint)}
+footer{border-top:1px solid var(--line);color:var(--faint);font-size:13px;padding:22px 0 40px;margin-top:40px;line-height:1.6}
+/* svg node styles */
+.d text{font-family:var(--sans)}
+.d .t{font-size:14px;fill:var(--fg)}
+.d .th{font-size:14px;font-weight:600;fill:var(--fg)}
+.d .ts{font-size:12px;fill:var(--muted)}
+.d .cool rect,.d rect.cool{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .cool .th,.d .cool .t{fill:var(--accent-fg)} .d .cool .ts{fill:var(--accent-fg);opacity:.8}
+.d .warm rect,.d rect.warm{fill:var(--warm-bg);stroke:var(--warm-line)}
+.d .warm .th,.d .warm .t{fill:var(--warm-fg)} .d .warm .ts{fill:var(--warm-fg);opacity:.8}
+.d .neutral rect,.d rect.neutral{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .arr{stroke:var(--faint);stroke-width:1.5;fill:none}
+.d .guide{stroke:var(--line);stroke-width:1}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc .sub,nav.toc .later{display:none}
+  main{padding-top:28px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  h1{font-size:32px} h2.chap-title{font-size:28px} h3{font-size:22px}
+  .control{grid-template-columns:1fr 54px} .control label{grid-column:1 / -1}
+  figure{padding:12px 10px 10px;overflow-x:auto}
+  figure svg.d{min-width:600px}
+  .tw{overflow-x:auto;margin:14px -4px 22px}
+  .tw table{min-width:600px;margin:0}
+}
+
+.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:56px 0 0;padding-top:18px;border-top:2px solid var(--accent-line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:18px 0 22px}
+.note{font-size:15px;color:var(--muted)}
+article.chapter{scroll-margin-top:64px}
+nav.toc a.cur{background:var(--accent-bg);color:var(--accent-fg)}
+nav.toc a.cur .num{color:inherit}
+.d .neutral circle{fill:var(--neutral-bg);stroke:var(--neutral-line)}
+.d .cool circle{fill:var(--accent-bg);stroke:var(--accent-line)}
+.d .warm circle{fill:var(--warm-bg);stroke:var(--warm-line)}
+.eli5{background:#fdf6e3;border:1px solid #efd9a3;border-radius:12px;padding:14px 18px;margin:14px 0 22px}
+.eli5 h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}
+.eli5 p{margin:0;font-size:16px;color:var(--fg)}
+:root[data-theme="dark"] .eli5{background:#2a2414;border-color:#5a4a22}
+:root[data-theme="dark"] .eli5 h4{color:#f2c46d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .eli5{background:#2a2414;border-color:#5a4a22} :root:not([data-theme="light"]) .eli5 h4{color:#f2c46d} }
+table.matrix td.y{color:var(--accent);font-weight:600}
+table.matrix td.n{color:var(--warm-line);font-weight:600}
+table.matrix td.m{color:var(--muted)}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);margin:12px 0 22px}
+.tw table{margin:0;font-size:14px;line-height:1.45}
+.tw th{background:var(--neutral-bg);padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw td{padding:8px 11px;border-bottom:1px solid var(--line)}
+.tw tr:last-child td{border-bottom:0}
+.tw tr.hl td{background:var(--accent-bg);color:var(--accent-fg)}
+.tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);margin:20px 0 0}
+.tname em{font-family:var(--sans);font-style:normal;font-weight:400;color:var(--faint);margin-left:8px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0 22px;overflow-x:auto;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="in">
+  <a class="brand" href="../">← Reading notes <span>· Microservices Patterns</span></a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</div></div>
+
+<div class="layout" id="top">
+<nav class="toc" aria-label="Chapters">
+  <h2>Chapters</h2>
+  <ol>
+    <li><a href="#ch1"><span class="num">1</span>Escaping Monolithic Hell</a></li>
+    <li><a href="#ch2"><span class="num">2</span>Decomposition Strategies</a></li>
+    <li><a href="#ch3"><span class="num">3</span>Interprocess Communication</a></li>
+    <li><a href="#ch4"><span class="num">4</span>Transactions with Sagas</a></li>
+    <li><a href="#ch5"><span class="num">5</span>Designing Business Logic</a></li>
+    <li><a href="#ch6"><span class="num">6</span>Event Sourcing</a></li>
+    <li><a href="#ch7"><span class="num">7</span>Implementing Queries</a></li>
+    <li><a href="#ch8"><span class="num">8</span>External API Patterns</a></li>
+    <li><a href="#ch9"><span class="num">9</span>Testing, Part 1</a></li>
+    <li><a href="#ch10"><span class="num">10</span>Testing, Part 2</a></li>
+    <li><a href="#ch11"><span class="num">11</span>Production-Ready Services</a></li>
+    <li><a href="#ch12"><span class="num">12</span>Deploying Microservices</a></li>
+    <li><a href="#ch13"><span class="num">13</span>Refactoring to Microservices</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Reading notes · complete</p>
+  <h1>Microservices Patterns</h1>
+  <p class="lede">Chapter-by-chapter notes on Chris Richardson's book, rewritten in my own words. One fictional food-delivery company — FTGO — runs through all thirteen chapters, and nearly every pattern in the book is shown by what it does to <em>that</em> application. Every chapter starts with an "Explain like I'm 5" box.</p>
+  <p class="meta">Notes by Kaung Myat Han · Based on the 1st edition (Manning, 2018) · <a href="https://kaungmyathan.netlify.app/blog">Engineering blog</a></p>
+</header>
+
+<div class="callout"><p><strong>How it sits next to the other two.</strong> This is the pattern-catalogue counterpart to Sam Newman's <a href="../building-microservices/">Building Microservices</a>. Newman argues about <em>whether and how far</em> to decompose and leaves the mechanics loose; Richardson assumes you have decided and hands you named, numbered solutions — Saga, Transactional outbox, API composition, CQRS view, Strangler application — each with its forces, drawbacks and resulting context spelled out. Where the two overlap (service boundaries, deployment, testing) read Newman for the argument and this one for the recipe. The distributed-data theory underneath chapters 4, 6 and 7 — two-phase commit, event logs, derived data, read-your-writes — is <a href="../ddia/">DDIA</a>'s territory; these notes don't restate it, they point at where Richardson's patterns are that theory applied to one application's order flow.</p></div>
+
+<!-- ============ CHAPTER 1 ============ -->
+<article class="chapter" id="ch1">
+<div class="chap-head">
+  <div class="chap-num">Chapter 1</div>
+  <h2 class="chap-title">Escaping Monolithic Hell</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>FTGO's monolith isn't bad because it's big; it's bad because <strong>one slow, risky deployment pipeline</strong> gates every team's work.</li>
+    <li>The <strong>scale cube</strong> names three kinds of scaling. X (clone) and Z (partition) buy capacity; only <strong>Y (functional decomposition)</strong> buys development velocity.</li>
+    <li>Microservices are <strong>modularity with an unbypassable boundary</strong>: a service API cannot be reached around the way a Java package can.</li>
+    <li>The benefits are real and so are the costs; the rest of the book is a <strong>pattern language</strong> for paying the costs.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Imagine one enormous cake that twelve bakers all have to decorate at the same time. Nobody can take their piece out of the oven until everyone is done, and if one baker drops an egg in it the whole cake is ruined. Microservices are twelve cupcakes instead. More washing up, more tins, but each baker can finish and serve theirs whenever they like.</p>
+</div>
+
+<h3 id="ch1-hell">What monolithic hell actually is</h3>
+<p>FTGO is a food-delivery company: consumers order from local restaurants, couriers deliver, FTGO pays couriers and restaurants, and third parties like Stripe, Twilio and Amazon SES handle payments, messaging and email. The application is a single Java WAR. Launched in 2005, it has become what Foote and Yoder named a <strong>Big Ball of Mud</strong>.</p>
+<p>Note which symptoms Richardson lists, because none of them is "the code is slow":</p>
+<ul>
+  <li><strong>Complexity intimidates developers.</strong> Nobody understands the whole thing, so every change is made nervously and bugs are common.</li>
+  <li><strong>Development is slow.</strong> A large codebase slows the IDE, and the build-and-start cycle is long enough to break concentration.</li>
+  <li><strong>The path from commit to deploy is long and arduous.</strong> Many teams merge into one trunk, testing takes hours or days, and a release is a scheduled event rather than a routine one.</li>
+  <li><strong>Scaling is hard.</strong> Modules with different resource appetites — memory-hungry image processing next to CPU-hungry order routing — must be deployed on the same hardware.</li>
+  <li><strong>Reliability is poor.</strong> One memory leak anywhere takes down every instance, because there is only one kind of instance.</li>
+  <li><strong>The technology stack is frozen.</strong> Rewriting a framework means rewriting the application.</li>
+</ul>
+<p>The honest version of the monolith's case is also in this chapter: it is simple to develop, simple to change radically, straightforward to test end to end, trivial to deploy, and easy to scale by cloning. Those benefits are real while the application and the team are small. Monolithic hell is what happens when the application outgrows them, not a verdict on the architecture.</p>
+
+<h3 id="ch1-cube">The scale cube</h3>
+<p>Borrowed from Abbott and Fisher's <em>The Art of Scalability</em>, this is the most useful frame in the chapter and the reason the book defines microservices the way it does.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f1ct f1cd">
+<title id="f1ct">Three ways to scale the FTGO application</title><desc id="f1cd">X-axis scaling runs N identical copies of the FTGO monolith behind a load balancer. Z-axis scaling runs N copies behind a router that sends each consumer to a fixed copy. Y-axis scaling splits the monolith into Order, Kitchen, Delivery and Accounting services, each of which can then be scaled on X and Z itself.</desc>
+<text class="th" x="12" y="18">X · clone</text>
+<text class="ts" x="12" y="36">more capacity, same code</text>
+<g class="neutral"><rect x="12" y="48" width="190" height="34" rx="6"/><text class="t" x="107" y="65" text-anchor="middle" dominant-baseline="central">load balancer</text></g>
+<g class="cool"><rect x="12" y="96" width="58" height="60" rx="6"/><text class="ts" x="41" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="41" y="136" text-anchor="middle" dominant-baseline="central">WAR</text></g>
+<g class="cool"><rect x="78" y="96" width="58" height="60" rx="6"/><text class="ts" x="107" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="107" y="136" text-anchor="middle" dominant-baseline="central">WAR</text></g>
+<g class="cool"><rect x="144" y="96" width="58" height="60" rx="6"/><text class="ts" x="173" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="173" y="136" text-anchor="middle" dominant-baseline="central">WAR</text></g>
+<text class="ts" x="12" y="178">every copy can serve every request</text>
+<text class="th" x="245" y="18">Z · partition</text>
+<text class="ts" x="245" y="36">more data, same code</text>
+<g class="neutral"><rect x="245" y="48" width="190" height="34" rx="6"/><text class="t" x="340" y="65" text-anchor="middle" dominant-baseline="central">router · by consumerId</text></g>
+<g class="cool"><rect x="245" y="96" width="58" height="60" rx="6"/><text class="ts" x="274" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="274" y="136" text-anchor="middle" dominant-baseline="central">A–H</text></g>
+<g class="cool"><rect x="311" y="96" width="58" height="60" rx="6"/><text class="ts" x="340" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="340" y="136" text-anchor="middle" dominant-baseline="central">I–P</text></g>
+<g class="cool"><rect x="377" y="96" width="58" height="60" rx="6"/><text class="ts" x="406" y="120" text-anchor="middle" dominant-baseline="central">FTGO</text><text class="ts" x="406" y="136" text-anchor="middle" dominant-baseline="central">Q–Z</text></g>
+<text class="ts" x="245" y="178">each copy owns a slice of consumers</text>
+<text class="th" x="478" y="18">Y · decompose</text>
+<text class="ts" x="478" y="36">more teams, less coupling</text>
+<g class="warm"><rect x="478" y="48" width="190" height="30" rx="6"/><text class="ts" x="573" y="63" text-anchor="middle" dominant-baseline="central">Order Service</text></g>
+<g class="warm"><rect x="478" y="84" width="190" height="30" rx="6"/><text class="ts" x="573" y="99" text-anchor="middle" dominant-baseline="central">Kitchen Service</text></g>
+<g class="warm"><rect x="478" y="120" width="190" height="30" rx="6"/><text class="ts" x="573" y="135" text-anchor="middle" dominant-baseline="central">Delivery Service</text></g>
+<g class="warm"><rect x="478" y="156" width="190" height="30" rx="6"/><text class="ts" x="573" y="171" text-anchor="middle" dominant-baseline="central">Accounting Service</text></g>
+<text class="ts" x="478" y="204">each service is scaled on X, and</text>
+<text class="ts" x="478" y="220">sometimes Z, by itself</text>
+<line class="guide" x1="12" y1="244" x2="668" y2="244"/>
+<text class="ts" x="12" y="268">X and Z add capacity and availability. Neither reduces the complexity a developer faces, and neither shortens the</text>
+<text class="ts" x="12" y="286">deployment pipeline. Only Y does — which is why the book's definition of microservices says nothing about size.</text>
+</svg>
+<figcaption><b>My own drawing of the book's scale cube, FTGO's monolith on all three axes.</b> Richardson's definition follows directly: the microservice architecture is "an architectural style that functionally decomposes an application into a set of services", with no claim about how small a service must be. What matters is that each has a focused, cohesive set of responsibilities.</figcaption>
+</figure>
+
+<h3 id="ch1-modularity">Services as the unit of modularity</h3>
+<p>Monoliths have modules too — Java packages, JAR files. The trouble is that those boundaries are advisory. Any class can import any other class; a determined developer in a hurry will reach straight into another module's internals, and over years of hurry the module structure dissolves. A service's API is <em>impermeable</em>: you cannot bypass it and touch an internal class, because the internal class is in another process. That is the whole argument, and it is an argument about human behaviour under deadline pressure rather than about code.</p>
+<p>The second structural rule is that <strong>each service has its own database</strong>. Order Service owns the <code>ORDERS</code> table; Consumer Service owns <code>CONSUMERS</code>. At development time this means a schema change needs no cross-team coordination; at runtime it means one service can never be blocked by another service's database lock. Everything difficult in chapters 4, 6 and 7 is the bill for this one rule.</p>
+<div class="callout"><p><strong>Microservices versus SOA, in one line each.</strong> SOA: a few large services, smart pipes (an ESB carrying business logic), shared databases and a global data model, WS-* protocols. Microservices: dozens or hundreds of smaller services, dumb pipes (a broker or plain REST/gRPC), a database and a domain model per service.</p></div>
+
+<h3 id="ch1-tradeoffs">Benefits, and the bill</h3>
+<div class="grid2">
+  <div class="card">
+    <h5>Benefits</h5>
+    <p>Continuous delivery of a large application becomes possible, because each service is independently testable and independently deployable, and teams are autonomous. Services are small enough to understand. Each scales on its own hardware. A memory leak is contained to one service. A new language can be tried in one service and thrown away if the trial fails.</p>
+  </div>
+  <div class="card">
+    <h5>Drawbacks</h5>
+    <p>There is no algorithm for finding the right services, and a bad decomposition yields a <strong>distributed monolith</strong> — coupled services that must be deployed together, which has the drawbacks of both styles. Distributed systems are harder: partial failure, IPC, and transactions and queries that span services. Features spanning several services need coordinated releases. And knowing <em>when</em> in a product's life to adopt it is genuinely difficult.</p>
+  </div>
+</div>
+<p>The distributed-monolith failure mode is the one worth memorising, because it is the one you can't test your way out of.</p>
+
+<h3 id="ch1-language">Why a pattern language</h3>
+<p>Richardson's reason for writing in pattern format is partly rhetorical: a pattern <em>obliges</em> you to state drawbacks. Technology arguments otherwise follow the hype cycle, and he quotes Haidt's elephant-and-rider metaphor — the emotional elephant decides, the rational rider invents justifications afterwards. The pattern format forces three sections that the usual blog post omits:</p>
+<div class="tw"><table>
+  <tr><th>Section</th><th>What it forces you to say</th></tr>
+  <tr><td>Forces</td><td>The issues you must address, including the ones that conflict with each other. Reactive code is faster and harder to read; you have to choose which force wins in <em>this</em> context.</td></tr>
+  <tr class="hl"><td>Resulting context</td><td>Benefits, drawbacks, <em>and the new problems the pattern introduces</em>. This last part is what makes the book usable.</td></tr>
+  <tr><td>Related patterns</td><td>Predecessor, successor, alternative, generalization, specialization. Microservice architecture is the predecessor of almost everything else in the book; service discovery and Circuit breaker are its successors.</td></tr>
+</table></div>
+<p>The pattern language is layered — infrastructure patterns (outside development), application infrastructure patterns (infrastructure that leaks into development), and application patterns (what developers face) — and grouped by problem area: decomposition, communication, data consistency, querying, testing, deployment, observability, security, UI and refactoring. The book's chapters follow those groups, so the table of contents is really a map of the language.</p>
+
+<div class="chapnav"><span></span><a href="#ch2">Next: Chapter 2, Decomposition Strategies →</a></div>
+</article>
+
+<!-- ============ CHAPTER 2 ============ -->
+<article class="chapter" id="ch2">
+<div class="chap-head">
+  <div class="chap-num">Chapter 2</div>
+  <h2 class="chap-title">Decomposition Strategies</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Start from <strong>system operations</strong> — the commands and queries the application must support — not from the existing code.</li>
+    <li>Two patterns define services: <strong>Decompose by business capability</strong> (what the business does) and <strong>Decompose by subdomain</strong> (DDD's bounded contexts).</li>
+    <li>Five obstacles push back: network latency, availability, cross-service consistency, cross-service queries, and <strong>god classes</strong>.</li>
+    <li>The cure for a god class is not a shared library or a data service; it is <strong>one domain model per service</strong>, each with its own smaller <code>Order</code>.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A restaurant has a kitchen, a till and a delivery bike. You don't split the work by "things that touch plates" and "things that touch paper" — you split it by job: cook, take money, deliver. Microservices are the same. Find the jobs the business actually does, and give each job its own little team that owns its own notebook.</p>
+</div>
+
+<h3 id="ch2-operations">Start with system operations</h3>
+<p>Before you can draw service boundaries you need to know what the application does, expressed independently of any architecture. Richardson derives <strong>system operations</strong> from user stories and scenarios, splitting them into commands (which change state) and queries (which don't). The verbs in the stories become the commands.</p>
+<p class="tname">system commands <em>from FTGO's user stories, after Table 2.1</em></p>
+<div class="tw"><table>
+  <tr><th>Actor</th><th>Story</th><th>Command</th><th>Does what</th></tr>
+  <tr class="hl"><td>Consumer</td><td>Create Order</td><td><code>createOrder()</code></td><td>Creates an order</td></tr>
+  <tr><td>Restaurant</td><td>Accept Order</td><td><code>acceptOrder()</code></td><td>Restaurant has accepted the order and commits to preparing it by the indicated time</td></tr>
+  <tr><td>Restaurant</td><td>Order Ready for Pickup</td><td><code>noteOrderReadyForPickup()</code></td><td>Order is ready for pickup</td></tr>
+  <tr><td>Courier</td><td>Update Location</td><td><code>noteUpdatedLocation()</code></td><td>Updates the courier's current location</td></tr>
+  <tr><td>Courier</td><td>Delivery picked up</td><td><code>noteDeliveryPickedUp()</code></td><td>Courier has picked up the order</td></tr>
+  <tr><td>Courier</td><td>Delivery delivered</td><td><code>noteDeliveryDelivered()</code></td><td>Courier has delivered the order</td></tr>
+</table></div>
+<p>Each command then gets a specification written as preconditions and post-conditions over domain-model classes. This is worth doing longhand once, because the preconditions are exactly the things that will later have to be checked <em>across</em> service boundaries:</p>
+<pre><code>createOrder(consumerId, paymentMethod, deliveryAddress,
+            deliveryTime, restaurantId, orderLineItems) → orderId
+
+preconditions
+  · the consumer exists and can place orders
+  · the line items correspond to the restaurant's menu items
+  · the delivery address and time can be serviced by the restaurant
+postconditions
+  · the consumer's credit card was authorized for the order total
+  · an Order was created in the PENDING_ACCEPTANCE state</code></pre>
+<p>Read those five bullets again with chapter 4 in mind. Three preconditions and two post-conditions, living in four different services — that list <em>is</em> the Create Order Saga, written before anyone has said the word saga.</p>
+
+<h3 id="ch2-capability">Decompose by business capability</h3>
+<p>A business capability is something a business does to generate value; unlike an org chart, capabilities are stable, because <em>what</em> a business does changes far more slowly than <em>how</em>. FTGO's hierarchy:</p>
+<div class="tw"><table>
+  <tr><th>Top-level capability</th><th>Sub-capabilities</th></tr>
+  <tr><td>Supplier management</td><td>Courier management · Restaurant information management</td></tr>
+  <tr><td>Consumer management</td><td>—</td></tr>
+  <tr class="hl"><td>Order taking and fulfillment</td><td>Order management · Restaurant order management · Logistics (courier availability management, delivery management)</td></tr>
+  <tr><td>Accounting</td><td>Consumer accounting · Restaurant accounting · Courier accounting</td></tr>
+</table></div>
+<p>Services are then defined per capability or per group of related capabilities, and <em>which level of the hierarchy you map</em> is a judgement call. Richardson's own reasoning for FTGO: Supplier management splits into two services because restaurants and couriers are very different kinds of supplier; Order taking and fulfillment becomes three services for three phases of the process; courier availability and delivery management are merged into one service because they are deeply intertwined. Note the three separate restaurant-flavoured capabilities — restaurant information, restaurant order management, restaurant accounting — which turn into three different services holding three different notions of "restaurant".</p>
+
+<h3 id="ch2-subdomain">Decompose by subdomain</h3>
+<p>The DDD route arrives at a similar answer by a different road. A <strong>subdomain</strong> is a part of the problem space; a <strong>bounded context</strong> is the scope within which one domain model is valid. One service per subdomain, one domain model per service.</p>
+<p>The payoff is that DDD rejects the thing monoliths always build: a single enterprise-wide data model with one definitive <code>Order</code> class. Each bounded context gets its own, and they are allowed to disagree.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 318" role="img" aria-labelledby="f2gt f2gd">
+<title id="f2gt">The Order god class, and the four smaller Orders that replace it</title><desc id="f2gd">On the left, a single Order class carrying order-management, restaurant, delivery and payment fields and methods. On the right, four bounded contexts each holding a much smaller aggregate: Order Service holds Order, Kitchen Service holds Ticket, Delivery Service holds Delivery, Accounting Service holds CreditCardAuthorization.</desc>
+<defs><marker id="ah2g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">One model: the god class</text>
+<g class="warm"><rect x="12" y="30" width="216" height="248" rx="8"/></g>
+<text class="th" x="120" y="52" text-anchor="middle" dominant-baseline="central">Order</text>
+<line class="guide" x1="28" y1="66" x2="212" y2="66"/>
+<text class="ts" x="28" y="84" dominant-baseline="central">status, lineItems, total</text>
+<text class="ts" x="28" y="104" dominant-baseline="central">restaurantId, menuItems</text>
+<text class="ts" x="28" y="124" dominant-baseline="central">readyByTime, pickedUpTime</text>
+<text class="ts" x="28" y="144" dominant-baseline="central">courierId, deliveryAddress</text>
+<text class="ts" x="28" y="164" dominant-baseline="central">paymentInfo, authorizationId</text>
+<line class="guide" x1="28" y1="180" x2="212" y2="180"/>
+<text class="ts" x="28" y="198" dominant-baseline="central">accept() · noteReadyForPickup()</text>
+<text class="ts" x="28" y="218" dominant-baseline="central">assignCourier() · noteDelivered()</text>
+<text class="ts" x="28" y="238" dominant-baseline="central">authorize() · refund()</text>
+<text class="ts" x="28" y="260" dominant-baseline="central">one state machine for all of it</text>
+<line class="arr" x1="236" y1="152" x2="296" y2="152" marker-end="url(#ah2g)"/>
+<text class="ts" x="266" y="138" text-anchor="middle">DDD</text>
+<text class="th" x="312" y="18">Four models, one per bounded context</text>
+<g class="cool"><rect x="312" y="30" width="356" height="52" rx="8"/><text class="th" x="328" y="48" dominant-baseline="central">Order Service · Order</text><text class="ts" x="328" y="68" dominant-baseline="central">status, lineItems, total, consumerId, restaurantId</text></g>
+<g class="cool"><rect x="312" y="92" width="356" height="52" rx="8"/><text class="th" x="328" y="110" dominant-baseline="central">Kitchen Service · Ticket</text><text class="ts" x="328" y="130" dominant-baseline="central">state, lineItems, readyBy, acceptTime, preparingTime</text></g>
+<g class="cool"><rect x="312" y="154" width="356" height="52" rx="8"/><text class="th" x="328" y="172" dominant-baseline="central">Delivery Service · Delivery</text><text class="ts" x="328" y="192" dominant-baseline="central">pickupAddress, deliveryAddress, courierId, state</text></g>
+<g class="cool"><rect x="312" y="216" width="356" height="52" rx="8"/><text class="th" x="328" y="234" dominant-baseline="central">Accounting Service · CreditCardAuthorization</text><text class="ts" x="328" y="254" dominant-baseline="central">consumerId, amount, state</text></g>
+<text class="ts" x="12" y="292">Same real-world order. Four names, four state machines, four databases — and no shared class</text>
+<text class="ts" x="12" y="310">anyone has to agree on. The Kitchen's Ticket doesn't know the delivery address exists.</text>
+</svg>
+<figcaption><b>Drawn from the book's own FTGO example, not reproduced from it.</b> The monolith's <code>Order</code> bundles order processing, restaurant order management, delivery and payment, which makes it an insurmountable obstacle to splitting any of them out. The two bad fixes are a shared <code>Order</code> library plus a central Order database (tight coupling: a schema change forces every team to move in lockstep) and an Order Service that is just a data service with an anemic model. The DDD answer is the right-hand column.</figcaption>
+</figure>
+
+<h3 id="ch2-guidelines">Guidelines, and what fights back</h3>
+<p>Two old object-oriented principles carry over. The <strong>Single Responsibility Principle</strong> — a class should have only one reason to change — read at the level of a service, gives you cohesive services. The <strong>Common Closure Principle</strong> — classes that change together belong in the same package — read at the level of a service, means that a requirement change should ideally hit exactly one service and therefore one team.</p>
+<p>Then the five obstacles:</p>
+<div class="tw"><table>
+  <tr><th>Obstacle</th><th>What it does</th><th>Where it's answered</th></tr>
+  <tr><td>Network latency</td><td>A decomposition that chats across a boundary thousands of times per request. Sometimes a batch API fixes it; sometimes the honest answer is to merge the two services back.</td><td>Ch. 3</td></tr>
+  <tr><td>Synchronous IPC reduces availability</td><td><code>createOrder()</code> calling three services over REST can't create an order unless all three are up.</td><td>Ch. 3</td></tr>
+  <tr class="hl"><td>Data consistency across services</td><td>Restaurant accepts an order → Kitchen changes the <code>Ticket</code>'s status <em>and</em> Delivery schedules a delivery, atomically. 2PC is not an option.</td><td>Ch. 4</td></tr>
+  <tr><td>No consistent view across databases</td><td>Each service's database is consistent; there is no global snapshot. Rarely a problem in practice.</td><td>Ch. 7</td></tr>
+  <tr><td>God classes</td><td>The bloated central class — accounts in banking, policies in insurance, <code>Order</code> here — that every candidate service needs.</td><td>This chapter, via DDD</td></tr>
+</table></div>
+<p>Two of these — consistency and queries — are strong enough to override a decomposition. If some data genuinely must be updated atomically, or genuinely must be read consistently, it has to live inside a single service, and that constraint outranks any capability map.</p>
+
+<h3 id="ch2-apis">Defining service APIs</h3>
+<p>The last step assigns each system operation to the service that owns the data it touches, then works out what else that service must ask of others. <code>createOrder()</code> belongs to Order Service, but Order Service cannot validate a consumer or authorize a card, so Consumer Service and Accounting Service grow operations that exist <em>only</em> because of a collaboration. That is how an architecture acquires its real API surface: not from the requirements, but from the decomposition.</p>
+
+<div class="chapnav"><a href="#ch1">← Previous: Chapter 1</a><a href="#ch3">Next: Chapter 3, Interprocess Communication →</a></div>
+</article>
+
+<!-- ============ CHAPTER 3 ============ -->
+<article class="chapter" id="ch3">
+<div class="chap-head">
+  <div class="chap-num">Chapter 3</div>
+  <h2 class="chap-title">Interprocess Communication</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Pick the <strong>interaction style</strong> first — one-to-one or one-to-many, synchronous or asynchronous — then pick a technology.</li>
+    <li>Synchronous RPI needs <strong>circuit breakers</strong> and <strong>service discovery</strong>; the availability of an operation is the <em>product</em> of its participants'.</li>
+    <li>Messaging needs answers for <strong>ordering</strong> (sharded channels) and <strong>duplicates</strong> (idempotent handlers).</li>
+    <li>The chapter's keystone is the <strong>Transactional outbox</strong>: update the database and publish a message in one local transaction, by writing the message to a table.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Two ways to ask your friend for a toy. You phone and wait on the line until they answer — fast, but useless if they're out. Or you post a letter — they'll get it eventually even if they're on holiday, and you can go play meanwhile. And if you want to be sure a letter is posted exactly when you write your diary entry, you put the letter in the diary itself and let the postman take it out later.</p>
+</div>
+
+<h3 id="ch3-styles">Interaction styles</h3>
+<p>Two dimensions, and Richardson insists you settle them before choosing REST or Kafka, because the choice determines both availability and your integration-testing strategy.</p>
+<div class="tw"><table>
+  <tr><th></th><th>one-to-one</th><th>one-to-many</th></tr>
+  <tr><td><b>Synchronous</b></td><td>Request/response</td><td>—</td></tr>
+  <tr class="hl"><td><b>Asynchronous</b></td><td>Asynchronous request/response · One-way notifications</td><td>Publish/subscribe · Publish/async responses</td></tr>
+</table></div>
+<p>The trap to remember: synchronous <em>style</em> is orthogonal to synchronous <em>technology</em>. A service that sends a command over a message broker and then blocks waiting for the reply has bought none of messaging's availability benefit. The coupling lives in the waiting, not in the wire.</p>
+
+<h3 id="ch3-rpi">Remote procedure invocation, and its failure modes</h3>
+<p>REST is the fashionable choice; gRPC is the alternative when you need a strongly typed, efficient, streaming-capable API. Either way, the client's business logic invokes an interface implemented by an RPI proxy adapter, so the remoteness stays at the edge of the code.</p>
+<p>The interesting content is partial failure. The scenario: a mobile client calls the API gateway, which proxies to an unresponsive Order Service. A naive <code>OrderServiceProxy</code> blocks forever, consuming a thread per request, until the gateway runs out of threads and <em>the entire API</em> is down. One sick service has taken out everything. The Netflix recipe, three parts:</p>
+<ul>
+  <li><strong>Network timeouts.</strong> Never block indefinitely; a timeout is what guarantees the resource comes back.</li>
+  <li><strong>A cap on outstanding requests</strong> to any one service. Past the cap, fail immediately — more requests to a drowning service are pointless.</li>
+  <li><strong>Circuit breaker.</strong> Count successes and failures; past an error-rate threshold, trip, and fail subsequent calls instantly. After a timeout period, try again, and close on success.</li>
+</ul>
+<p>Hystrix is the reference implementation on the JVM, Polly in .NET. But the library is only half: you still have to decide, per call site, what to do when the breaker is open. Returning an error is right for <code>POST /orders</code> — there is no order without the services. For <code>GET /orders/{orderId}</code>, where the gateway composes responses from Order, Kitchen, Delivery and Accounting, a <strong>fallback</strong> is better: omit the delivery status, or serve a cached one, and return the rest of the page.</p>
+<p><strong>Service discovery</strong> gets a short, clear treatment. Service instances have dynamically assigned IPs, so clients can't hold addresses. Either the application does it — instances self-register with a registry like Eureka and clients query it (client-side discovery, more moving parts in your code but you control the load balancing) — or the deployment platform does it, with a registrar registering instances and a router resolving a stable DNS name or virtual IP (server-side discovery, nothing in your code, which is why Kubernetes made this the default answer).</p>
+
+<h3 id="ch3-messaging">Messaging: ordering and duplicates</h3>
+<p>A broker-based architecture decouples sender from receiver in time as well as space, buffers when the receiver is down, and gives you publish/subscribe for free. Two problems arrive with it.</p>
+<p><strong>Ordering versus concurrency.</strong> Scaling a receiver to N instances on one channel destroys message order. The fix is a <strong>sharded (partitioned) channel</strong>: the sender puts a shard key in the message, the broker routes by key, and each partition is assigned to exactly one receiver instance. Use <code>orderId</code> as the shard key and every message about one order lands, in order, on one consumer.</p>
+<p><strong>Duplicates.</strong> Brokers guarantee at-least-once, so a handler will see the same message twice. Make handlers idempotent where you can. Where you can't, record message IDs: insert the <code>messageId</code> into a <code>PROCESSED_MESSAGES</code> table inside the same transaction that updates the business entities, and let the primary-key violation on a duplicate tell you to discard it. On a NoSQL store with a limited transaction model, record the ID in the business record itself instead.</p>
+
+<h3 id="ch3-outbox">The transactional outbox</h3>
+<p>This is the pattern the rest of the book leans on hardest. A service must update its database <em>and</em> publish a message, atomically. Crash in between and the system is permanently inconsistent. Distributed transactions across database and broker are the traditional answer, and are off the table: chapter 4 explains why, and Kafka doesn't support them anyway.</p>
+<p>The trick is to make the message part of the database write. Add an <code>OUTBOX</code> table; inserting into it is just another row in the same local ACID transaction. A separate <strong>message relay</strong> moves rows from the table to the broker afterwards.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 290" role="img" aria-labelledby="f3ot f3od">
+<title id="f3ot">The transactional outbox and message relay in Order Service</title><desc id="f3od">Order Service's createOrder method writes a row to the ORDERS table and a row to the OUTBOX table inside one local ACID transaction. A separate Message Relay process reads unpublished rows from OUTBOX, publishes them to the message broker, and deletes them. Kitchen Service and Accounting Service consume from the broker.</desc>
+<defs><marker id="ah3o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="cool"><rect x="12" y="40" width="150" height="46" rx="8"/><text class="th" x="87" y="56" text-anchor="middle" dominant-baseline="central">Order Service</text><text class="ts" x="87" y="74" text-anchor="middle" dominant-baseline="central">createOrder()</text></g>
+<line class="arr" x1="162" y1="63" x2="216" y2="63" marker-end="url(#ah3o)"/>
+<g class="neutral"><rect x="220" y="24" width="190" height="124" rx="8"/></g>
+<text class="th" x="315" y="44" text-anchor="middle" dominant-baseline="central">Order database</text>
+<text class="ts" x="315" y="64" text-anchor="middle" dominant-baseline="central">one local ACID transaction</text>
+<g class="cool"><rect x="236" y="78" width="158" height="26" rx="5"/><text class="ts" x="315" y="91" text-anchor="middle" dominant-baseline="central">INSERT INTO ORDERS</text></g>
+<g class="warm"><rect x="236" y="110" width="158" height="26" rx="5"/><text class="ts" x="315" y="123" text-anchor="middle" dominant-baseline="central">INSERT INTO OUTBOX</text></g>
+<line class="arr" x1="410" y1="123" x2="464" y2="123" marker-end="url(#ah3o)"/>
+<text class="ts" x="437" y="107" text-anchor="middle">poll</text>
+<g class="warm"><rect x="468" y="100" width="150" height="46" rx="8"/><text class="th" x="543" y="116" text-anchor="middle" dominant-baseline="central">Message Relay</text><text class="ts" x="543" y="134" text-anchor="middle" dominant-baseline="central">publish, then DELETE</text></g>
+<line class="arr" x1="543" y1="100" x2="543" y2="70" marker-end="url(#ah3o)"/>
+<g class="neutral"><rect x="468" y="24" width="150" height="42" rx="8"/><text class="th" x="543" y="45" text-anchor="middle" dominant-baseline="central">message broker</text></g>
+<line class="arr" x1="468" y1="45" x2="340" y2="45" marker-end="url(#ah3o)"/>
+<text class="ts" x="12" y="186">Why it works: the message is written by the same transaction as the business data, so there is no</text>
+<text class="ts" x="12" y="204">window in which one exists without the other. The relay may publish a message twice if it crashes</text>
+<text class="ts" x="12" y="222">after publishing and before deleting — hence at-least-once, hence idempotent consumers.</text>
+<line class="guide" x1="12" y1="240" x2="668" y2="240"/>
+<text class="ts" x="12" y="262">Two ways to run the relay. Polling publisher: SELECT the table on a timer — simple, but polling costs.</text>
+<text class="ts" x="12" y="280">Transaction log tailing: mine the commit log (Debezium, MySQL binlog, Postgres WAL) — efficient, more work to build.</text>
+</svg>
+<figcaption><b>My own figure of the book's Order Service outbox.</b> Richardson's own library, Eventuate Tram, implements exactly this: it reads changes to an <code>OUTBOX</code> table via the MySQL binlog protocol, the Postgres WAL, or plain polling, and publishes them to Kafka. Other examples of log tailing he cites: Debezium, LinkedIn Databus, DynamoDB streams.</figcaption>
+</figure>
+<p>The polling relay is four lines of pseudo-SQL, which is most of why the pattern is popular:</p>
+<pre><code>// Message Relay, running continuously
+rows = SELECT * FROM OUTBOX ORDER BY id ASC LIMIT n
+for each row: broker.publish(row.destination, row.payload)
+BEGIN; DELETE FROM OUTBOX WHERE id IN (...); COMMIT</code></pre>
+<p class="tname">OUTBOX <em>Order Service, mid-flight, with the relay's cursor</em></p>
+<div class="tw"><table>
+  <tr><th>id</th><th>destination</th><th>type</th><th>payload (abridged)</th><th>state</th></tr>
+  <tr><td>1041</td><td>order.events</td><td>OrderCreated</td><td>orderId=9001, consumerId=77, total=2850</td><td>published, deleted</td></tr>
+  <tr class="hl"><td>1042</td><td>kitchen.commands</td><td>CreateTicket</td><td>orderId=9001, restaurantId=12, lineItems=[…]</td><td>relay is here</td></tr>
+  <tr><td>1043</td><td>accounting.commands</td><td>AuthorizeCard</td><td>orderId=9001, consumerId=77, amount=2850</td><td>committed, not yet read</td></tr>
+</table></div>
+<p class="note">Row 1043 is already durable even though no broker has seen it: it was committed by the same transaction that created order 9001. If Order Service dies now, the relay picks up from 1042 on restart and both messages still go out. That is the entire point, and it is why a crash can duplicate a message but can never lose one.</p>
+
+<h3 id="ch3-availability">Asynchronous messaging as an availability strategy</h3>
+<p>The arithmetic is blunt. If <code>createOrder()</code> is implemented as Order Service synchronously calling Consumer Service and Restaurant Service over REST, all three must be up at once, and availability multiplies: three services at 99.5% give <strong>99.5³ = 98.5%</strong>. Every extra synchronous participant makes it worse. And, Richardson stresses, this isn't about REST — the same loss applies to request/response over a broker, because the cost is in the waiting.</p>
+<p>Three escapes, in increasing order of how much they change your design:</p>
+<div class="grid3">
+  <div class="card">
+    <h5>Use one-way styles</h5>
+    <p>Where the operation genuinely doesn't need a reply, send a one-way notification or publish an event and stop waiting.</p>
+  </div>
+  <div class="card">
+    <h5>Replicate data</h5>
+    <p>Order Service subscribes to Restaurant Service's events and keeps a replica of menus, so it can validate and price line items alone. Works for restaurants; impractical for the full consumer set, and it still doesn't help you <em>write</em> another service's data.</p>
+  </div>
+  <div class="card">
+    <h5>Finish after responding</h5>
+    <p>Validate against local data only, write the database and the <code>OUTBOX</code>, reply to the client — then validate asynchronously by exchanging messages. The order comes back <code>PENDING</code>.</p>
+  </div>
+</div>
+<p>That third option is the shape of the whole book: <code>createOrder()</code> returns an order ID immediately with the order in a pending state, then <code>ValidateConsumerInfo</code> and <code>ValidateOrderDetails</code> go out as messages, and <code>ConsumerValidated</code> and <code>OrderDetailsValidated</code> come back. Which is to say, the availability argument in chapter 3 has already produced a saga before chapter 4 names one.</p>
+
+<div class="chapnav"><a href="#ch2">← Previous: Chapter 2</a><a href="#ch4">Next: Chapter 4, Transactions with Sagas →</a></div>
+</article>
+
+<!-- ============ CHAPTER 4 ============ -->
+<article class="chapter" id="ch4">
+<div class="chap-head">
+  <div class="chap-num">Chapter 4</div>
+  <h2 class="chap-title">Managing Transactions with Sagas</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>A <strong>saga</strong> is a sequence of local ACID transactions coordinated by messaging. Each step commits; there is no global rollback.</li>
+    <li>Undoing is explicit: write <strong>compensating transactions</strong> and run them in reverse order. Read-only steps and post-pivot steps don't need any.</li>
+    <li>Coordinate by <strong>choreography</strong> (participants subscribe to each other's events) or <strong>orchestration</strong> (a state-machine class sends commands). Orchestration for anything non-trivial.</li>
+    <li>Sagas are <strong>ACD</strong>, not ACID. The missing <em>I</em> causes lost updates and dirty reads, and you pay it back with <strong>countermeasures</strong> — above all the semantic lock, which is what FTGO's <code>*_PENDING</code> states are.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You can't undo posting a letter. So if you post four letters to arrange a party and the fourth person says no, you have to post three more letters saying "sorry, party's off" — in reverse order, to the three who already said yes. That's a saga. The trick is to warn everyone up front by writing "maybe" on the first letter, so nobody buys a cake before the fourth answer arrives.</p>
+</div>
+
+<h3 id="ch4-why">Why not a distributed transaction</h3>
+<p>In the monolith, <code>createOrder()</code> is one <code>@Transactional</code> method and all the data is one <code>SELECT</code> away. In the microservice version the operation reads from Consumer Service and updates Order Service, Kitchen Service and Accounting Service. The traditional answer, X/Open XA two-phase commit, fails on four counts:</p>
+<ul>
+  <li>Modern datastores don't support it — MongoDB, Cassandra — and neither do modern brokers: RabbitMQ, Kafka. Insisting on XA rules out most of your toolbox.</li>
+  <li>It is a form of synchronous IPC, so <strong>it multiplies availability downward</strong>, by exactly the arithmetic of chapter 3.</li>
+  <li>CAP sits behind it, and today's architects choose availability over consistency.</li>
+  <li>It <em>looks</em> appealing precisely because the programming model is identical to a local transaction, which is how teams end up adopting it before meeting the first three points.</li>
+</ul>
+
+<h3 id="ch4-create">The Create Order Saga</h3>
+<p>The example that runs through the chapter. Six local transactions, triggered by each other's completion:</p>
+<p class="tname">Create Order Saga <em>steps and their compensating transactions, after Table 4.1</em></p>
+<div class="tw"><table>
+  <tr><th>Step</th><th>Service</th><th>Transaction</th><th>Compensating transaction</th></tr>
+  <tr><td>1</td><td>Order Service</td><td><code>createOrder()</code> — Order in <code>APPROVAL_PENDING</code></td><td><code>rejectOrder()</code></td></tr>
+  <tr><td>2</td><td>Consumer Service</td><td><code>verifyConsumerDetails()</code></td><td>— <span class="note">read-only</span></td></tr>
+  <tr><td>3</td><td>Kitchen Service</td><td><code>createTicket()</code> — Ticket in <code>CREATE_PENDING</code></td><td><code>rejectTicket()</code></td></tr>
+  <tr class="hl"><td>4</td><td>Accounting Service</td><td><code>authorizeCreditCard()</code></td><td>— <span class="note">the pivot: nothing after this fails</span></td></tr>
+  <tr><td>5</td><td>Kitchen Service</td><td><code>approveTicket()</code> — Ticket to <code>AWAITING_ACCEPTANCE</code></td><td>— <span class="note">retriable</span></td></tr>
+  <tr><td>6</td><td>Order Service</td><td><code>approveOrder()</code> — Order to <code>APPROVED</code></td><td>— <span class="note">retriable</span></td></tr>
+</table></div>
+<p class="note">Only two of six steps need a compensating transaction. Step 2 is read-only. Steps 5 and 6 come after the pivot and are guaranteed to succeed, so there is nothing to undo. Getting this table right for a given saga is most of the design work, and the reason to draw it before writing any code.</p>
+<p>Richardson's three-way classification of a saga's steps is the single most reusable idea in the chapter:</p>
+<figure>
+<svg class="d" viewBox="0 0 680 300" role="img" aria-labelledby="f4st f4sd">
+<title id="f4st">The Create Order Saga's six steps, split into compensatable, pivot and retriable</title><desc id="f4sd">Six boxes left to right: createOrder, verifyConsumerDetails and createTicket are compensatable; authorizeCreditCard is the pivot; approveTicket and approveOrder are retriable. Below, a reverse arrow shows the compensation path when the card authorization fails: rejectTicket then rejectOrder.</desc>
+<defs><marker id="ah4s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="ts" x="12" y="16">compensatable · can still be rolled back</text>
+<text class="ts" x="330" y="16">pivot</text>
+<text class="ts" x="470" y="16">retriable · always succeeds</text>
+<line class="guide" x1="12" y1="24" x2="318" y2="24"/>
+<line class="guide" x1="330" y1="24" x2="452" y2="24"/>
+<line class="guide" x1="464" y1="24" x2="668" y2="24"/>
+<g class="warm"><rect x="12" y="36" width="96" height="48" rx="7"/><text class="ts" x="60" y="52" text-anchor="middle" dominant-baseline="central">1 · Order</text><text class="ts" x="60" y="70" text-anchor="middle" dominant-baseline="central">createOrder</text></g>
+<g class="warm"><rect x="117" y="36" width="96" height="48" rx="7"/><text class="ts" x="165" y="52" text-anchor="middle" dominant-baseline="central">2 · Consumer</text><text class="ts" x="165" y="70" text-anchor="middle" dominant-baseline="central">verifyConsumer</text></g>
+<g class="warm"><rect x="222" y="36" width="96" height="48" rx="7"/><text class="ts" x="270" y="52" text-anchor="middle" dominant-baseline="central">3 · Kitchen</text><text class="ts" x="270" y="70" text-anchor="middle" dominant-baseline="central">createTicket</text></g>
+<g class="neutral"><rect x="330" y="36" width="122" height="48" rx="7"/><text class="ts" x="391" y="52" text-anchor="middle" dominant-baseline="central">4 · Accounting</text><text class="ts" x="391" y="70" text-anchor="middle" dominant-baseline="central">authorizeCreditCard</text></g>
+<g class="cool"><rect x="464" y="36" width="96" height="48" rx="7"/><text class="ts" x="512" y="52" text-anchor="middle" dominant-baseline="central">5 · Kitchen</text><text class="ts" x="512" y="70" text-anchor="middle" dominant-baseline="central">approveTicket</text></g>
+<g class="cool"><rect x="569" y="36" width="99" height="48" rx="7"/><text class="ts" x="618" y="52" text-anchor="middle" dominant-baseline="central">6 · Order</text><text class="ts" x="618" y="70" text-anchor="middle" dominant-baseline="central">approveOrder</text></g>
+<text class="ts" x="12" y="104">Order: APPROVAL_PENDING → APPROVED · Ticket: CREATE_PENDING → AWAITING_ACCEPTANCE</text>
+<text class="th" x="12" y="138">If step 4 fails, the saga runs backwards from step 3</text>
+<line class="arr" x1="388" y1="152" x2="276" y2="180" marker-end="url(#ah4s)"/>
+<g class="warm"><rect x="117" y="186" width="200" height="44" rx="7"/><text class="ts" x="217" y="200" text-anchor="middle" dominant-baseline="central">C3 · Kitchen · rejectTicket</text><text class="ts" x="217" y="218" text-anchor="middle" dominant-baseline="central">Ticket → REJECTED</text></g>
+<line class="arr" x1="117" y1="208" x2="52" y2="208" marker-end="url(#ah4s)"/>
+<g class="warm"><rect x="12" y="240" width="200" height="44" rx="7"/><text class="ts" x="112" y="254" text-anchor="middle" dominant-baseline="central">C1 · Order · rejectOrder</text><text class="ts" x="112" y="272" text-anchor="middle" dominant-baseline="central">Order → REJECTED</text></g>
+<line class="guide" x1="48" y1="208" x2="48" y2="240"/>
+<text class="ts" x="340" y="200" dominant-baseline="central">Compensations run in reverse: Cn … C1.</text>
+<text class="ts" x="340" y="222" dominant-baseline="central">There is no C2 — nothing to undo — so the</text>
+<text class="ts" x="340" y="244" dominant-baseline="central">chain skips straight from C3 to C1.</text>
+<text class="ts" x="340" y="272" dominant-baseline="central">Chapter 13: a monolith taking part in a saga</text>
+<text class="ts" x="340" y="290" dominant-baseline="central">is far easier if its steps are retriable only.</text>
+</svg>
+<figcaption><b>Redrawn from the book's own Create Order Saga and its failure scenario.</b> The classification matters because each kind of step behaves differently under the countermeasures below: compensatable transactions are the ones that must set semantic locks, retriable transactions are the ones that clear them. The pivot is the moment the saga stops being reversible.</figcaption>
+</figure>
+
+<h3 id="ch4-coordination">Choreography versus orchestration</h3>
+<p>The same six steps, two different places to put the sequencing logic.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 340" role="img" aria-labelledby="f4ct f4cd">
+<title id="f4ct">The Create Order Saga as choreography and as orchestration</title><desc id="f4cd">On the left, four services exchanging events in a ring: Order Service publishes OrderCreated, Consumer Service publishes ConsumerVerified, Kitchen Service publishes TicketCreated, Accounting Service publishes CreditCardAuthorized, which Kitchen and Order both consume. On the right, a CreateOrderSaga orchestrator inside Order Service sends command messages to each participant and receives replies, with no service-to-service edges.</desc>
+<defs><marker id="ah4c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">Choreography · events</text>
+<g class="cool"><rect x="12" y="32" width="128" height="40" rx="7"/><text class="ts" x="76" y="52" text-anchor="middle" dominant-baseline="central">Order Service</text></g>
+<text class="ts" x="150" y="52" dominant-baseline="central">publishes</text>
+<text class="ts" x="150" y="68" dominant-baseline="central">OrderCreated</text>
+<line class="arr" x1="76" y1="72" x2="76" y2="104" marker-end="url(#ah4c)"/>
+<g class="cool"><rect x="12" y="108" width="128" height="40" rx="7"/><text class="ts" x="76" y="128" text-anchor="middle" dominant-baseline="central">Consumer Service</text></g>
+<text class="ts" x="150" y="128" dominant-baseline="central">ConsumerVerified</text>
+<line class="arr" x1="76" y1="148" x2="76" y2="180" marker-end="url(#ah4c)"/>
+<g class="cool"><rect x="12" y="184" width="128" height="40" rx="7"/><text class="ts" x="76" y="204" text-anchor="middle" dominant-baseline="central">Kitchen Service</text></g>
+<text class="ts" x="150" y="204" dominant-baseline="central">TicketCreated</text>
+<line class="arr" x1="76" y1="224" x2="76" y2="256" marker-end="url(#ah4c)"/>
+<g class="cool"><rect x="12" y="260" width="128" height="40" rx="7"/><text class="ts" x="76" y="280" text-anchor="middle" dominant-baseline="central">Accounting Service</text></g>
+<text class="ts" x="150" y="280" dominant-baseline="central">CreditCardAuthorized</text>
+<text class="ts" x="150" y="296" dominant-baseline="central">↑ consumed by Kitchen</text>
+<text class="ts" x="150" y="312" dominant-baseline="central">and Order both</text>
+<text class="ts" x="12" y="332">no coordinator · cyclic dependencies · correlate on orderId</text>
+<line class="guide" x1="340" y1="28" x2="340" y2="320"/>
+<text class="th" x="362" y="18">Orchestration · commands and replies</text>
+<g class="warm"><rect x="362" y="32" width="306" height="52" rx="7"/><text class="th" x="515" y="50" text-anchor="middle" dominant-baseline="central">CreateOrderSaga · in Order Service</text><text class="ts" x="515" y="70" text-anchor="middle" dominant-baseline="central">a persistent state machine; sequencing only</text></g>
+<line class="arr" x1="430" y1="84" x2="430" y2="124" marker-end="url(#ah4c)"/>
+<line class="arr" x1="470" y1="124" x2="470" y2="84" marker-end="url(#ah4c)"/>
+<g class="neutral"><rect x="362" y="128" width="140" height="38" rx="6"/><text class="ts" x="432" y="147" text-anchor="middle" dominant-baseline="central">Consumer Service</text></g>
+<text class="ts" x="512" y="147" dominant-baseline="central">VerifyConsumer →</text>
+<line class="arr" x1="430" y1="166" x2="430" y2="194" marker-end="url(#ah4c)"/>
+<line class="arr" x1="470" y1="194" x2="470" y2="166" marker-end="url(#ah4c)"/>
+<g class="neutral"><rect x="362" y="198" width="140" height="38" rx="6"/><text class="ts" x="432" y="217" text-anchor="middle" dominant-baseline="central">Kitchen Service</text></g>
+<text class="ts" x="512" y="217" dominant-baseline="central">CreateTicket →</text>
+<line class="arr" x1="430" y1="236" x2="430" y2="264" marker-end="url(#ah4c)"/>
+<line class="arr" x1="470" y1="264" x2="470" y2="236" marker-end="url(#ah4c)"/>
+<g class="neutral"><rect x="362" y="268" width="140" height="38" rx="6"/><text class="ts" x="432" y="287" text-anchor="middle" dominant-baseline="central">Accounting Service</text></g>
+<text class="ts" x="512" y="287" dominant-baseline="central">AuthorizeCard →</text>
+<text class="ts" x="362" y="332">participants know nothing of the saga</text>
+</svg>
+<figcaption><b>Both versions of the book's Create Order Saga, drawn side by side.</b> Note the detail Richardson flags on the right: the orchestrator's final step sends an <code>ApproveOrder</code> command to Order Service even though the orchestrator lives <em>inside</em> Order Service and could just update the Order directly. Treating your own service as just another participant keeps the state machine uniform.</figcaption>
+</figure>
+<div class="tw"><table>
+  <tr><th></th><th>Choreography</th><th>Orchestration</th></tr>
+  <tr><td>Good for</td><td>Simple sagas, few participants</td><td>Anything with branching, and anything you want to test</td></tr>
+  <tr><td>Coupling</td><td>Participants subscribe to each other's events → <strong>cyclic dependencies</strong></td><td>Orchestrator depends on participants, never the reverse → <strong>acyclic</strong></td></tr>
+  <tr class="hl"><td>Domain objects</td><td>The <code>Order</code> class acquires intermediate states for every saga it's in</td><td>The <code>Order</code> goes <code>APPROVAL_PENDING</code> → <code>APPROVED</code>; it knows nothing about the saga</td></tr>
+  <tr><td>Risk</td><td>Sequencing logic smeared across services, hard to follow</td><td>A smart orchestrator telling dumb services what to do — avoid by keeping it sequencing-only</td></tr>
+</table></div>
+<p>Two things are required either way. <strong>Transactional messaging</strong>, because every step updates a database and sends a message. And a <strong>correlation ID</strong>, so each participant can map an incoming event back to its own data — FTGO passes <code>orderId</code> from participant to participant, and Accounting Service copies it from <code>TicketCreated</code> into <code>CreditCardAuthorized</code> so that Order Service can find the right <code>Order</code>.</p>
+
+<h3 id="ch4-statemachine">Modelling the orchestrator as a state machine</h3>
+<p>A diagram of a saga shows one scenario; a state machine shows all of them. The Create Order Saga has four: the happy path, plus failure in Consumer Service, Kitchen Service or Accounting Service. States include <code>Verifying Consumer</code> (initial), <code>Creating Ticket</code>, <code>Authorizing Card</code>, and the two final states <code>Order Approved</code> and <code>Order Rejected</code>. Each transition is triggered by a participant's reply and may carry an action — which, for a saga, means invoking the next participant.</p>
+<p>Eventuate Tram Saga gives this a DSL, and the definition reads almost exactly like the table above. Three classes do the work: <code>CreateOrderSaga</code> (a singleton holding the state machine), <code>CreateOrderSagaState</code> (the persistent state, and the thing that builds command messages), and one proxy per participant — <code>KitchenServiceProxy</code> and friends — each defining a participant's command channel, command types and reply types.</p>
+<pre><code>public class CreateOrderSaga implements SimpleSaga {
+  this.sagaDefinition =
+      step()
+        .withCompensation(orderService.reject,   makeRejectOrderCommand)
+      .step()
+        .invokeParticipant(consumerService.validateOrder)
+      .step()
+        .invokeParticipant(kitchenService.create, makeCreateTicketCommand)
+        .onReply(CreateTicketReply.class,         handleCreateTicketReply)
+        .withCompensation(kitchenService.cancel,  makeCancelCreateTicket)
+      .step()
+        .invokeParticipant(accountingService.authorize)
+      .step()
+        .invokeParticipant(kitchenService.confirmCreate)
+      .step()
+        .invokeParticipant(orderService.approve)
+      .build();
+}</code></pre>
+<p>Read the third step on its own and the whole DSL falls out: <code>invokeParticipant()</code> defines the forward transaction (build a <code>CreateTicket</code> command, send it to the channel the proxy names), <code>onReply()</code> says what to do with a successful reply, and <code>withCompensation()</code> defines the undo. The first step has <em>only</em> a compensation, because creating the order has already happened by the time the saga starts.</p>
+
+<h3 id="ch4-isolation">The missing I: anomalies</h3>
+<p>Sagas are <strong>ACD</strong>. Every step commits immediately, so a saga's partial state is visible to other sagas, and the classic isolation anomalies come back.</p>
+<div class="grid2">
+  <div class="card">
+    <h5>Lost update</h5>
+    <p>Create Order Saga creates an Order. While it runs, Cancel Order Saga cancels that Order. Create Order Saga's final step approves it — overwriting the cancellation. FTGO ships an order the customer cancelled.</p>
+  </div>
+  <div class="card">
+    <h5>Dirty read</h5>
+    <p>With consumer credit limits: Cancel Order Saga increases available credit, Create Order Saga reads it and reduces it, then Cancel Order Saga rolls back and reduces the credit again. The consumer has placed an order beyond their limit.</p>
+  </div>
+</div>
+
+<h3 id="ch4-counter">Countermeasures</h3>
+<p>From Frank and Zahle's 1998 paper on semantic ACID properties. Six of them, and the first is the one you will actually use:</p>
+<div class="tw"><table>
+  <tr><th>Countermeasure</th><th>What it does</th><th>In FTGO</th></tr>
+  <tr class="hl"><td>Semantic lock</td><td>A compensatable transaction flags every record it touches as not-yet-committed. A retriable transaction clears the flag on success; a compensating transaction clears it on rollback.</td><td><code>Order.state = APPROVAL_PENDING</code>. The <code>*_PENDING</code> states <em>are</em> the lock.</td></tr>
+  <tr><td>Commutative updates</td><td>Design updates so order doesn't matter, which kills lost updates outright.</td><td><code>debit()</code> / <code>credit()</code> on an Account, ignoring overdraft checks.</td></tr>
+  <tr><td>Pessimistic view</td><td>Reorder the saga's steps so the risky update lands in a retriable transaction.</td><td>Cancel Order Saga: cancel the Order, cancel the delivery, <em>then</em> increase the credit — so the dirty read can't happen.</td></tr>
+  <tr><td>Reread value</td><td>Re-read before updating, verify unchanged, abort if not. Optimistic Offline Lock.</td><td><code>approveOrder()</code> checks the Order hasn't been cancelled since step 1; if it has, the saga aborts and compensates.</td></tr>
+  <tr><td>Version file</td><td>Record operations as they arrive and reorder them — turning non-commutative operations into commutative ones.</td><td>Accounting Service receives <code>CancelAuthorization</code> before <code>AuthorizeCard</code>, remembers it, and skips the authorization.</td></tr>
+  <tr><td>By value</td><td>Choose the concurrency mechanism per request from its business risk: sagas for small amounts, distributed transactions for large ones.</td><td>—</td></tr>
+</table></div>
+<p>Managing the lock is only half the job; you also have to decide, case by case, what a saga should do when it hits a locked record. <code>cancelOrder()</code> on an <code>APPROVAL_PENDING</code> order can either fail and tell the client to retry (simple for you, complexity for the client) or block until the lock clears (which recreates ACID-ish isolation and serialises conflicting sagas, at the cost of you implementing lock management <em>and deadlock detection</em>). Neither is free, which is the honest summary of the chapter.</p>
+
+<div class="chapnav"><a href="#ch3">← Previous: Chapter 3</a><a href="#ch5">Next: Chapter 5, Designing Business Logic →</a></div>
+</article>
+
+<!-- ============ CHAPTER 5 ============ -->
+<article class="chapter" id="ch5">
+<div class="chap-head">
+  <div class="chap-num">Chapter 5</div>
+  <h2 class="chap-title">Designing Business Logic</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Transaction script for simple logic, <strong>domain model</strong> for complex logic — and microservices push you towards the latter.</li>
+    <li><strong>DDD aggregates</strong> give the domain model explicit boundaries: a cluster of objects treated as a unit, with one root.</li>
+    <li>Three rules: reference only the root, <strong>reference other aggregates by primary key</strong>, and <strong>one transaction creates or updates one aggregate</strong>.</li>
+    <li>That third rule is why sagas exist — and it makes an aggregate exactly the right size to be a saga step.</li>
+    <li>Aggregates emit <strong>domain events</strong>, published through the outbox, which is how the next service learns anything happened.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A toy box has a lid. You're allowed to put toys in and take toys out through the lid, but you're not allowed to cut a hole in the side and reach into the middle. The lid is the only door, so the person who owns the box can always keep count of what's inside. An aggregate is a toy box, and the lid is called the aggregate root.</p>
+</div>
+
+<h3 id="ch5-organization">Transaction script or domain model</h3>
+<p>Two ways to organise business logic, from Fowler's <em>Patterns of Enterprise Application Architecture</em>. <strong>Transaction script</strong>: procedural classes that hold behaviour and separate data classes that hold state, with no behaviour — fine for simple logic and familiar to anyone who has written a "service layer" over JPA entities. <strong>Domain model</strong>: classes with both state and behaviour, where most of the logic lives in objects that know how to protect their own invariants.</p>
+<p>The service's structure is hexagonal in either case: business logic in the middle, inbound adapters (REST controllers, message handlers) calling in, outbound adapters (repositories, proxies, event publishers) called out. The adapters are where IPC lives, which is what keeps the IPC decisions of chapter 3 out of the domain classes.</p>
+
+<h3 id="ch5-aggregates">Aggregates and their three rules</h3>
+<p>A traditional domain model is a web of interconnected classes with no stated boundaries. Where does <code>Order</code> end and <code>Consumer</code> begin? Nobody knows, so code updates <code>OrderLineItem</code> directly, and the invariant that an order must meet the restaurant's order minimum gets violated by a path nobody remembered existed.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 262" role="img" aria-labelledby="f5at f5ad">
+<title id="f5at">Aggregate boundaries in FTGO and the one-transaction rule</title><desc id="f5ad">Order Service's Order aggregate contains the Order root, OrderLineItems, DeliveryInformation and PaymentInformation, and references Consumer and Restaurant only by consumerId and restaurantId. Kitchen Service's Ticket aggregate is separate. Below, a saga crossing both: one local transaction updates the Order aggregate, another updates the Ticket aggregate, never both at once.</desc>
+<defs><marker id="ah5a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">Order Service</text>
+<g class="cool"><rect x="12" y="28" width="268" height="118" rx="8"/></g>
+<text class="th" x="146" y="48" text-anchor="middle" dominant-baseline="central">Order · aggregate root</text>
+<g class="neutral"><rect x="28" y="62" width="114" height="30" rx="5"/><text class="ts" x="85" y="77" text-anchor="middle" dominant-baseline="central">OrderLineItems</text></g>
+<g class="neutral"><rect x="150" y="62" width="114" height="30" rx="5"/><text class="ts" x="207" y="77" text-anchor="middle" dominant-baseline="central">DeliveryInformation</text></g>
+<g class="neutral"><rect x="28" y="98" width="114" height="30" rx="5"/><text class="ts" x="85" y="113" text-anchor="middle" dominant-baseline="central">PaymentInformation</text></g>
+<text class="ts" x="152" y="113" dominant-baseline="central">object refs inside</text>
+<text class="ts" x="12" y="166">consumerId · restaurantId — primary keys, not objects</text>
+<line class="arr" x1="290" y1="88" x2="340" y2="88" marker-end="url(#ah5a)"/>
+<text class="ts" x="315" y="72" text-anchor="middle">by id</text>
+<g class="neutral"><rect x="344" y="28" width="152" height="36" rx="6"/><text class="ts" x="420" y="46" text-anchor="middle" dominant-baseline="central">Consumer · other service</text></g>
+<g class="neutral"><rect x="344" y="70" width="152" height="36" rx="6"/><text class="ts" x="420" y="88" text-anchor="middle" dominant-baseline="central">Restaurant · other service</text></g>
+<g class="warm"><rect x="516" y="28" width="152" height="78" rx="8"/><text class="th" x="592" y="50" text-anchor="middle" dominant-baseline="central">Ticket</text><text class="ts" x="592" y="70" text-anchor="middle" dominant-baseline="central">Kitchen Service</text><text class="ts" x="592" y="90" text-anchor="middle" dominant-baseline="central">its own aggregate</text></g>
+<line class="guide" x1="12" y1="186" x2="668" y2="186"/>
+<text class="th" x="12" y="208">Rule 3 in action: one transaction, one aggregate</text>
+<g class="cool"><rect x="12" y="220" width="190" height="32" rx="6"/><text class="ts" x="107" y="236" text-anchor="middle" dominant-baseline="central">tx 1 · create Order</text></g>
+<line class="arr" x1="202" y1="236" x2="252" y2="236" marker-end="url(#ah5a)"/>
+<text class="ts" x="227" y="220" text-anchor="middle">saga</text>
+<g class="warm"><rect x="256" y="220" width="190" height="32" rx="6"/><text class="ts" x="351" y="236" text-anchor="middle" dominant-baseline="central">tx 2 · create Ticket</text></g>
+<text class="ts" x="460" y="236" dominant-baseline="central">never one transaction over both</text>
+</svg>
+<figcaption><b>My own figure of the FTGO aggregates the book designs in this chapter.</b> Rule 2 — inter-aggregate references by primary key — looks like a design smell to a classical object modeller, and is the single change that makes the model splittable: there are no object references that would have to span a process boundary, persistence gets simpler, NoSQL storage and sharding become straightforward, and lazy loading stops being a problem.</figcaption>
+</figure>
+<p>Rule 3 deserves its own paragraph, because it is where chapters 4 and 5 meet. A transaction may create or update exactly one aggregate. In a monolithic RDBMS application this rule seems pointlessly restrictive. In a microservice architecture it is a gift: it guarantees a transaction never leaves a service, it matches the limited transaction model of most NoSQL databases, and it means <strong>each step of a saga creates or updates exactly one aggregate</strong>. The constraint and the solution were designed for each other.</p>
+<p><strong>Granularity</strong> is the live decision. Smaller aggregates serialise less and scale better; larger ones let you update more things atomically. FTGO could have made <code>Order</code> part of a <code>Consumer</code> aggregate and gained atomic updates across a consumer and their orders — at the cost of serialising every update to any of one customer's orders, and of welding order logic and consumer logic into one service forever. Richardson's conclusion: as fine-grained as you can get away with.</p>
+
+<h3 id="ch5-events">Publishing domain events</h3>
+<p>A domain event is a record that something happened to an aggregate — <code>TicketAccepted</code>, <code>OrderCreated</code>. They exist because other services need to know, and in an event-driven architecture they are the only way anything learns anything. A useful side effect is that <strong>event enrichment</strong> — putting the data a typical consumer needs into the event — saves consumers a callback, at the cost of coupling the event's shape to today's consumers.</p>
+<p>The mechanical question is how an aggregate hands its events to a service. Richardson prefers methods that <em>return</em> the events:</p>
+<pre><code>// Ticket, in Kitchen Service
+public List&lt;TicketAcceptedEvent&gt; accept(ZonedDateTime readyBy) {
+  switch (state) {
+    case AWAITING_ACCEPTANCE:
+      this.state = ACCEPTED;
+      this.acceptTime = ZonedDateTime.now();
+      this.readyBy = readyBy;
+      return singletonList(new TicketAcceptedEvent(readyBy));
+    default:
+      throw new UnsupportedStateTransitionException(state);
+  }
+}
+
+// KitchenService
+public void accept(long ticketId, ZonedDateTime readyBy) {
+  Ticket ticket = ticketRepository.findById(ticketId).orElseThrow(...);
+  List&lt;TicketAcceptedEvent&gt; events = ticket.accept(readyBy);
+  domainEventPublisher.publish(Ticket.class, ticketId, events);   // via OUTBOX
+}</code></pre>
+<p>The alternative — the aggregate root extending <code>AbstractAggregateRoot</code> and accumulating events via <code>registerDomainEvent()</code>, as Spring Data does — is viable but forces a superclass on your aggregates and makes life awkward for non-root classes inside the aggregate that want to emit something.</p>
+<p>And the reliability question has one answer, the one from chapter 3: <code>DomainEventPublisher.publish()</code> writes to the <code>OUTBOX</code> table in the same ACID transaction that saved the aggregate. There is no other correct way to do it.</p>
+
+<h3 id="ch5-ftgo">The two services in detail</h3>
+<div class="tw"><table>
+  <tr><th>Service</th><th>Aggregates</th><th>What it's responsible for</th></tr>
+  <tr><td>Kitchen Service</td><td><code>Restaurant</code>, <code>Ticket</code></td><td>The restaurant's view of an order: line items, <code>readyBy</code>, and the timestamps <code>acceptTime</code>, <code>preparingTime</code>, <code>readyForPickupTime</code>, <code>pickedUpTime</code>. Methods <code>accept()</code>, <code>preparing()</code>, <code>readyForPickup()</code>.</td></tr>
+  <tr class="hl"><td>Order Service</td><td><code>Order</code>, <code>Restaurant</code> (a replica)</td><td>The consumer's view: line items, totals, delivery and payment information, and a state machine whose <code>*_PENDING</code> states serve as semantic locks. Also hosts the saga orchestrators and an <code>OrderCommandHandlers</code> adapter so it can participate in its own sagas.</td></tr>
+</table></div>
+<p>Two details worth keeping. Kitchen Service does <em>not</em> generate the <code>Ticket</code>'s ID — it reuses the <code>orderId</code> that Order Service created, which is what makes correlation and later CQRS joins trivial. And Order Service keeps a replica of restaurant menus, populated from Restaurant Service's events, so that it can validate and price line items without a synchronous call: the chapter-3 availability argument, applied.</p>
+
+<div class="chapnav"><a href="#ch4">← Previous: Chapter 4</a><a href="#ch6">Next: Chapter 6, Event Sourcing →</a></div>
+</article>
+
+<!-- ============ CHAPTER 6 ============ -->
+<article class="chapter" id="ch6">
+<div class="chap-head">
+  <div class="chap-num">Chapter 6</div>
+  <h2 class="chap-title">Developing Business Logic with Event Sourcing</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Persist an aggregate as its <strong>sequence of events</strong> rather than its current state. Load it by replaying them — a fold.</li>
+    <li>Every state change emits an event, no exceptions, and each event must carry everything <code>apply()</code> needs to make the change.</li>
+    <li>Command methods split in two: <code>process()</code> validates and <strong>returns events without changing state</strong>; <code>apply()</code> takes an event and <strong>cannot fail</strong>.</li>
+    <li>The event store solves the outbox problem by construction: the events <em>are</em> the persisted state and the published messages.</li>
+    <li>Real costs: a learning curve, event schema evolution, deletion (GDPR), and queries — which is why chapter 7 exists.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Instead of keeping a note that says "you have 3 sweets", you keep the whole list: got 5, ate 1, gave away 1. To know how many you have, read the list from the top and count. It takes longer, but you can answer "how many did I give away in June?" — which the note never could.</p>
+</div>
+
+<h3 id="ch6-why">What traditional persistence loses</h3>
+<p>Mapping aggregates to tables, fields to columns and instances to rows has four problems the book cares about: it hides the <strong>object-relational impedance mismatch</strong> behind an ORM that leaks; it <strong>lacks aggregate history</strong>, because an update overwrites what was there; <strong>auditing</strong> has to be bolted on and drifts out of sync with the business logic; and <strong>event publishing is bolted on too</strong> — ORM callbacks will tell you a row changed, but nothing makes publishing part of the transaction.</p>
+<p>Event sourcing removes all four at once, for a price.</p>
+
+<h3 id="ch6-fold">Events as the state</h3>
+<p>Each aggregate is one or more rows in an <code>EVENTS</code> table. Loading it is three steps: load the events, create an instance with the default constructor, iterate calling <code>apply()</code>.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 286" role="img" aria-labelledby="f6et f6ed">
+<title id="f6et">Rebuilding an FTGO Order aggregate from its event stream</title><desc id="f6ed">Five events for order 9001 — OrderCreated, ConsumerVerified, TicketCreated, CreditCardAuthorized, OrderApproved — are replayed left to right through apply, producing the Order's in-memory state. A snapshot taken at version 3 lets a later load skip the first three events.</desc>
+<defs><marker id="ah6e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">EVENTS for entity_id 9001, in order</text>
+<g class="cool"><rect x="12" y="30" width="120" height="52" rx="7"/><text class="ts" x="72" y="48" text-anchor="middle" dominant-baseline="central">v1 OrderCreated</text><text class="ts" x="72" y="66" text-anchor="middle" dominant-baseline="central">lineItems, total 2850</text></g>
+<g class="cool"><rect x="140" y="30" width="120" height="52" rx="7"/><text class="ts" x="200" y="48" text-anchor="middle" dominant-baseline="central">v2 ConsumerVerified</text><text class="ts" x="200" y="66" text-anchor="middle" dominant-baseline="central">consumerId 77</text></g>
+<g class="cool"><rect x="268" y="30" width="120" height="52" rx="7"/><text class="ts" x="328" y="48" text-anchor="middle" dominant-baseline="central">v3 TicketCreated</text><text class="ts" x="328" y="66" text-anchor="middle" dominant-baseline="central">restaurantId 12</text></g>
+<g class="cool"><rect x="396" y="30" width="128" height="52" rx="7"/><text class="ts" x="460" y="48" text-anchor="middle" dominant-baseline="central">v4 CardAuthorized</text><text class="ts" x="460" y="66" text-anchor="middle" dominant-baseline="central">amount 2850</text></g>
+<g class="cool"><rect x="532" y="30" width="136" height="52" rx="7"/><text class="ts" x="600" y="48" text-anchor="middle" dominant-baseline="central">v5 OrderApproved</text><text class="ts" x="600" y="66" text-anchor="middle" dominant-baseline="central">no payload needed</text></g>
+<line class="guide" x1="72" y1="82" x2="72" y2="112"/>
+<line class="guide" x1="200" y1="82" x2="200" y2="112"/>
+<line class="guide" x1="328" y1="82" x2="328" y2="112"/>
+<line class="guide" x1="460" y1="82" x2="460" y2="112"/>
+<line class="guide" x1="600" y1="82" x2="600" y2="112"/>
+<g class="neutral"><rect x="12" y="112" width="656" height="34" rx="6"/><text class="ts" x="340" y="129" text-anchor="middle" dominant-baseline="central">order = new Order();  for (e : events) order.apply(e);   ← a fold, left to right</text></g>
+<line class="arr" x1="340" y1="146" x2="340" y2="174" marker-end="url(#ah6e)"/>
+<g class="warm"><rect x="150" y="178" width="380" height="56" rx="8"/><text class="th" x="340" y="196" text-anchor="middle" dominant-baseline="central">Order 9001, in memory</text><text class="ts" x="340" y="216" text-anchor="middle" dominant-baseline="central">state APPROVED · total 2850 · consumer 77 · restaurant 12</text></g>
+<text class="ts" x="12" y="258">A snapshot at v3 is stored in SNAPSHOTS; a later load reads it, then replays only v4 and v5. The</text>
+<text class="ts" x="12" y="274">aggregate's own id is not a field of the aggregate — it is the entity_id in the store.</text>
+</svg>
+<figcaption><b>My own figure, using the book's event-sourced FTGO <code>Order</code>.</b> Richardson points out this is not as alien as it looks: an ORM also instantiates via a default constructor and fills the object in afterwards. What differs is only that the filling-in is done by replaying events rather than by reflecting over a result set.</figcaption>
+</figure>
+<p class="tname">Order 9001 <em>what the stream folds to, step by step</em></p>
+<div class="tw"><table>
+  <tr><th>after</th><th>state</th><th>total</th><th>consumerId</th><th>restaurantId</th><th>what changed</th></tr>
+  <tr><td>v1 OrderCreated</td><td>APPROVAL_PENDING</td><td>2850</td><td>77</td><td>12</td><td>everything: the event must carry the whole order</td></tr>
+  <tr><td>v2 ConsumerVerified</td><td>APPROVAL_PENDING</td><td>2850</td><td>77</td><td>12</td><td>nothing in the Order — a read-only saga step</td></tr>
+  <tr><td>v3 TicketCreated</td><td>APPROVAL_PENDING</td><td>2850</td><td>77</td><td>12</td><td>nothing here either; the Ticket is Kitchen Service's aggregate</td></tr>
+  <tr><td>v4 CardAuthorized</td><td>APPROVAL_PENDING</td><td>2850</td><td>77</td><td>12</td><td>the saga's pivot passes; still pending</td></tr>
+  <tr class="hl"><td>v5 OrderApproved</td><td>APPROVED</td><td>2850</td><td>77</td><td>12</td><td>one field, and the event carries no data at all</td></tr>
+</table></div>
+<p class="note">Two things this makes concrete. <code>OrderCreated</code> must be fat — line items, payment, delivery, order minimum — because with event sourcing you no longer have the option of a thin event carrying just the <code>orderId</code>; the event <em>is</em> the persistence. And <code>OrderApproved</code> is nearly empty, because the state transition is the whole content. The rule is that applying <code>E</code> to state <code>S</code> must produce <code>S'</code>, so the event has to carry exactly the difference and nothing more.</p>
+
+<h3 id="ch6-process">process() and apply()</h3>
+<p>The restructuring is mechanical but strict. A command method becomes a <code>process()</code> that validates and returns events <em>without</em> touching state, and one <code>apply()</code> per event type that mutates state and <strong>cannot throw</strong> — because an event describes something that has already happened.</p>
+<pre><code>public class Order {
+  private OrderState state;
+  private Long consumerId, restaurantId;
+  private OrderLineItems orderLineItems;
+  private Money orderMinimum;
+
+  public Order() { }                       // no id field: the store owns it
+
+  public List&lt;Event&gt; process(CreateOrderCommand cmd) {
+    // validate; throw if the command is not allowed
+    return events(new OrderCreatedEvent(cmd.getOrderDetails()));
+  }
+
+  public void apply(OrderCreatedEvent event) {
+    OrderDetails d = event.getOrderDetails();
+    this.orderLineItems = new OrderLineItems(d.getLineItems());
+    this.orderMinimum   = d.getOrderMinimum();
+    this.state          = APPROVAL_PENDING;
+  }
+}</code></pre>
+<p>So creating an aggregate is: construct, <code>process()</code>, <code>apply()</code> the new events, save them. Updating one is: load events, construct, <code>apply()</code> them all, <code>process()</code> the command, <code>apply()</code> the new events, save them. The <code>reviseOrder()</code> method of chapter 5 becomes a <code>process(ReviseOrder)</code> that returns <code>OrderRevisionProposed</code> or throws (too late to revise, or the revision breaks the order minimum), plus an <code>apply(OrderRevisionProposed)</code> that moves the order to <code>REVISION_PENDING</code> — another semantic lock, arriving by a different route.</p>
+
+<h3 id="ch6-store">The event store</h3>
+<p>Eventuate Local's schema is three tables, and it is worth reading as a worked design rather than a product detail:</p>
+<pre><code>create table events (
+  event_id  varchar(1000) primary key,
+  event_type varchar(1000),
+  event_data varchar(1000) not null,
+  entity_type varchar(1000) not null,
+  entity_id   varchar(1000) not null,
+  triggering_event varchar(1000)        -- the message whose handling produced this
+);
+
+create table entities (
+  entity_type varchar(1000),
+  entity_id   varchar(1000),
+  entity_version varchar(1000) not null,
+  primary key (entity_type, entity_id)
+);</code></pre>
+<p>Three operations. <code>find()</code> reads the latest snapshot if there is one, then the events after it (or all events if not), plus the entity's current version. <code>create()</code> inserts a row into <code>entities</code> and the events into <code>events</code>. <code>update()</code> inserts events and performs the optimistic-lock check in one statement:</p>
+<pre><code>UPDATE entities SET entity_version = ?
+ WHERE entity_type = ? AND entity_id = ? AND entity_version = ?
+-- zero rows updated → somebody else got there first → retry the command</code></pre>
+<p class="tname">entities <em>two concurrent revisions of order 9001, one of which loses</em></p>
+<div class="tw"><table>
+  <tr><th>entity_type</th><th>entity_id</th><th>entity_version</th><th>what happened</th></tr>
+  <tr><td>Order</td><td>9001</td><td>v5</td><td>both requests called <code>find()</code> and saw v5</td></tr>
+  <tr class="hl"><td>Order</td><td>9001</td><td>v6</td><td>request A's <code>UPDATE … WHERE entity_version = 'v5'</code> matched one row; its events are in</td></tr>
+  <tr><td>Order</td><td>9001</td><td>v6</td><td>request B's identical UPDATE matched zero rows; its events are not written, and it retries from v6</td></tr>
+</table></div>
+<p class="note">The <code>triggering_event</code> column is the idempotency mechanism: before updating an aggregate, a handler checks whether the incoming message's ID already appears there, which is how an event-sourced saga participant discards duplicates without a separate <code>PROCESSED_MESSAGES</code> table.</p>
+<p><strong>Snapshots</strong> are the answer to long streams: store a serialised aggregate at version <em>n</em> in a <code>snapshots</code> table and replay only what came after. Richardson's example of why this is affordable: a <code>Customer</code> aggregate in a conference system had a simple enough state that snapshotting it was easy even after thousands of events.</p>
+
+<h3 id="ch6-sagas">Event sourcing and sagas together</h3>
+<p>Combining them produces two wrinkles. Choreography is easy — the events already exist, so participants just subscribe. Orchestration is harder, because an event-sourced service can't always write its reply message in the same transaction as the aggregate update.</p>
+<p>The fix is a <strong>pseudo event</strong>. When a saga command handler updates an aggregate, it also arranges for a <code>SagaReplyRequested</code> event to be saved alongside the real events; a handler for that pseudo event builds the reply message and writes it to the orchestrator's reply channel. Accounting Service, the book's example, handles <code>AuthorizeAccount</code> by updating the <code>Account</code> aggregate, which emits <code>AccountAuthorized</code> <em>and</em> <code>SagaReplyRequestedEvent</code>; the second one becomes the reply to <code>CreateOrderSaga</code>. The reason not to simply have the orchestrator subscribe to the aggregate's events: a command might not change the aggregate at all, so no event is emitted and no reply ever arrives — and the orchestrator would have to treat event-sourced participants differently from everyone else.</p>
+<p>Creating an orchestrator reliably has its own trick: derive the saga's ID from a unique attribute of the triggering event — the aggregate's ID when the saga is created by an aggregate-creation event, or the event ID itself when several instances of the saga can exist for one aggregate. A duplicate event then fails to create a second saga because the ID already exists.</p>
+
+<h3 id="ch6-costs">Benefits and the bill</h3>
+<div class="grid2">
+  <div class="card">
+    <h5>Benefits</h5>
+    <p>Events are published reliably by construction. History is preserved, which gives you auditing for free and, as Richardson puts it, a time machine: a feature that needs to know who added an item to their cart and removed it can be built <em>retroactively</em>, because the data was never thrown away. Aggregate state and event publishing can no longer drift apart, because they are the same thing.</p>
+  </div>
+  <div class="card">
+    <h5>Drawbacks</h5>
+    <p>An unfamiliar programming model with a learning curve and a rewrite of your business logic. All the complexity of a messaging application, duplicates included. <strong>Schema evolution</strong>: events live forever, so aggregates risk bloating with code for old versions — upgrade events to the latest version on load instead. <strong>Deletion</strong>: soft deletes are the norm, and GDPR's right to erasure needs per-user encryption keys you can throw away, plus pseudonymised aggregate IDs if an email ever served as one. And <strong>querying is hard</strong>, which is the next chapter.</p>
+  </div>
+</div>
+
+<div class="chapnav"><a href="#ch5">← Previous: Chapter 5</a><a href="#ch7">Next: Chapter 7, Implementing Queries →</a></div>
+</article>
+
+<!-- ============ CHAPTER 7 ============ -->
+<article class="chapter" id="ch7">
+<div class="chap-head">
+  <div class="chap-num">Chapter 7</div>
+  <h2 class="chap-title">Implementing Queries</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>API composition</strong>: call the services that own the data and join the results in code. Simple; use it wherever it works.</li>
+    <li>It stops working when the composer would have to do a large in-memory join, or when providers can't filter or sort by the attributes the query needs.</li>
+    <li><strong>CQRS</strong>: keep a separate read-only <strong>view</strong>, built and kept current by subscribing to events, in whatever datastore suits the query.</li>
+    <li>Views cost you <strong>replication lag</strong>, operational surface, and the obligation to make event handlers idempotent and concurrency-safe.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Four friends each remember one part of your birthday party. To tell the story, you can phone all four and stitch their bits together — fine for one party. But if you want "every party where there was chocolate cake", phoning everyone about every party takes all day. So you keep a notebook and write each party down as it happens, in the order you'll want to read it later.</p>
+</div>
+
+<h3 id="ch7-composition">API composition</h3>
+<p>FTGO's <code>findOrder(orderId)</code> returns the Order Status view, and in the monolith it was one <code>SELECT</code> with joins. After decomposition the data is in four places:</p>
+<div class="tw"><table>
+  <tr><th>Service</th><th>What it holds for this query</th></tr>
+  <tr><td>Order Service</td><td>Basic order information: details and status</td></tr>
+  <tr><td>Kitchen Service</td><td>Status from the restaurant's perspective, and the estimated time it will be ready for pickup</td></tr>
+  <tr><td>Delivery Service</td><td>Delivery status, estimated delivery information, current location</td></tr>
+  <tr><td>Accounting Service</td><td>Payment status</td></tr>
+</table></div>
+<p>The pattern has two roles: an <strong>API composer</strong> and two or more <strong>provider services</strong>. The composer can be the client (the mobile app calling all four itself), a service dedicated to the query, or — most often — the API gateway. <code>findOrder()</code> is an ideal candidate because it is a primary-key equijoin: each provider has an endpoint that returns its aggregate by <code>orderId</code>, and the composer joins on that key.</p>
+<p>Two design issues. <em>Who composes</em>, and <em>how to aggregate efficiently</em> — the calls should go out concurrently wherever one doesn't depend on another, and the code must have a strategy for each provider failing, which is where chapter 3's fallbacks come back. And one piece of arithmetic to remember: if the composer and four providers are each 99.5% available, the endpoint is <strong>99.5⁵ ≈ 97.5%</strong>, so returning incomplete data — the order without its delivery location — is often the right answer rather than a failure.</p>
+
+<h3 id="ch7-breaks">Where composition breaks</h3>
+<p><code>findOrderHistory(consumerId, pagination, filter)</code> looks like the same query returning many rows. It isn't, and the reason is worth internalising: <strong>not every provider stores the attributes used for filtering and sorting</strong>. The filter includes keywords matching restaurant names and menu items — only Order Service and Kitchen Service hold menu items. Neither Kitchen Service nor Delivery Service can sort by <code>orderCreationDate</code>.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 318" role="img" aria-labelledby="f7qt f7qd">
+<title id="f7qt">findOrderHistory by API composition and by a CQRS view</title><desc id="f7qd">Above, an API composer fetching all orders for a consumer from four services, two of which cannot filter by menu item, and joining them in memory. Below, Order History Service subscribing to events from the same four services and maintaining a single DynamoDB view table that answers the query directly.</desc>
+<defs><marker id="ah7q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">API composition · the in-memory join</text>
+<g class="warm"><rect x="12" y="30" width="180" height="46" rx="7"/><text class="th" x="102" y="46" text-anchor="middle" dominant-baseline="central">API composer</text><text class="ts" x="102" y="64" text-anchor="middle" dominant-baseline="central">joins and filters in code</text></g>
+<line class="arr" x1="192" y1="53" x2="242" y2="53" marker-end="url(#ah7q)"/>
+<g class="cool"><rect x="246" y="30" width="200" height="22" rx="4"/><text class="ts" x="346" y="41" text-anchor="middle" dominant-baseline="central">Order Service · can filter</text></g>
+<g class="cool"><rect x="246" y="56" width="200" height="22" rx="4"/><text class="ts" x="346" y="67" text-anchor="middle" dominant-baseline="central">Kitchen Service · can filter</text></g>
+<g class="neutral"><rect x="246" y="82" width="200" height="22" rx="4"/><text class="ts" x="346" y="93" text-anchor="middle" dominant-baseline="central">Delivery Service · no items</text></g>
+<g class="neutral"><rect x="246" y="108" width="200" height="22" rx="4"/><text class="ts" x="346" y="119" text-anchor="middle" dominant-baseline="central">Accounting Service · no items</text></g>
+<text class="ts" x="460" y="93" dominant-baseline="central">must return</text>
+<text class="ts" x="460" y="111" dominant-baseline="central">every order</text>
+<text class="ts" x="12" y="100">fetch all, then</text>
+<text class="ts" x="12" y="118">discard most</text>
+<text class="ts" x="12" y="152">The composer ends up reimplementing a query engine: join, filter, sort, paginate. It also moves work off the</text>
+<text class="ts" x="12" y="170">database onto the application, which scales better and runs slower.</text>
+<line class="guide" x1="12" y1="188" x2="668" y2="188"/>
+<text class="th" x="12" y="212">CQRS · a view kept current by events</text>
+<g class="cool"><rect x="12" y="224" width="152" height="22" rx="4"/><text class="ts" x="88" y="235" text-anchor="middle" dominant-baseline="central">Order* events</text></g>
+<g class="cool"><rect x="12" y="250" width="152" height="22" rx="4"/><text class="ts" x="88" y="261" text-anchor="middle" dominant-baseline="central">Ticket* events</text></g>
+<g class="cool"><rect x="12" y="276" width="152" height="22" rx="4"/><text class="ts" x="88" y="287" text-anchor="middle" dominant-baseline="central">Delivery* events</text></g>
+<line class="arr" x1="164" y1="261" x2="214" y2="261" marker-end="url(#ah7q)"/>
+<g class="warm"><rect x="218" y="236" width="190" height="50" rx="7"/><text class="th" x="313" y="252" text-anchor="middle" dominant-baseline="central">Order History Service</text><text class="ts" x="313" y="270" text-anchor="middle" dominant-baseline="central">event handlers → DAO</text></g>
+<line class="arr" x1="408" y1="261" x2="458" y2="261" marker-end="url(#ah7q)"/>
+<g class="neutral"><rect x="462" y="236" width="206" height="50" rx="7"/><text class="th" x="565" y="252" text-anchor="middle" dominant-baseline="central">ftgo-order-history</text><text class="ts" x="565" y="270" text-anchor="middle" dominant-baseline="central">one DynamoDB item per Order</text></g>
+<text class="ts" x="218" y="310">the query is now one indexed read · the price is replication lag</text>
+</svg>
+<figcaption><b>My own figure of the two implementations of FTGO's <code>findOrderHistory()</code>.</b> Richardson's verdict on the top half: queries like this force the composer to duplicate an RDBMS query execution engine, and "developers should be writing business functionality, not a query execution engine". The alternative to the in-memory join — fetch matching orders from the two services that can filter, then fetch the rest by ID — only works if those services have a bulk-fetch API.</figcaption>
+</figure>
+
+<h3 id="ch7-cqrs">CQRS</h3>
+<p>Command Query Responsibility Segregation separates the write side (commands, aggregates, the system of record) from one or more read-only <strong>views</strong>, each kept current by subscribing to events the write side publishes. A view has four parts: event handlers, a data access module (DAO plus helpers), the view datastore, and a query API module.</p>
+<p>The motivations are broader than the cross-service join. A single service may also need a query its own database can't serve efficiently, or may be the natural owner of a query over data it doesn't own. And a view lets you choose the datastore to fit the query:</p>
+<div class="tw"><table>
+  <tr><th>If the query is…</th><th>Use…</th></tr>
+  <tr><td>Key-based lookup of a whole record</td><td>A document or key-value store — MongoDB, DynamoDB</td></tr>
+  <tr><td>Text search</td><td>Elasticsearch or Solr</td></tr>
+  <tr><td>Graph traversal</td><td>Neo4j or similar</td></tr>
+  <tr class="hl"><td>Reporting and analytics</td><td>A data warehouse / BI store</td></tr>
+</table></div>
+
+<h3 id="ch7-view">The Order History view, concretely</h3>
+<p>FTGO's view is a single DynamoDB table, <code>ftgo-order-history</code>, holding one item per <code>Order</code> — simple fields as attributes, <code>lineItems</code> as a list of maps. The obvious primary key is <code>orderId</code>, and it supports reads and writes by key. It does <em>not</em> support the query, because DynamoDB's <code>query()</code> needs a composite key of partition key plus sort key, and the query wants orders for one consumer sorted by increasing age — <code>(consumerId, orderCreationTime)</code>, which isn't unique.</p>
+<p>So the table keeps <code>orderId</code> as its primary key and the query runs against a <strong>secondary index</strong>, <code>ftgo-order-history-by-consumer-id-and-creation-time</code>, whose non-unique key is <code>(consumerId, orderCreationTime)</code> and which also carries non-key attributes such as <code>orderId</code> and <code>status</code> so the query need not go back to the table.</p>
+<p class="tname">ftgo-order-history <em>table items, and what the index projects</em></p>
+<div class="tw"><table>
+  <tr><th>orderId <span class="note">(PK)</span></th><th>consumerId</th><th>orderCreationTime</th><th>status</th><th>lineItems</th><th>deliveryStatus</th></tr>
+  <tr><td>9001</td><td>77</td><td>2018-03-01T18:04Z</td><td>APPROVED</td><td>[Chicken Vindaloo ×1]</td><td>PICKED_UP</td></tr>
+  <tr class="hl"><td>9014</td><td>77</td><td>2018-03-04T12:31Z</td><td>CANCELLED</td><td>[Samosa ×2]</td><td>—</td></tr>
+  <tr><td>9020</td><td>81</td><td>2018-03-04T19:12Z</td><td>APPROVED</td><td>[Dal Makhani ×1]</td><td>IN_TRANSIT</td></tr>
+</table></div>
+<p class="note">Querying the index with partition key <code>consumerId = 77</code> returns rows 9001 and 9014 already sorted by creation time, newest last; a key condition expression restricts the sort key to the filter's maximum age, and a filter expression such as <code>orderStatus = :orderStatus</code> drops the rest. Pagination falls out of DynamoDB's own cursor. The same query over four services would have had to fetch every order consumer 77 ever placed.</p>
+<p>Three obligations come with a view, and none of them is optional:</p>
+<ul>
+  <li><strong>Non-primary-key updates.</strong> A <code>DeliveryPickedUp</code> event may carry only a <code>deliveryId</code>, not the <code>orderId</code> the view is keyed by. In an RDBMS you'd index the column; in DynamoDB, which only updates and deletes by primary key, you must first query a secondary index to find the item.</li>
+  <li><strong>Concurrency.</strong> A view subscribing to one aggregate type is safe, because one aggregate instance's events are processed in order. A view subscribing to several — <code>Order*</code> and <code>Delivery*</code> for the same order — can have two handlers updating one record at once, so the DAO needs optimistic or pessimistic locking, or must update fields without reading them first.</li>
+  <li><strong>Idempotency.</strong> Handlers see duplicates. Richardson's example is a redelivery of <code>DeliveryPickedUp</code> and <code>DeliveryDelivered</code> in that order, after both were already processed: an idempotent handler leaves the view temporarily stale until the second event catches up, which is usually acceptable. If it isn't, detect and discard duplicates — by recording the highest-seen event ID per aggregate, which works because an event store assigns monotonically increasing IDs.</li>
+</ul>
+<div class="callout"><p><strong>The drawbacks, stated plainly.</strong> More architectural complexity: views are services to develop, deploy and operate, often on a datastore nobody on the team knows. And <strong>replication lag</strong> — the gap between the write side committing and the view reflecting it. A UI that submits a command and immediately queries the view will read stale data. The fixes are the familiar ones: have the command API return enough for the UI to update itself, or have the query API return the version of the data it saw so the client can poll until it catches up.</p></div>
+
+<div class="chapnav"><a href="#ch6">← Previous: Chapter 6</a><a href="#ch8">Next: Chapter 8, External API Patterns →</a></div>
+</article>
+
+<!-- ============ CHAPTER 8 ============ -->
+<article class="chapter" id="ch8">
+<div class="chap-head">
+  <div class="chap-num">Chapter 8</div>
+  <h2 class="chap-title">External API Patterns</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Letting clients call services directly fails three ways: <strong>chatty APIs</strong>, <strong>no encapsulation</strong>, and IPC mechanisms clients can't use.</li>
+    <li>An <strong>API gateway</strong> is a single entry point doing routing, API composition and protocol translation — a service whose client is the outside world.</li>
+    <li><strong>Backends for frontends</strong> gives each kind of client its own gateway, owned by that client's team.</li>
+    <li>A gateway is mostly I/O waiting, so <strong>reactive programming</strong> or <strong>GraphQL</strong> is the way to stop writing composition code by hand.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>A big office has one receptionist. You tell them who you want and they fetch the right person, or several people, and come back with one answer. Without a receptionist, every visitor would have to know which floor everyone sits on, and whenever someone moved desks, all the visitors would be wrong.</p>
+</div>
+
+<h3 id="ch8-issues">Why clients can't just call the services</h3>
+<p>FTGO has four kinds of client: three web applications (consumer, restaurant, admin) running inside the firewall on a fast LAN, browser JavaScript, two mobile apps (consumer and courier), and third-party developers' applications — the last three all outside the firewall on the internet or a mobile network.</p>
+<p>Take the mobile View Order screen, which needs the same four services as <code>findOrder()</code>. If the mobile app calls them directly it becomes the API composer, and:</p>
+<ul>
+  <li><strong>Poor user experience.</strong> Mobile network latency is typically 100× a LAN's. Parallel requests hide it here, but any screen needing sequential calls will feel broken. Each request also costs battery.</li>
+  <li><strong>No encapsulation.</strong> Frontend developers now know every service and its API, so any change to the architecture — splitting a service, merging two — forces frontend code to change in lockstep. This is the drawback that actually bites, because it never gets better on its own.</li>
+  <li><strong>Unusable protocols.</strong> A service may speak gRPC or AMQP, which a browser cannot.</li>
+</ul>
+
+<h3 id="ch8-gateway">The API gateway</h3>
+<figure>
+<svg class="d" viewBox="0 0 680 304" role="img" aria-labelledby="f8gt f8gd">
+<title id="f8gt">Backends for frontends: one gateway per kind of client</title><desc id="f8gd">Three clients — the consumer mobile app, browser JavaScript and third-party applications — each talk to their own API gateway. All three gateways sit above a shared layer of common modules and route or compose over Order, Kitchen, Delivery and Accounting services.</desc>
+<defs><marker id="ah8g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="neutral"><rect x="12" y="20" width="200" height="34" rx="6"/><text class="ts" x="112" y="37" text-anchor="middle" dominant-baseline="central">Consumer mobile app</text></g>
+<g class="neutral"><rect x="240" y="20" width="200" height="34" rx="6"/><text class="ts" x="340" y="37" text-anchor="middle" dominant-baseline="central">Browser JavaScript</text></g>
+<g class="neutral"><rect x="468" y="20" width="200" height="34" rx="6"/><text class="ts" x="568" y="37" text-anchor="middle" dominant-baseline="central">Third-party applications</text></g>
+<line class="arr" x1="112" y1="54" x2="112" y2="76" marker-end="url(#ah8g)"/>
+<line class="arr" x1="340" y1="54" x2="340" y2="76" marker-end="url(#ah8g)"/>
+<line class="arr" x1="568" y1="54" x2="568" y2="76" marker-end="url(#ah8g)"/>
+<g class="warm"><rect x="12" y="80" width="200" height="44" rx="7"/><text class="th" x="112" y="96" text-anchor="middle" dominant-baseline="central">Mobile API gateway</text><text class="ts" x="112" y="114" text-anchor="middle" dominant-baseline="central">owned by the mobile team</text></g>
+<g class="warm"><rect x="240" y="80" width="200" height="44" rx="7"/><text class="th" x="340" y="96" text-anchor="middle" dominant-baseline="central">Web API gateway</text><text class="ts" x="340" y="114" text-anchor="middle" dominant-baseline="central">owned by the web team</text></g>
+<g class="warm"><rect x="468" y="80" width="200" height="44" rx="7"/><text class="th" x="568" y="96" text-anchor="middle" dominant-baseline="central">Public API gateway</text><text class="ts" x="568" y="114" text-anchor="middle" dominant-baseline="central">versioned, rate-limited</text></g>
+<g class="neutral"><rect x="12" y="136" width="656" height="32" rx="6"/><text class="ts" x="340" y="152" text-anchor="middle" dominant-baseline="central">shared modules: authentication, rate limiting, caching, metrics, service proxies</text></g>
+<line class="arr" x1="340" y1="168" x2="340" y2="192" marker-end="url(#ah8g)"/>
+<g class="cool"><rect x="12" y="196" width="155" height="40" rx="6"/><text class="ts" x="89" y="216" text-anchor="middle" dominant-baseline="central">Order Service</text></g>
+<g class="cool"><rect x="179" y="196" width="155" height="40" rx="6"/><text class="ts" x="256" y="216" text-anchor="middle" dominant-baseline="central">Kitchen Service</text></g>
+<g class="cool"><rect x="346" y="196" width="155" height="40" rx="6"/><text class="ts" x="423" y="216" text-anchor="middle" dominant-baseline="central">Delivery Service</text></g>
+<g class="cool"><rect x="513" y="196" width="155" height="40" rx="6"/><text class="ts" x="590" y="216" text-anchor="middle" dominant-baseline="central">Accounting Service</text></g>
+<text class="ts" x="12" y="262">Each gateway is a separate failure domain and a separate deployment, so one client team's bad release</text>
+<text class="ts" x="12" y="280">cannot break another client. A single gateway is simpler but becomes a bottleneck that every client</text>
+<text class="ts" x="12" y="298">team queues behind — which is exactly the problem microservices were supposed to remove.</text>
+</svg>
+<figcaption><b>My own drawing of the book's Backends for frontends arrangement for FTGO.</b> The single-gateway version is the same picture with one box in the middle row. Netflix is the worked example: it tried one-size-fits-all, found it didn't survive hundreds of device types, and moved to one API per device implemented by the client team — first thousands of Groovy scripts in a monolithic gateway handling billions of requests a day, each call fanning out to six or seven backend services, and then to per-client NodeJS modules in their own containers.</figcaption>
+</figure>
+<p>A gateway's responsibilities, in descending order of how often you'll use them: <strong>request routing</strong> (a reverse proxy with a route map), <strong>API composition</strong> (chapter 7's pattern, hosted here), <strong>protocol translation</strong> (REST outside, gRPC or messaging inside), and <strong>edge functions</strong> — authentication, authorization, rate limiting, caching, metrics collection, request logging. The edge functions can live in the backend, in the gateway, or in a dedicated edge service; Richardson's preference is to put <strong>authentication in the gateway</strong>, because that is the one place you can be sure every request passes through.</p>
+<p>The owning-team question matters as much as the architecture: a gateway owned by a central platform team becomes the thing every client team files tickets against. BFF fixes that by making each gateway the property of the team that consumes it, with the common edge functions factored into shared modules.</p>
+<div class="tw"><table>
+  <tr><th>Benefits</th><th>Drawbacks</th></tr>
+  <tr><td>Clients are insulated from how the application is partitioned, so services can be split and merged freely. Each client gets an API shaped for it. Round trips collapse. Protocol diversity is hidden.</td><td>Another highly available component to develop, deploy and manage — and one more hop in every request. The real risk is that it becomes a development bottleneck: if adding one field to one screen means a pull request against the gateway, you've centralised the thing you decentralised.</td></tr>
+</table></div>
+
+<h3 id="ch8-implement">Building one</h3>
+<p>Three routes. <strong>Off-the-shelf</strong> — AWS API Gateway, Kong, Traefik — which handles routing and edge functions well and composition not at all. <strong>Write your own</strong> on a framework such as Spring Cloud Gateway, where routing is configuration and composition is a handler you implement. Or <strong>GraphQL</strong>.</p>
+<p>Whichever you pick, a gateway is almost entirely waiting on I/O, so blocking a thread per upstream call wastes most of your capacity. The composition code also nests badly — callbacks within callbacks when one call depends on another's result. Reactive abstractions (<code>CompletableFuture</code>, Reactor's <code>Mono</code>, RxJava's <code>Observable</code>) are the book's answer: they make "fan out, then join" an expression rather than a structure.</p>
+<p>The GraphQL option goes further by making composition <em>declarative</em>. You write a schema and attach a resolver to each field; the server implements API composition by calling resolvers for the top-level query and then recursively for the fields of the result:</p>
+<pre><code># the FTGO gateway's schema, abridged
+type Query {
+  orders(consumerId: Int!): [Order]
+  order(orderId: Int!): Order
+  consumer(consumerId: Int!): Consumer
+}
+type Order {
+  orderId: ID
+  consumerId: Int
+  consumer: Consumer          # resolved by Consumer Service
+  restaurant: Restaurant      # resolved by Restaurant Service
+  deliveryInfo: DeliveryInfo  # resolved by Delivery Service
+}
+
+# resolvers, Apollo style: object type → field → function
+const resolvers = {
+  Query: { orders: resolveOrders, order: resolveOrder, consumer: resolveConsumer },
+  Order: { consumer: resolveOrderConsumer,
+           restaurant: resolveOrderRestaurant,
+           deliveryInfo: resolveOrderDeliveryInfo }
+};</code></pre>
+<p>A field is a function; a resolver receives the parent object, the query arguments and a shared context. The payoff is that the <em>client</em> decides what to fetch — a mobile screen asks for three fields, the web page asks for twelve, and nobody has to add a gateway endpoint for either. The cost you still have to pay by hand is batching: naively, fetching 10 orders and each order's consumer is 11 requests, which is why batching and caching loaders exist.</p>
+
+<div class="chapnav"><a href="#ch7">← Previous: Chapter 7</a><a href="#ch9">Next: Chapter 9, Testing, Part 1 →</a></div>
+</article>
+
+<!-- ============ CHAPTER 9 ============ -->
+<article class="chapter" id="ch9">
+<div class="chap-head">
+  <div class="chap-num">Chapter 9</div>
+  <h2 class="chap-title">Testing Microservices, Part 1</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>The complexity of testing has moved <strong>from the services to the interactions between them</strong>.</li>
+    <li>The <strong>test pyramid</strong> says write many unit tests and very few end-to-end tests, because scope buys realism and costs speed and reliability.</li>
+    <li><strong>Consumer-driven contract tests</strong> replace most integration testing: the consumer team contributes a test suite to the provider's pipeline.</li>
+    <li>Unit tests split into <strong>solitary</strong> (collaborators mocked) and <strong>sociable</strong> (real collaborators); aggregates and value objects get sociable tests, controllers and handlers get solitary ones.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Before you build a Lego castle, you check each brick clicks properly — that's quick and you do it a lot. Then you check two bricks click together. You only build the whole castle to check it once, right at the end, because it takes ages and you'd have to take it apart again.</p>
+</div>
+
+<h3 id="ch9-why">Why this is two chapters</h3>
+<p>FTGO tests the traditional way: developers throw code over a wall to QA, who test manually. Richardson's two objections are blunt. Manual testing is inefficient — never ask a human to do what a machine does better — and testing happens far too late to be useful to the person who wrote the code. He cites the 2018 Sauce Labs report: 26% of organisations are mostly automated and 3% fully automated, and the cause is cultural rather than a lack of tools, JUnit having existed since 1998.</p>
+<p>The microservice-specific point is sharper. A monolith's modules interact through language-level calls; IPC sits at the edge. In a microservice architecture IPC <em>is</em> the architecture, teams are constantly evolving their APIs, and so the thing most likely to break is the agreement between two services — which is precisely what unit tests don't cover and end-to-end tests cover expensively.</p>
+
+<h3 id="ch9-pyramid">Quadrant and pyramid</h3>
+<p>Brian Marick's <strong>test quadrant</strong> classifies tests on two axes — business-facing or technology-facing, supporting programming or critiquing the application — giving Q1 unit and integration tests, Q2 component and end-to-end tests, Q3 usability and exploratory testing, Q4 nonfunctional acceptance tests such as performance. The <strong>test pyramid</strong> then says how many of each to write.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 296" role="img" aria-labelledby="f9pt f9pd">
+<title id="f9pt">The test pyramid applied to FTGO Order Service</title><desc id="f9pd">Four stacked bands, narrowing upwards: unit tests at the base, then integration tests, then component tests, then end-to-end tests at the apex. Beside each band, what it covers in Order Service and what it costs.</desc>
+<g class="warm"><rect x="250" y="20" width="180" height="42" rx="5"/><text class="ts" x="340" y="34" text-anchor="middle" dominant-baseline="central">end-to-end</text><text class="ts" x="340" y="51" text-anchor="middle" dominant-baseline="central">a handful</text></g>
+<g class="neutral"><rect x="200" y="68" width="280" height="42" rx="5"/><text class="ts" x="340" y="82" text-anchor="middle" dominant-baseline="central">component</text><text class="ts" x="340" y="99" text-anchor="middle" dominant-baseline="central">one service, in isolation</text></g>
+<g class="neutral"><rect x="140" y="116" width="400" height="42" rx="5"/><text class="ts" x="340" y="130" text-anchor="middle" dominant-baseline="central">integration · contract tests</text><text class="ts" x="340" y="147" text-anchor="middle" dominant-baseline="central">one adapter, one agreement</text></g>
+<g class="cool"><rect x="100" y="164" width="480" height="42" rx="5"/><text class="ts" x="340" y="178" text-anchor="middle" dominant-baseline="central">unit</text><text class="ts" x="340" y="195" text-anchor="middle" dominant-baseline="central">classes: Order, OrderTotal, OrderController, CreateOrderSaga</text></g>
+<text class="ts" x="12" y="41" text-anchor="start">slow, brittle</text>
+<text class="ts" x="12" y="185" text-anchor="start">fast, reliable</text>
+<text class="ts" x="668" y="41" text-anchor="end">few</text>
+<text class="ts" x="668" y="185" text-anchor="end">many</text>
+<line class="guide" x1="12" y1="226" x2="668" y2="226"/>
+<text class="ts" x="12" y="248">Scope buys realism and costs speed and reliability — and an unreliable test is nearly as bad as no test,</text>
+<text class="ts" x="12" y="266">because you learn to ignore its failures. Richardson's strategy deliberately minimises even the</text>
+<text class="ts" x="12" y="284">component tests, pushing as much confidence as possible down into the two bottom bands.</text>
+</svg>
+<figcaption><b>My own figure, with the bands labelled by what they test in FTGO Order Service.</b> The width of each band is the number of tests, not their importance. The reason to care about the shape rather than just "write tests" is the middle claim: a test suite you don't trust is a test suite you don't read.</figcaption>
+</figure>
+
+<h3 id="ch9-contract">Consumer-driven contract tests</h3>
+<p>This is the chapter's main structural idea. Every interaction between two FTGO services is an agreement: API Gateway and Order Service must agree on <code>GET /orders/{orderId}</code>; Order History Service and Order Service must agree on the event structure and the channel it's published to; Order Service and each saga participant must agree on command and reply message formats.</p>
+<p>You could verify an agreement by running both services and exercising it — but that is an end-to-end test wearing a disguise, dragging in transitive dependencies and exercising business logic in order to check a low-level protocol. Instead:</p>
+<ul>
+  <li>The <strong>consumer</strong> team writes a contract test suite and contributes it — by pull request — to the <strong>provider's</strong> test suite.</li>
+  <li>The provider's deployment pipeline runs every consumer's suite. A failure tells the provider team they have made a breaking change, before it reaches anyone.</li>
+  <li>The same contracts configure stubs on the consumer side, so both halves of the agreement are checked against one artefact.</li>
+</ul>
+<p>Contracts are <em>examples</em>, not schemas: an example HTTP request and response, or an example message. Richardson's argument for examples over OpenAPI or JSON Schema is practical — a test can validate a response against a schema but it still needs a concrete request to send, and the consumer-side stub needs a concrete response to return. Spring Cloud Contract is the implementation he uses: contracts written in Groovy generate provider-side tests and consumer-side stubs from the same file. And the caveat to keep: a contract test verifies the <em>shape</em> of an API, not the provider's business logic. That is still the unit tests' job.</p>
+
+<h3 id="ch9-units">Unit tests, service by service</h3>
+<div class="tw"><table>
+  <tr><th>What you're testing</th><th>Style</th><th>FTGO example</th></tr>
+  <tr><td>Entities / aggregates</td><td>Sociable — real collaborators inside the aggregate</td><td><code>Ticket.accept()</code> moves state to <code>ACCEPTED</code> and returns a <code>TicketAcceptedEvent</code>; an illegal transition throws</td></tr>
+  <tr><td>Value objects</td><td>Sociable, and usually the easiest tests you'll write</td><td><code>OrderTotal</code>, <code>Money</code> — immutable, no dependencies, pure arithmetic</td></tr>
+  <tr class="hl"><td>Sagas</td><td>Solitary — mock the message infrastructure and assert on the messages sent</td><td><code>CreateOrderSaga</code>: on a successful <code>CreateTicket</code> reply it must send <code>AuthorizeCard</code>; on a failure reply it must send <code>RejectOrder</code></td></tr>
+  <tr><td>Domain services</td><td>Solitary — mock the repositories</td><td><code>OrderService</code> loads an Order, calls a method, publishes the returned events</td></tr>
+  <tr><td>Controllers</td><td>Solitary, with a mock MVC framework</td><td><code>OrderController</code>: the right status code and body for a known <code>orderId</code>, 404 for an unknown one</td></tr>
+  <tr><td>Event / message handlers</td><td>Solitary — invoke the handler with a message, assert the service call</td><td><code>OrderEventConsumer</code> turns a <code>RestaurantMenuRevised</code> event into a call that updates the replicated menu</td></tr>
+</table></div>
+<p>Testing a saga as a unit test is the entry worth remembering: the saga is a state machine, the state machine's inputs are reply messages and its outputs are command messages, and both are data. That makes the hardest part of the architecture testable at the cheapest level of the pyramid — which is the whole reason chapter 4 recommended modelling orchestrators as state machines.</p>
+
+<div class="chapnav"><a href="#ch8">← Previous: Chapter 8</a><a href="#ch10">Next: Chapter 10, Testing, Part 2 →</a></div>
+</article>
+
+<!-- ============ CHAPTER 10 ============ -->
+<article class="chapter" id="ch10">
+<div class="chap-head">
+  <div class="chap-num">Chapter 10</div>
+  <h2 class="chap-title">Testing Microservices, Part 2</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>Integration tests</strong> verify one adapter at a time — persistence, a REST client, an event publisher — never a whole service.</li>
+    <li><strong>Component tests</strong> test one service in isolation with its real database and broker but <strong>stubs for every other service</strong>.</li>
+    <li>Write component tests as <strong>Gherkin</strong> scenarios run by Cucumber, so the acceptance criteria and the test are the same artefact.</li>
+    <li><strong>End-to-end tests</strong> exist, in small numbers, as user journeys — and should be the last thing you add, not the first.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>You test your walkie-talkie by talking into it with a friend holding a pretend walkie-talkie that only says the three things a real one would say. Much easier than finding a real friend with a real walkie-talkie every time — and if you write down the three things first, you both know what to expect.</p>
+</div>
+
+<h3 id="ch10-integration">Integration tests</h3>
+<p>The rule is one adapter per test. Four kinds appear in FTGO:</p>
+<ul>
+  <li><strong>Persistence tests.</strong> Run against a real database — set up the schema, save an aggregate, load it, assert the round trip. These catch mapping bugs that no amount of mocking will.</li>
+  <li><strong>REST request/response.</strong> The provider side is a mock controller test generated from the contract; the consumer side runs its client against a stub HTTP service configured from the same contract.</li>
+  <li><strong>Publish/subscribe.</strong> The publisher test asserts that the right message lands on the right channel; the subscriber test feeds a contract's example message to the handler.</li>
+  <li><strong>Asynchronous request/response.</strong> Contract tests for command and reply messages — the saga side sends a command and the participant side replies, each verified against the contract separately.</li>
+</ul>
+<p>Note what this buys: Order Service's agreement with Kitchen Service is verified without Kitchen Service running anywhere.</p>
+
+<h3 id="ch10-component">Component tests and Gherkin</h3>
+<p>A component test exercises one service through its own API. Richardson's recommendation is to define the behaviour as acceptance tests in Gherkin and execute them with Cucumber, so there is no manual translation step between the scenario and the code — and no risk of the two drifting apart.</p>
+<pre><code>Feature: Place Order
+
+  As a consumer of the Order Service
+  I should be able to place an order
+
+  Scenario: Order authorized
+    Given a valid consumer
+    Given using a valid credit card
+    Given the restaurant is accepting orders
+    When I place an order for Chicken Vindaloo at Ajanta
+    Then the order should be APPROVED
+    And an OrderAuthorized event should be published
+
+  Scenario: Order rejected due to expired credit card
+    Given a valid consumer
+    Given using an expired credit card
+    Given the restaurant is accepting orders
+    When I place an order for Chicken Vindaloo at Ajanta
+    Then the order should be REJECTED
+    And an OrderRejected event should be published</code></pre>
+<p>The step definitions behind this do three things: <code>POST /orders</code>, poll <code>GET /orders/{orderId}</code> until the state settles, and subscribe to the event channel to check the expected event arrived. Which means a single scenario exercises the entire Create Order Saga, its pivot, and its compensation path — the two scenarios above are the happy path and the credit-card failure from chapter 4, written as something a product person can read.</p>
+<div class="grid2">
+  <div class="card">
+    <h5>In-process component test</h5>
+    <p>The service runs in the test's own JVM (<code>@SpringBootTest</code>) with in-memory stubs injected: an H2 database, in-memory Eventuate Tram. Simpler and faster — but what you tested is not what you deploy.</p>
+  </div>
+  <div class="card">
+    <h5>Out-of-process component test</h5>
+    <p>The service runs as its production container with <em>real</em> infrastructure — MySQL, Kafka — and stubs only for the other application services. Much closer to production, and correspondingly slower, more complex and more brittle. Stubs here consume commands from Kafka and send replies back.</p>
+  </div>
+</div>
+<p>Spring Cloud Contract can supply those stubs, but it is heavyweight for this purpose: contracts must be deployed to a Maven repository rather than sitting on the classpath, dynamically generated values are awkward, and these contracts would be used only by the component tests anyway. Configuring the stubs inside the test is often the simpler choice.</p>
+
+<h3 id="ch10-e2e">End-to-end tests</h3>
+<p>Write as few as you can live with, scope each to a <strong>user journey</strong> rather than a single operation — place an order, revise it, cancel it, as one test rather than three — and expect them to be slow and occasionally flaky. They are the only tests that tell you the deployed system hangs together, and they are the worst possible place to learn anything else.</p>
+
+<div class="chapnav"><a href="#ch9">← Previous: Chapter 9</a><a href="#ch11">Next: Chapter 11, Production-Ready Services →</a></div>
+</article>
+
+<!-- ============ CHAPTER 11 ============ -->
+<article class="chapter" id="ch11">
+<div class="chap-head">
+  <div class="chap-num">Chapter 11</div>
+  <h2 class="chap-title">Developing Production-Ready Services</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li><strong>Security:</strong> authenticate at the API gateway, then pass an <strong>access token</strong> — a JWT — to every service it calls. Services stay stateless.</li>
+    <li><strong>Configuration</strong> is externalized, either <strong>pushed</strong> in as environment variables at startup or <strong>pulled</strong> from a config server at runtime.</li>
+    <li><strong>Observability</strong> is six patterns: health check API, log aggregation, distributed tracing, application metrics, exception tracking, audit logging.</li>
+    <li>You don't write any of that per service: a <strong>microservice chassis</strong> handles it, and increasingly a <strong>service mesh</strong> takes over the networking half.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>At a theme park you show your ticket once at the gate and get a wristband. Every ride just looks at the wristband — nobody re-checks your ticket, and the ride doesn't have to remember you. The wristband says who you are and which rides you're allowed on, and it's made so you can't fake one.</p>
+</div>
+
+<h3 id="ch11-security">Security without a session</h3>
+<p>The monolith's model is familiar: a security framework authenticates a request, creates a security context on the thread, and any code anywhere can ask who the user is. Neither half survives decomposition — services are separate processes, and you don't want them all handling every authentication mechanism.</p>
+<p>The arrangement is: the <strong>API gateway authenticates</strong>. API clients include credentials in each request; login-based clients POST credentials once and get a session token back. The gateway then includes a token in each service request, and services use it to identify the principal and to verify that the request was authenticated at all.</p>
+<div class="tw"><table>
+  <tr><th>Token type</th><th>Trade-off</th></tr>
+  <tr><td>Opaque (a UUID)</td><td>Easy to revoke, but every recipient must make a synchronous call to a security service to resolve it — so latency up, availability down. Chapter 3's arithmetic again.</td></tr>
+  <tr class="hl"><td>Transparent (a JWT)</td><td>Self-contained: the payload carries identity and roles, signed with a secret so it can't be forged or tampered with. No callback, but <strong>hard to revoke</strong> — a stolen token works until it expires, so issue short-lived ones, which then has to be reissued continuously. OAuth 2.0 is the standard that handles the reissuing.</td></tr>
+</table></div>
+<p>Authorization splits by granularity. The gateway can do role-based access to URL paths — only consumers and customer-service agents may <code>GET /orders/{orderId}</code> — and rejecting there reduces the attack surface. It cannot sensibly do instance-level rules such as "only the consumer who placed <em>this</em> order", because that needs the service's domain logic. So coarse checks at the gateway, ACLs on aggregates inside the service, and accept that putting too much in the gateway couples it to the services.</p>
+
+<h3 id="ch11-config">Externalized configuration</h3>
+<p>Database URLs, broker addresses, credentials and tuning values must come from outside the deployable artefact, so the same artefact runs in every environment.</p>
+<div class="grid2">
+  <div class="card">
+    <h5>Push</h5>
+    <p>The deployment infrastructure supplies configuration at startup — environment variables, or a properties file. Simple, and it is what the Kubernetes <code>Deployment</code> in chapter 12 does, including pulling credentials from a Kubernetes <code>Secret</code>. Changing a value means restarting the service.</p>
+  </div>
+  <div class="card">
+    <h5>Pull</h5>
+    <p>The service reads its configuration from a config server — Spring Cloud Config, Vault, Consul KV, a cloud parameter store — at startup or at runtime. Centralized, versionable, auditable, supports dynamic reconfiguration; one more highly available component to run, unless the deployment platform provides it.</p>
+  </div>
+</div>
+
+<h3 id="ch11-observability">The six observability patterns</h3>
+<p>The split Richardson keeps drawing here is between the developer's half and operations' half of each pattern: a developer implements the health check endpoint, operations runs the thing that calls it; a developer logs usefully, operations aggregates.</p>
+<div class="tw"><table>
+  <tr><th>Pattern</th><th>What you implement</th><th>FTGO detail</th></tr>
+  <tr><td>Health check API</td><td><code>GET /actuator/health</code> returning 200 when healthy, 503 otherwise</td><td>Consumer Service takes ~10 seconds to initialize its messaging and database adapters; routing requests to it before then is pointless. And a service can fail <em>without</em> exiting — out of database connections but still accepting connections — which is what the check catches.</td></tr>
+  <tr><td>Log aggregation</td><td>Write structured logs to stdout and nothing else</td><td>A pipeline — Fluentd or Logstash into Elasticsearch, or a cloud log service — collects and indexes them centrally.</td></tr>
+  <tr class="hl"><td>Distributed tracing</td><td>Propagate a request ID; report spans</td><td>A <strong>trace</strong> is one external request; a <strong>span</strong> is one operation within it and can nest. Zipkin shows the gateway's span with Order Service's as a child, which is how you answer "why did <code>getOrderDetails()</code> get slow" rather than staring at four services' average latencies.</td></tr>
+  <tr><td>Application metrics</td><td>Report name/value/timestamp samples, usually with dimensions</td><td><code>placed_orders</code>, <code>approved_orders</code>, <code>rejected_orders</code> alongside stack metrics like <code>jvm_memory_max_bytes</code>. Push to the collector or let it scrape; Prometheus scrapes.</td></tr>
+  <tr><td>Exception tracking</td><td>Report exceptions to a tracking service</td><td>Deduplicates, alerts, tracks resolution — things grep over aggregated logs does badly.</td></tr>
+  <tr><td>Audit logging</td><td>Record who did what to which business object</td><td>Three ways: scatter logging calls through the business logic (error-prone, tangled), use AOP advice (reliable, but advice only sees method names and arguments so the business object is hard to name), or <strong>use event sourcing</strong>, which gives you the create/update log for free — but records no queries.</td></tr>
+</table></div>
+<p>That last row is the best argument for chapter 6 that the book makes, and it arrives five chapters late.</p>
+
+<h3 id="ch11-chassis">Chassis and mesh</h3>
+<p>Count what a service now needs before its first line of business logic: metrics, exception reporting, logging, health checks, externalized configuration, security, service discovery, circuit breakers. Building that per service costs days or weeks each time. A <strong>microservice chassis</strong> — Spring Boot with Spring Cloud, Go kit, Micro — is a framework that handles it, so you write little or no code for any of it. The cost is one chassis per language, which quietly discourages the polyglot freedom chapter 1 advertised.</p>
+<p>A <strong>service mesh</strong> moves the networking half out of the process entirely: all traffic in and out of a service goes through a sidecar proxy that does discovery, load balancing, circuit breaking, retries, TLS and traffic metrics. The chassis shrinks to the things that genuinely need to be in-process — health check logic, application metrics, externalized configuration. At the time of writing, Richardson notes, Istio was at version 0.8, and his enthusiasm is explicitly for where it was heading rather than what it then did.</p>
+
+<div class="chapnav"><a href="#ch10">← Previous: Chapter 10</a><a href="#ch12">Next: Chapter 12, Deploying Microservices →</a></div>
+</article>
+
+<!-- ============ CHAPTER 12 ============ -->
+<article class="chapter" id="ch12">
+<div class="chap-head">
+  <div class="chap-num">Chapter 12</div>
+  <h2 class="chap-title">Deploying Microservices</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Four deployment patterns, in order of increasing abstraction: <strong>language-specific package</strong>, <strong>service as a VM</strong>, <strong>service as a container</strong>, <strong>serverless</strong>.</li>
+    <li>Each step up buys isolation and encapsulation and costs you control; the first three all require you to preprovision and administer something.</li>
+    <li><strong>Kubernetes</strong> is the worked example: Pod, Deployment, Service, plus liveness and readiness probes that consume chapter 11's health check.</li>
+    <li>A <strong>service mesh</strong> lets you separate <em>deployment</em> from <em>release</em> — the new version runs in production before any user traffic reaches it.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>Four ways to take soup to school. In a mug — spills easily and you must wash the mug. In a lunchbox — safer, heavier. In a sealed pouch — light and tidy. Or just buy soup at school when you're hungry — nothing to carry, but you can only have whatever soup they sell and there's a wait while they heat it.</p>
+</div>
+
+<h3 id="ch12-ladder">The four patterns</h3>
+<div class="tw"><table>
+  <tr><th>Pattern</th><th>What's deployed</th><th>Buys</th><th>Costs</th></tr>
+  <tr><td>Language-specific packaging</td><td>A JAR or WAR, a NodeJS source directory, a Go binary — each instance a process</td><td>Fast deployment, efficient resource use, no extra layer to learn</td><td>No technology encapsulation (ops must know the runtime), <strong>no resource isolation</strong> — one greedy process starves its neighbours — and no easy way to constrain what a service may use. Running several instances in one Tomcat removes even process isolation.</td></tr>
+  <tr><td>Service as a VM</td><td>A machine image per service, deployed as VM instances</td><td>Complete encapsulation of the technology stack; isolation; mature cloud tooling for autoscaling and load balancing</td><td>Less efficient resource use, slow builds and slow boots, and you still administer the OS.</td></tr>
+  <tr class="hl"><td>Service as a container</td><td>A container image per service, run as containers</td><td>The same encapsulation and isolation, far lighter and faster; the operational standard today</td><td>You administer the container infrastructure, and usually the OS underneath it too.</td></tr>
+  <tr><td>Serverless</td><td>A ZIP or uber-JAR of functions, run on demand</td><td>No provisioning, no system administration, pay only for what runs, elastic by default</td><td>Cold starts; a constrained execution model — long-running or always-listening services don't fit; and limited event sources.</td></tr>
+</table></div>
+<p>The common thread Richardson draws across the first three: all of them make you preprovision resources you pay for whether busy or idle, and all leave you patching an operating system and administering a language runtime — "undifferentiated heavy lifting", in Amazon's phrase. That is the argument for the fourth.</p>
+
+<h3 id="ch12-k8s">Kubernetes, concretely</h3>
+<p>Three objects carry the FTGO deployment. A <strong>Pod</strong> is one or more containers sharing an IP and storage, and it is ephemeral. A <strong>Deployment</strong> declares the desired number of Pod replicas and manages rollouts. A <strong>Service</strong> gives clients a stable network location and load-balances across the Pods matching a label selector — which is chapter 3's server-side discovery, handed to you.</p>
+<pre><code>apiVersion: extensions/v1beta1
+kind: Deployment
+metadata:
+  name: ftgo-restaurant-service
+spec:
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: ftgo-restaurant-service
+    spec:
+      containers:
+      - name: ftgo-restaurant-service
+        image: msapatterns/ftgo-restaurant-service:1.0.0
+        ports:
+        - containerPort: 8080
+        env:
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:mysql://ftgo-mysql/event
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: ftgo-db-secret, key: password }
+        - name: EVENTUATELOCAL_KAFKA_BOOTSTRAP
+          value: ftgo-kafka:9092
+        livenessProbe:                      # restart me if this fails
+          httpGet: { path: /actuator/health, port: 8080 }
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        readinessProbe:                     # don't route to me until this passes
+          httpGet: { path: /actuator/health, port: 8080 }
+          initialDelaySeconds: 60
+          periodSeconds: 20</code></pre>
+<p>Three things in that file are patterns from earlier chapters cashing out. The <code>env</code> block is <strong>push-based externalized configuration</strong>, with the database password coming from a Secret rather than the image. The two probes are the <strong>health check API</strong>, and the distinction between them is the one worth knowing: a failed liveness probe gets the Pod killed and replaced, a failed readiness probe only takes it out of the load balancer. And the service names <code>ftgo-mysql</code> and <code>ftgo-kafka</code> are Kubernetes Services — discovery by DNS, no client-side registry.</p>
+<p>Rolling updates give you <strong>zero-downtime deployment</strong> by replacing Pods gradually while readiness probes gate the traffic. But a rolling update still ties deployment to release: the moment the new Pods are ready, users are on them. A service mesh separates the two — deploy v2 alongside v1 with no traffic, route only requests carrying a <code>testuser</code> header to it, then shift 5% of production traffic, then more, then all of it. The v1 Deployment can sit idle for a while before you delete it. That is a canary release expressed as routing rules rather than as a deployment procedure, which is why it is reliable.</p>
+
+<h3 id="ch12-lambda">Serverless, and when it fits</h3>
+<p>The book deploys Restaurant Service as AWS Lambda functions behind AWS API Gateway. A Java lambda implements <code>RequestHandler&lt;I, O&gt;</code> with a single <code>handleRequest()</code> method — for HTTP, <code>APIGatewayProxyRequestEvent</code> in and <code>APIGatewayProxyResponseEvent</code> out, which Richardson notes looks remarkably like an old Java EE servlet. Four ways to invoke one: HTTP via the API gateway, events from AWS services (an object created in S3, an item changed in DynamoDB, a Kinesis message, an inbound SES email), a cron-like schedule, or a direct web-service call.</p>
+<p>The honest summary is that serverless is excellent for event-driven, bursty, stateless work and poor for anything that must hold a connection, keep warm caches, or consume from a broker continuously. Most FTGO services stay containers; a few handlers are a good fit.</p>
+
+<div class="chapnav"><a href="#ch11">← Previous: Chapter 11</a><a href="#ch13">Next: Chapter 13, Refactoring to Microservices →</a></div>
+</article>
+
+<!-- ============ CHAPTER 13 ============ -->
+<article class="chapter" id="ch13">
+<div class="chap-head">
+  <div class="chap-num">Chapter 13</div>
+  <h2 class="chap-title">Refactoring to Microservices</h2>
+</div>
+
+<div class="tldr">
+  <h4>In one minute</h4>
+  <ul>
+    <li>Never rewrite. Grow a <strong>strangler application</strong> of services around the monolith and let it shrink until it's gone — or until it's small enough to leave alone.</li>
+    <li>Three strategies: <strong>implement new features as services</strong>, <strong>split presentation from backend</strong>, and <strong>extract business capabilities</strong>. The third is the one that actually moves functionality.</li>
+    <li><strong>Integration glue</strong> — adapters on both sides, plus an anti-corruption layer — is what lets a service and the monolith collaborate. It is throwaway code and that's fine.</li>
+    <li>Keeping data consistent across a service and a monolith means the monolith becomes a saga participant; make its steps <strong>retriable</strong> and it stays easy.</li>
+  </ul>
+</div>
+
+<div class="eli5">
+  <h4>Explain like I'm 5</h4>
+  <p>There's a vine in the jungle that grows up around a tree. It starts as one thin stem, adds more, and after many years the vine is holding itself up and the tree inside has gone. Nobody ever cut the tree down. That's how you replace a big old program: grow the new one around it, a branch at a time.</p>
+</div>
+
+<h3 id="ch13-strangler">Why not a big-bang rewrite</h3>
+<p>Richardson's framing: a rewrite is high-risk, usually fails, and in the meantime the business gets nothing, because you must also keep implementing features in the monolith you are replacing. The <strong>Strangler application</strong> pattern — named for the strangler fig that grows around a rainforest tree — delivers value incrementally from the first service, and lets you stop at any point.</p>
+<p>Three consequences of that framing are worth keeping: the migration never needs a flag day; each increment can pay for itself before the next is funded; and you may legitimately never finish. A monolith that has stopped growing and is no longer in anyone's way is an acceptable end state.</p>
+
+<h3 id="ch13-strategies">The three strategies</h3>
+<div class="grid3">
+  <div class="card">
+    <h5>1 · New features as services</h5>
+    <p>The Law of Holes: stop digging. New functionality goes into new services, which slows the monolith's growth, develops faster in a fresh codebase, and demonstrates the value of the architecture early. Not every feature fits — some are too small to be a service, some too coupled to monolith code — and those go in the monolith for now.</p>
+  </div>
+  <div class="card">
+    <h5>2 · Split presentation from backend</h5>
+    <p>Cut the monolith horizontally into a presentation layer and a business-logic-plus-data-access layer, communicating over a coarse-grained API. Two smaller deployables that can be developed and scaled separately, and — more usefully — the API you just defined is the seam the services will later attach to.</p>
+  </div>
+  <div class="card">
+    <h5>3 · Extract business capabilities</h5>
+    <p>The real work. Move a capability's domain model and its tables out into a service. This is the only strategy that shrinks the monolith, and it's the expensive one, so extract by payoff: the capabilities that change most often, that need to scale differently, or whose team is most blocked.</p>
+  </div>
+</div>
+
+<h3 id="ch13-glue">Integration glue</h3>
+<p>A new service almost always needs the monolith's data or behaviour, and vice versa. The glue is a pair of adapters, not a component: one in the service, one in the monolith, over REST or domain events. FTGO's first new service, <strong>Delayed Delivery Service</strong>, uses both — it fetches customer contact information from the monolith over REST, and consumes <code>Order</code> domain events the monolith publishes so it can notice orders that won't arrive on time.</p>
+<p>Which means the monolith has to acquire the patterns from chapter 3: a REST API, and a transactional outbox so that it can publish events atomically with its own updates. Retrofitting the outbox into a legacy monolith is the unglamorous step that makes everything downstream possible.</p>
+<p>Two more pieces of glue. An <strong>anti-corruption layer</strong> translates between the monolith's sprawling legacy model and the service's clean one, so the god class's vocabulary doesn't leak into the new code. And authentication has to span both: the usual approach is for the monolith to issue a token the services can verify, or to move login behind the API gateway so both sides receive the same access token.</p>
+
+<h3 id="ch13-extract">Extracting delivery management</h3>
+<p>The book's worked extraction, and it shows every problem at once. Delivery management lives inside the <code>Order</code> god class: the courier, the delivery address, the pickup and delivery timestamps. Extracting <code>Delivery Service</code> means extracting a <code>Delivery</code> entity out of <code>Order</code>, splitting the <code>ORDERS</code> table, and moving a new <code>DELIVERY</code> table into the new service's database.</p>
+<figure>
+<svg class="d" viewBox="0 0 680 290" role="img" aria-labelledby="f13t f13d">
+<title id="f13t">Extracting Delivery Service from the FTGO monolith, with data replicated back</title><desc id="f13d">Before: one ORDERS table in the monolith holding order fields and delivery fields together. After: the monolith keeps ORDERS with the delivery columns now read-only, Delivery Service owns a new DELIVERY table, and events flow from Delivery Service back to the monolith to keep the read-only columns current.</desc>
+<defs><marker id="ah13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="12" y="18">Before</text>
+<g class="warm"><rect x="12" y="30" width="230" height="122" rx="8"/></g>
+<text class="th" x="127" y="50" text-anchor="middle" dominant-baseline="central">FTGO monolith · ORDERS</text>
+<text class="ts" x="30" y="74" dominant-baseline="central">orderId, status, total</text>
+<text class="ts" x="30" y="94" dominant-baseline="central">consumerId, restaurantId</text>
+<line class="guide" x1="30" y1="106" x2="224" y2="106"/>
+<text class="ts" x="30" y="124" dominant-baseline="central">courierId, deliveryAddress</text>
+<text class="ts" x="30" y="142" dominant-baseline="central">pickedUpTime, deliveredTime</text>
+<line class="arr" x1="252" y1="90" x2="300" y2="90" marker-end="url(#ah13)"/>
+<text class="ts" x="276" y="74" text-anchor="middle">split</text>
+<text class="th" x="312" y="18">After</text>
+<g class="warm"><rect x="312" y="30" width="170" height="122" rx="8"/></g>
+<text class="th" x="397" y="50" text-anchor="middle" dominant-baseline="central">monolith · ORDERS</text>
+<text class="ts" x="328" y="74" dominant-baseline="central">orderId, status, total</text>
+<text class="ts" x="328" y="94" dominant-baseline="central">consumerId, restaurantId</text>
+<line class="guide" x1="328" y1="106" x2="466" y2="106"/>
+<text class="ts" x="328" y="124" dominant-baseline="central">courierId, pickedUpTime</text>
+<text class="ts" x="328" y="142" dominant-baseline="central">now read-only replicas</text>
+<g class="cool"><rect x="498" y="30" width="170" height="122" rx="8"/></g>
+<text class="th" x="583" y="50" text-anchor="middle" dominant-baseline="central">Delivery Service</text>
+<text class="ts" x="514" y="74" dominant-baseline="central">DELIVERY table</text>
+<text class="ts" x="514" y="94" dominant-baseline="central">deliveryId, orderId</text>
+<line class="guide" x1="514" y1="106" x2="652" y2="106"/>
+<text class="ts" x="514" y="124" dominant-baseline="central">courierId, state</text>
+<text class="ts" x="514" y="142" dominant-baseline="central">owns the writes</text>
+<line class="guide" x1="583" y1="152" x2="583" y2="176"/>
+<line class="arr" x1="397" y1="176" x2="397" y2="154" marker-end="url(#ah13)"/>
+<g class="neutral"><rect x="397" y="176" width="186" height="30" rx="5"/><text class="ts" x="490" y="191" text-anchor="middle" dominant-baseline="central">Delivery* events → monolith</text></g>
+<text class="ts" x="12" y="236">Why replicate backwards: splitting the entity would otherwise force a change at every place in the monolith</text>
+<text class="ts" x="12" y="254">that reads a delivery field — potentially hundreds. Keeping those columns, read-only and event-fed, means</text>
+<text class="ts" x="12" y="272">you only have to find and change the places that <tspan class="th">write</tspan> them. The rest of the monolith never notices.</text>
+</svg>
+<figcaption><b>My own figure of the book's delivery-management extraction.</b> The technique is borrowed from Ambler and Sadalage's <em>Refactoring Databases</em>: preserve the original schema for a transition period and keep it synchronised, then migrate clients over time. Richardson's adaptation replaces their database triggers with events from the new service.</figcaption>
+</figure>
+<p class="tname">ORDERS <em>during the transition, as the monolith sees it</em></p>
+<div class="tw"><table>
+  <tr><th>orderId</th><th>status</th><th>restaurantId</th><th>courierId</th><th>pickedUpTime</th><th>who writes it now</th></tr>
+  <tr><td>9001</td><td>APPROVED</td><td>12</td><td>404</td><td>18:41</td><td>monolith writes the first three; the last two arrive as <code>DeliveryPickedUp</code></td></tr>
+  <tr class="hl"><td>9014</td><td>CANCELLED</td><td>12</td><td>—</td><td>—</td><td>cancellation still a monolith write; Delivery Service told by event</td></tr>
+  <tr><td>9020</td><td>APPROVED</td><td>19</td><td>412</td><td>—</td><td>courier assigned by Delivery Service, replicated back, not yet picked up</td></tr>
+</table></div>
+<p class="note">Note what this table lets you do: every <code>SELECT</code> in the monolith that touches <code>courierId</code> keeps working unchanged, and the only code you must hunt down is the handful of places that used to <code>UPDATE</code> it. The replication is deliberately temporary scaffolding — it buys you the right to extract the service this quarter and clean up the readers later.</p>
+<p>One related change comes first and is cheap: replace the <code>Order</code> class's object reference to <code>Restaurant</code> with a <code>restaurantId</code>. A trivial edit to the class, potentially a large one for its clients, which is the same lesson — reduce the blast radius by replicating before you split.</p>
+
+<h3 id="ch13-consistency">Consistency across a service and a monolith</h3>
+<p>Once a capability is out, operations that used to be one ACID transaction now span two systems, and the monolith has to take part in sagas. Richardson's practical advice is the one piece of chapter 4 that becomes load-bearing here: <strong>arrange things so the monolith only ever runs retriable transactions</strong>. A monolith that never has to compensate needs no semantic locks, no <code>*_PENDING</code> states, no new state machine — you are spared retrofitting the hardest part of saga design into code nobody wants to touch. Put the compensatable steps and the pivot in the new services, where you control the design.</p>
+
+<div class="chapnav"><a href="#top">↑ Back to top</a><a href="../building-microservices/">Also read: Building Microservices notes →</a></div>
+</article>
+
+<footer>
+These are personal study notes written in my own words. All the ideas come from <em>Microservices Patterns</em> by Chris Richardson (Manning, 2018). The diagrams are my own drawings of the book's FTGO examples; no illustrations from the book are reproduced here. If you find these useful, please read the book itself — the pattern catalogue at <a href="https://microservices.io">microservices.io</a> is its companion and is free.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur(){ return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  try { var saved = localStorage.getItem('notes-theme'); if (saved) root.setAttribute('data-theme', saved); } catch(e) {}
+  function label(){ btn.textContent = cur() === 'dark' ? 'Light mode' : 'Dark mode'; }
+  btn.addEventListener('click', function(){
+    var next = cur() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('notes-theme', next); } catch(e) {}
+    label();
+  });
+  label();
+})();
+
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc > ol > li > a[href^="#ch"]'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ links.forEach(function(a){ a.classList.remove('cur'); }); var a = map[e.target.id]; if (a) a.classList.add('cur'); } });
+  }, {rootMargin:'-15% 0px -75% 0px'});
+  Object.keys(map).forEach(function(id){ var t = document.getElementById(id); if (t) obs.observe(t); });
+})();
+</script>
+</body>
+</html>
