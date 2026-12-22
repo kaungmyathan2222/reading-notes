@@ -10,6 +10,13 @@ Notes on software engineering books, rewritten in my own words with diagrams and
 | *Designing Data-Intensive Applications*, Martin Kleppmann (2017) | [`ddia/`](ddia/) | ✅ 12 / 12 chapters, each with an "Explain like I'm 5" box, plus a 24-puzzle appendix |
 | *Staff Engineer*, Will Larson (2021) | [`staff-engineer/`](staff-engineer/) | ✅ All parts + 14 stories, with "Explain like I'm 5" boxes |
 | *Database Internals*, Alex Petrov (2019) | [`database-internals/`](database-internals/) | ✅ 14 / 14 chapters, with "Explain like I'm 5" boxes |
+| *Understanding Distributed Systems*, Roberto Vitillo (2021) | [`understanding-distributed-systems/`](understanding-distributed-systems/) | ✅ 22 / 22 chapters, with "Explain like I'm 5" boxes |
+| *Building Microservices* (2nd ed.), Sam Newman (2021) | [`building-microservices/`](building-microservices/) | ✅ 16 / 16 chapters, with "Explain like I'm 5" boxes |
+| *Monolith to Microservices*, Sam Newman (2019) | [`monolith-to-microservices/`](monolith-to-microservices/) | ✅ 6 / 6 chapters, with "Explain like I'm 5" boxes |
+| *Microservices Patterns*, Chris Richardson (2018) | [`microservices-patterns/`](microservices-patterns/) | ✅ 13 / 13 chapters, with "Explain like I'm 5" boxes |
+| *Fundamentals of Software Architecture*, Richards & Ford (2020) | [`fundamentals-of-software-architecture/`](fundamentals-of-software-architecture/) | ✅ 24 / 24 chapters, with the book's own style scorecards |
+| *Systems Performance* (2nd ed.), Brendan Gregg (2020) | [`systems-performance/`](systems-performance/) | ✅ 16 / 16 chapters, with "Explain like I'm 5" boxes |
+| *Streaming Systems*, Akidau, Chernyak & Lax (2018) | [`streaming-systems/`](streaming-systems/) | ✅ 10 / 10 chapters, with "Explain like I'm 5" boxes |
 
 ## Structure
 
@@ -18,6 +25,13 @@ index.html              ← bookshelf home page
 swe-at-google/index.html
 ddia/index.html
 database-internals/index.html
+understanding-distributed-systems/index.html
+building-microservices/index.html
+monolith-to-microservices/index.html
+microservices-patterns/index.html
+fundamentals-of-software-architecture/index.html
+systems-performance/index.html
+streaming-systems/index.html
 staff-engineer/index.html
 ```
 
