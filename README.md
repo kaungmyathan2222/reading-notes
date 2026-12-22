@@ -15,7 +15,9 @@ Notes on software engineering books, rewritten in my own words with diagrams and
 | *Monolith to Microservices*, Sam Newman (2019) | [`monolith-to-microservices/`](monolith-to-microservices/) | ✅ 6 / 6 chapters, with "Explain like I'm 5" boxes |
 | *Microservices Patterns*, Chris Richardson (2018) | [`microservices-patterns/`](microservices-patterns/) | ✅ 13 / 13 chapters, with "Explain like I'm 5" boxes |
 | *Fundamentals of Software Architecture*, Richards & Ford (2020) | [`fundamentals-of-software-architecture/`](fundamentals-of-software-architecture/) | ✅ 24 / 24 chapters, with the book's own style scorecards |
+| *Software Architecture: The Hard Parts*, Ford, Richards, Sadalage & Dehghani (2021) | [`software-architecture-hard-parts/`](software-architecture-hard-parts/) | ✅ 15 / 15 chapters, with "Explain like I'm 5" boxes |
 | *Systems Performance* (2nd ed.), Brendan Gregg (2020) | [`systems-performance/`](systems-performance/) | ✅ 16 / 16 chapters, with "Explain like I'm 5" boxes |
+| *Site Reliability Engineering* (2nd ed.), Beyer, Jones, Leng, Huska, Petoff & Murphy (2026) | [`site-reliability-engineering/`](site-reliability-engineering/) | ✅ 23 / 23 chapters + appendices A–G |
 | *Streaming Systems*, Akidau, Chernyak & Lax (2018) | [`streaming-systems/`](streaming-systems/) | ✅ 10 / 10 chapters, with "Explain like I'm 5" boxes |
 
 ## Structure
@@ -30,7 +32,9 @@ building-microservices/index.html
 monolith-to-microservices/index.html
 microservices-patterns/index.html
 fundamentals-of-software-architecture/index.html
+software-architecture-hard-parts/index.html
 systems-performance/index.html
+site-reliability-engineering/index.html
 streaming-systems/index.html
 staff-engineer/index.html
 ```
